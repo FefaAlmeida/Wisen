@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { transaction } from "../../database/index.js";
+import { requirePaidPeriod } from "../billing/entitlements.js";
 import { hasRecentQuestionEvidence, recordEvidence } from "./learning.js";
 
 const fail = (message, statusCode = 409) => Object.assign(new Error(message), { statusCode });
@@ -42,8 +43,13 @@ async function view(c, userId, sessionId) {
   }));
   return { ...session, items };
 }
-export function reviewController(app, pool) {
-  const secured = { preHandler: app.authenticateClient };
+export function reviewController(app, pool, config) {
+  const secured = {
+    preHandler: [
+      app.authenticateClient,
+      async (req) => requirePaidPeriod(pool, req.user.id, config),
+    ],
+  };
   const params = z.object({ sessionId: uuid });
   app.get("/api/reviews/catalog", secured, async () => ({
     items: (

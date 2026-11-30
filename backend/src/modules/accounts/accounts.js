@@ -152,6 +152,21 @@ export function accountController(app, pool, accounts, config) {
             new Error("Para excluir sua conta, é preciso ter outro administrador ativo."),
             { statusCode: 409 },
           );
+        await c.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [req.user.id]);
+        if (
+          (
+            await c.query(
+              "SELECT 1 FROM billing_subscriptions WHERE user_id=$1 AND state NOT IN ('cancelled', 'failed') LIMIT 1",
+              [req.user.id],
+            )
+          ).rowCount
+        )
+          throw Object.assign(
+            new Error("Cancele a renovação da assinatura antes de excluir a conta."),
+            {
+              statusCode: 409,
+            },
+          );
         await c.query(
           "DELETE FROM pgboss.job WHERE (name=$1 AND data->>'id' IN (SELECT id::text FROM mail_outbox WHERE user_id=$2)) OR (name=$3 AND data->>'id' IN (SELECT id::text FROM generation_tasks WHERE user_id=$2))",
           [QUEUES.mail, req.user.id, QUEUES.generate],

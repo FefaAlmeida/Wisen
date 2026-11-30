@@ -49,7 +49,7 @@ export function useResource(path) {
       })
       .catch((error) => {
         if (!controller.signal.aborted)
-          setState({ data: null, error: error.message, loading: false });
+          setState({ data: null, error: error.message, code: error.code, loading: false });
       });
     return () => controller.abort();
   }, [path, version]);
@@ -92,6 +92,7 @@ export function State({ resource, children }) {
         description="Estamos preparando suas informações."
       />
     );
+  if (resource.code === "PLAN_REQUIRED") return <PlanRequired message={resource.error} />;
   if (resource.error)
     return (
       <Feedback
@@ -102,6 +103,20 @@ export function State({ resource, children }) {
       />
     );
   return children;
+}
+
+export function PlanRequired({ message }) {
+  return (
+    <div className="space-y-3" role="alert">
+      <p>{message}</p>
+      <Link
+        href="/pagamento"
+        className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+      >
+        Ver planos
+      </Link>
+    </div>
+  );
 }
 export function Panel({ title, children }) {
   return (
@@ -260,7 +275,7 @@ export function AccountNotice() {
 }
 export function Generation({ target, operation = "explanation", passage, onCompleted }) {
   const [task, setTask] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!task || !["pending", "processing"].includes(task.status)) return;
@@ -273,7 +288,7 @@ export function Generation({ target, operation = "explanation", passage, onCompl
             if (data.status === "completed") onCompleted?.();
           })
           .catch((e) => {
-            if (!controller.signal.aborted) setError(e.message);
+            if (!controller.signal.aborted) setError(e);
           }),
       1500,
     );
@@ -284,7 +299,7 @@ export function Generation({ target, operation = "explanation", passage, onCompl
   }, [task, onCompleted]);
   async function generate(op) {
     setBusy(true);
-    setError("");
+    setError(null);
     try {
       const result = await requisitar("/generations", {
         method: "POST",
@@ -292,7 +307,7 @@ export function Generation({ target, operation = "explanation", passage, onCompl
       });
       setTask(result);
     } catch (e) {
-      setError(e.message);
+      setError(e);
     } finally {
       setBusy(false);
     }
@@ -309,7 +324,11 @@ export function Generation({ target, operation = "explanation", passage, onCompl
               ? "Explicar conceito"
               : "Explicar para mim"}
       </Button>
-      {error && <p role="alert">{error}</p>}
+      {error?.code === "PLAN_REQUIRED" ? (
+        <PlanRequired message={error.message} />
+      ) : (
+        error && <p role="alert">{error.message}</p>
+      )}
       {task?.error && <p role="status">{generationError(task.error)}</p>}
       {task?.result?.text && (
         <div className="max-w-prose whitespace-pre-wrap text-base leading-8">

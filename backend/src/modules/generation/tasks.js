@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { transaction } from "../../database/index.js";
 import { enqueue } from "../../queue/index.js";
 import { MODEL_VERSION, QUEUES } from "../../shared.js";
+import { requirePaidPeriod } from "../billing/entitlements.js";
 import { platformRead } from "../platform/read.js";
 import { generationMode } from "./mode.js";
 
@@ -85,6 +86,8 @@ export function taskService(pool, boss, config) {
         prompt: PROMPT_VERSION,
       });
       return transaction(pool, async (c) => {
+        if (userId) await c.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [userId]);
+        const period = userId ? await requirePaidPeriod(c, userId, config) : null;
         const old = (
           await c.query(
             "SELECT id,status,result,error FROM generation_tasks t WHERE cache_key=$1 AND (status IN ('pending','processing','completed','paused') OR EXISTS(SELECT 1 FROM generation_charges c WHERE c.task_id=t.id AND c.status IN ('reserved','unknown'))) ORDER BY created_at DESC LIMIT 1",
@@ -92,7 +95,6 @@ export function taskService(pool, boss, config) {
           )
         ).rows[0];
         if (old) return old;
-        if (userId) await c.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [userId]);
         if (operation === "grade") {
           await c.query("SELECT id FROM reviews WHERE id=$1 FOR UPDATE", [reviewId]);
           const pending = (
@@ -121,6 +123,21 @@ export function taskService(pool, boss, config) {
               { statusCode: 429 },
             );
         }
+        const consumesQuota =
+          period && ["explanation", "concept", "passage", "deepen"].includes(operation);
+        if (consumesQuota) {
+          const { rows } = await c.query(
+            `SELECT count(*)::int AS used FROM billing_generation_usage u
+             JOIN generation_tasks t ON t.id=u.task_id
+             WHERE u.subscription_id=$1 AND u.period_start=$2 AND t.status<>'failed'`,
+            [period.id, period.period_start],
+          );
+          if (rows[0].used >= period.quota)
+            throw Object.assign(new Error("Você atingiu a cota de explicações deste mês."), {
+              statusCode: 429,
+              code: "MONTHLY_PLAN_LIMIT",
+            });
+        }
         const task = (
           await c.query(
             "INSERT INTO generation_tasks(user_id,operation,event_id,article_id,concept_id,review_id,cache_key,input) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(cache_key) WHERE status IN ('pending','processing','completed','paused') DO NOTHING RETURNING id,status,result,error",
@@ -143,11 +160,17 @@ export function taskService(pool, boss, config) {
               [cache],
             )
           ).rows[0];
+        if (consumesQuota)
+          await c.query(
+            "INSERT INTO billing_generation_usage(task_id,subscription_id,period_start) VALUES($1,$2,$3)",
+            [task.id, period.id, period.period_start],
+          );
         await enqueue(boss, c, QUEUES.generate, { id: task.id });
         return task;
       });
     },
     async get(userId, id) {
+      await requirePaidPeriod(pool, userId, config);
       return (
         (
           await pool.query(

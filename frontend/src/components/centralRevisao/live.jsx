@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, CheckCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
-import { requisitar, useResource } from "@/components/platform/shared";
+import { PlanRequired, requisitar, useResource } from "@/components/platform/shared";
 import RevisoesLayout from "./layout";
 import NovaRevisao from "./novaRevisao";
 import PainelRevisoes from "./painelRevisoes";
@@ -71,6 +71,12 @@ export default function LiveReviews({ view = "painel" }) {
       <p role="status" className={styles.page}>
         Carregando suas revisões…
       </p>
+    );
+  else if (catalog.code === "PLAN_REQUIRED" || resource.code === "PLAN_REQUIRED")
+    content = (
+      <div className={styles.page}>
+        <PlanRequired message={catalog.error || resource.error} />
+      </div>
     );
   else if (catalog.error || resource.error)
     content = (

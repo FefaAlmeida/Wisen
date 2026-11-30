@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ADMIN_ACTION_LOCK, transaction } from "../../database/index.js";
 import { enqueue } from "../../queue/index.js";
 import { MODEL_VERSION, QUEUES, SOURCES } from "../../shared.js";
+import { requirePaidPeriod } from "../billing/entitlements.js";
 import { budgetService } from "../generation/budget.js";
 import { generationMode } from "../generation/mode.js";
 import { taskService } from "../generation/tasks.js";
@@ -25,8 +26,14 @@ export function platformController(app, pool, boss, config) {
     learning = learningService(pool),
     tasks = taskService(pool, boss, config),
     budget = budgetService(pool, config);
-  reviewController(app, pool);
+  reviewController(app, pool, config);
   const secured = { preHandler: app.authenticateClient };
+  const paid = {
+    preHandler: [
+      app.authenticateClient,
+      async (req) => requirePaidPeriod(pool, req.user.id, config),
+    ],
+  };
   app.get("/api/feed", { ...secured, schema: { querystring: page } }, async (req) => {
     const stale = await pool.query(
       "SELECT 1 FROM user_preferences p LEFT JOIN feed_profiles f ON f.user_id=p.user_id WHERE p.user_id=$1 AND (f.user_id IS NULL OR f.interests<>p.interests OR f.model_version<>$2)",
@@ -81,12 +88,12 @@ export function platformController(app, pool, boss, config) {
     { ...secured, schema: { querystring: z.object({ q: z.string().trim().min(2).max(200) }) } },
     (req) => read.search(req.user.id, req.query.q),
   );
-  app.get("/api/knowledge", secured, async (req) => ({ items: await read.knowledge(req.user.id) }));
-  app.get("/api/reviews", secured, async (req) => ({ items: await read.reviews(req.user.id) }));
+  app.get("/api/knowledge", paid, async (req) => ({ items: await read.knowledge(req.user.id) }));
+  app.get("/api/reviews", paid, async (req) => ({ items: await read.reviews(req.user.id) }));
   app.post(
     "/api/reviews/answer",
     {
-      ...secured,
+      ...paid,
       schema: {
         body: z.object({ reviewId: id, answer: z.number().int().min(0).max(3), requestId: id }),
       },
@@ -189,7 +196,7 @@ export function platformController(app, pool, boss, config) {
     });
   app.post(
     "/api/generations",
-    { ...secured, schema: { body: generationBody } },
+    { ...paid, schema: { body: generationBody } },
     async (req, reply) => {
       const user = (
         await pool.query("SELECT email_verified_at FROM users WHERE id=$1", [req.user.id])

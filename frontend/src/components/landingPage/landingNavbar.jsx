@@ -1,34 +1,29 @@
 import Image from "next/image";
 import Link from "next/link";
+import styles from "./landingNavbar.module.css";
 
-export function LandingNavbar({ headerRef, isScrolled = false, isOverLightSection = false }) {
+export function LandingNavbar({ headerRef }) {
   return (
     <header
       ref={headerRef}
-      className={`fixed inset-x-0 top-0 z-20 px-4 ${
-        isScrolled ? "pt-2" : "pt-4"
-      } transition-all duration-300 sm:px-6 lg:px-8 xl:px-12`}
+      className="pointer-events-none fixed inset-x-0 top-0 z-20 px-4 pt-4 sm:px-6 lg:px-8 xl:px-12"
     >
       <div
-        className={`mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 rounded-3xl border border-white/20 ${
-          isOverLightSection ? "bg-[#101A40]/95" : "bg-white/5"
-        } px-4 ${
-          isScrolled ? "py-2" : "py-3"
-        } shadow-[0_12px_26px_-18px_rgba(7,13,31,0.75)] backdrop-blur-md transition-all duration-300 md:flex-nowrap md:rounded-full sm:px-5 lg:px-6`}
+        className={`${styles.surface} pointer-events-auto mx-auto flex max-w-[1320px] items-center justify-between gap-4 rounded-3xl px-4 py-2 sm:px-5 md:rounded-full lg:px-6`}
       >
         <Link
           href="/"
           aria-label="Wisen, página inicial"
-          className="flex items-center gap-3 transition-opacity duration-200 hover:opacity-90"
+          className="flex min-h-10 items-center gap-2.5 transition-opacity duration-200 hover:opacity-90 sm:min-h-12"
         >
           <Image
-            src="/logoWisen-simbolo-v1.webp"
+            src="/logoWisen-simbolo-transparente.png"
             alt=""
-            width={48}
-            height={48}
-            className="h-10 w-10 rounded-full object-cover sm:h-12 sm:w-12"
+            width={28}
+            height={26}
+            className="h-auto w-7 shrink-0"
           />
-          <span className="text-2xl font-bold leading-none tracking-[-0.06em] text-white sm:text-[1.7rem]">
+          <span className="text-2xl font-bold leading-none tracking-[-0.06em] text-white">
             Wisen
           </span>
         </Link>

@@ -1,19 +1,25 @@
+import Image from "next/image";
+import styles from "./depoimentosLanding.module.css";
+
 const relatos = [
   {
+    nome: "Marina Campos",
     perfil: "Liderança de equipe",
-    iniciais: "LE",
+    avatar: "/depoimentos/marina.webp",
     texto:
       "O Wisen transforma assuntos complexos em algo claro e acessível. Com ele, consigo entender melhor temas importantes e tomar decisões com mais confiança.",
   },
   {
+    nome: "Felipe Nogueira",
     perfil: "Profissional especialista",
-    iniciais: "PE",
+    avatar: "/depoimentos/felipe.webp",
     texto:
       "A plataforma me ajuda a organizar ideias, conectar conteúdos e aprender de forma muito mais leve. O jeito como os temas são apresentados faz toda a diferença.",
   },
   {
+    nome: "Camila Duarte",
     perfil: "Analista",
-    iniciais: "AN",
+    avatar: "/depoimentos/camila.webp",
     texto:
       "Desde o início, o Wisen me deu uma visão muito mais clara do que estou aprendendo. É simples, inteligente e extremamente útil no dia a dia.",
   },
@@ -21,40 +27,41 @@ const relatos = [
 
 export function DepoimentosLanding() {
   return (
-    <section id="depoimentos" aria-labelledby="relatos-titulo" className="scroll-mt-24">
-      <div className="mb-8 space-y-4">
-        <h2
-          id="relatos-titulo"
-          className="max-w-[640px] text-[clamp(2rem,3.4vw,3rem)] font-bold leading-[1.12] tracking-[-0.045em] text-[#101A40]"
-        >
-          O Wisen na sua{" "}
-          <span className="decoration-[#E8E191] decoration-[6px] underline underline-offset-[7px]">
-            rotina.
-          </span>
-        </h2>
-        <p className="text-sm leading-relaxed text-[#647184]">Quem usa, recomenda</p>
-      </div>
+    <section
+      id="depoimentos"
+      aria-labelledby="relatos-titulo"
+      className="scroll-mt-24 text-wisen-titulo"
+    >
+      <h2
+        id="relatos-titulo"
+        className="text-center text-[clamp(2rem,3.6vw,3rem)] font-bold leading-[1.12] tracking-[-0.04em]"
+      >
+        O Wisen na sua{" "}
+        <span className="whitespace-nowrap underline [text-decoration-skip-ink:none] decoration-wisen-destaque decoration-[0.14em] underline-offset-[0.12em]">
+          rotina.
+        </span>
+      </h2>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 lg:gap-6">
-        {relatos.map(({ perfil, iniciais, texto }) => (
+      <div className={`grid gap-x-4 md:grid-cols-3 ${styles.cards}`}>
+        {relatos.map(({ nome, perfil, avatar, texto }) => (
           <figure
-            key={perfil}
-            className="flex min-w-0 flex-col rounded-[20px] border border-[#E8E191] bg-[#EAF1F8] p-6 text-left shadow-[0_8px_28px_-20px_rgba(16,26,64,0.22)] transition-[border-color,box-shadow] duration-300 hover:border-[#D9C54E] hover:shadow-[0_20px_38px_-22px_rgba(16,26,64,0.24)] sm:p-7"
+            key={nome}
+            className={`relative flex min-w-0 flex-col rounded-2xl border border-wisen-borda bg-white px-5 pb-5 text-center lg:px-7 lg:pb-7 ${styles.card}`}
           >
-            <blockquote className="mb-7 flex-1 text-base leading-[1.8] text-[#30466E]">
+            <Image
+              src={avatar}
+              alt=""
+              width={76}
+              height={76}
+              unoptimized
+              className="absolute top-0 left-1/2 size-[76px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#E8E191] object-cover ring-4 ring-white"
+            />
+            <blockquote className="grow text-base leading-relaxed text-wisen-texto-forte">
               <p>“{texto}”</p>
             </blockquote>
-            <figcaption className="flex items-center gap-3 border-t border-[#D5DEE9] pt-5">
-              <span
-                aria-hidden="true"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E8E191] text-xs font-semibold text-[#101A40]"
-              >
-                {iniciais}
-              </span>
-              <div className="min-w-0 space-y-1">
-                <p className="text-sm font-semibold text-[#101A40]">{perfil}</p>
-                <p className="text-xs text-[#647184]">Perfil ilustrativo</p>
-              </div>
+            <figcaption className="mt-5 border-t border-wisen-borda pt-4">
+              <p className="text-sm font-bold">{nome}</p>
+              <p className="mt-1 text-sm text-wisen-texto-forte">{perfil}</p>
             </figcaption>
           </figure>
         ))}

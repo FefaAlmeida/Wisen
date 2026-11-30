@@ -1,27 +1,66 @@
 "use client";
 
 import { Play } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Bricolage_Grotesque } from "next/font/google";
+import { useEffect, useRef } from "react";
 import HeroBackground from "./heroBackground";
 import { LandingNavbar } from "./landingNavbar";
 
+const heroFont = Bricolage_Grotesque({
+  weight: "800",
+  subsets: ["latin"],
+});
+
+function scrollProgress(value) {
+  const progress = Math.max(0, Math.min(1, value));
+  return progress * progress * (3 - 2 * progress);
+}
+
 export function HeroLanding() {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [isOverLightSection, setIsOverLightSection] = useState(false);
   const headerRef = useRef(null);
   const heroRef = useRef(null);
+  const fadeRef = useRef(null);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
-      const heroBottom = heroRef.current?.getBoundingClientRect().bottom ?? 0;
-      const headerHeight = headerRef.current?.getBoundingClientRect().height ?? 0;
-      setIsOverLightSection(heroBottom <= headerHeight);
-    };
-    handleScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
+    const header = headerRef.current;
+    const hero = heroRef.current;
+    const fade = fadeRef.current;
+    let frame = 0;
 
-    return () => window.removeEventListener("scroll", handleScroll);
+    const update = () => {
+      frame = 0;
+      const fadeBounds = fade.getBoundingClientRect();
+      const scrollY = window.scrollY;
+      const heroHeight = hero.offsetHeight;
+      const fadeEnd = Math.max(56, heroHeight - window.innerHeight);
+      const fadeStart = Math.min(32, fadeEnd * 0.35);
+      const fadeOpacity = scrollProgress((scrollY - fadeStart) / (fadeEnd - fadeStart));
+      const reveal = scrollProgress(scrollY / (heroHeight * 0.35));
+      const darken = scrollProgress(
+        (header.offsetHeight - fadeBounds.top) / (fadeBounds.height * 0.5),
+      );
+
+      header.style.setProperty("--nav-reveal", reveal.toFixed(4));
+      header.style.setProperty("--nav-darken", darken.toFixed(4));
+      fade.style.setProperty("--hero-fade-opacity", fadeOpacity.toFixed(4));
+    };
+    const scheduleUpdate = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    const observer = new ResizeObserver(scheduleUpdate);
+    observer.observe(hero);
+    observer.observe(header);
+    observer.observe(fade);
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
+    update();
+
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+    };
   }, []);
 
   return (
@@ -36,20 +75,19 @@ export function HeroLanding() {
         className="pointer-events-none absolute inset-0 z-[1] bg-[#080E21]/50"
       />
       <div
+        ref={fadeRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-[clamp(6rem,18svh,9rem)] bg-[linear-gradient(to_bottom,#EEF5FB00,#EEF5FB18_20%,#EEF5FB58_40%,#EEF5FBA7_60%,#EEF5FBE7_80%,#EEF5FB)] sm:h-[clamp(9rem,20svh,14rem)]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-[clamp(6rem,18svh,9rem)] bg-[linear-gradient(to_bottom,#EEF5FB00,#EEF5FB18_20%,#EEF5FB58_40%,#EEF5FBA7_60%,#EEF5FBE7_80%,#EEF5FB)] opacity-[var(--hero-fade-opacity,0)] sm:h-[clamp(9rem,20svh,14rem)]"
       />
 
-      <LandingNavbar
-        headerRef={headerRef}
-        isScrolled={isScrolled}
-        isOverLightSection={isOverLightSection}
-      />
+      <LandingNavbar headerRef={headerRef} />
 
       <div className="relative z-10 flex min-h-svh items-center px-4 py-36 sm:px-6 sm:py-40 lg:min-h-[max(760px,100svh)] lg:px-8 xl:px-12">
         <div className="mx-auto flex w-full max-w-[920px] flex-col items-center gap-6 text-center">
           <div className="min-w-0">
-            <h1 className="text-[clamp(2.75rem,8.5vw,3.375rem)] font-medium leading-[1.1] tracking-[-0.05em] text-white sm:text-[clamp(2.5rem,6vw,4.75rem)]">
+            <h1
+              className={`${heroFont.className} text-[clamp(2rem,10.5vw,3.75rem)] leading-[1.02] tracking-[-0.035em] text-white sm:text-[clamp(3.75rem,7.5vw,6rem)]`}
+            >
               <span className="block">Entenda o mundo.</span>
               <span className="block">
                 Construa o <span className="text-[#E8E191]">seu.</span>

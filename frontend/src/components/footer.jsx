@@ -23,25 +23,27 @@ export function Footer({
   }
 
   return (
-    <footer className="mt-0 border-t border-white/10 bg-[#0C142B] text-[#BDCADB]">
-      <div className="mx-auto max-w-[1360px] px-6 py-8 sm:px-10 md:px-14 md:py-10">
+    <footer className="px-6 py-10 text-wisen-texto-forte sm:px-10 md:px-14 md:py-14">
+      <div className="mx-auto max-w-[1360px]">
         {/* Grade Principal de Conteúdo */}
-        <div className="flex flex-col justify-between gap-8 border-b border-white/10 pb-7 md:flex-row md:gap-16">
+        <div className="flex flex-col justify-between gap-8 md:flex-row md:gap-16">
           {/* Coluna 1: Marca & Resumo do Sistema */}
           <div className="max-w-[420px] space-y-4">
             <Link
               href="/"
               aria-label="Wisen, página inicial"
-              className="inline-flex items-center gap-4 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8E191]"
+              className="inline-flex items-center gap-4 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-wisen-titulo"
             >
               <Image
-                src="/logoWisen-simbolo-v1.webp"
+                src="/logoWisen-simbolo-transparente.png"
                 alt=""
-                width={64}
-                height={64}
-                className="h-16 w-16 rounded-full object-cover"
+                width={40}
+                height={37}
+                className="h-auto w-10 shrink-0 invert-[.85] hue-rotate-180 saturate-150"
               />
-              <span className="text-[2rem] font-bold tracking-[-0.06em] text-white">Wisen</span>
+              <span className="text-[2rem] font-bold tracking-[-0.06em] text-wisen-titulo">
+                Wisen
+              </span>
             </Link>
             <p className="text-base leading-[1.75]">
               Notícias, conceitos e revisões para entender melhor o mundo e acompanhar seu
@@ -50,14 +52,14 @@ export function Footer({
           </div>
 
           <nav aria-label="Conheça o Wisen" className="space-y-4 md:min-w-[200px] md:pt-1">
-            <h4 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E8E191]">
+            <h4 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-wisen-titulo">
               Conheça o Wisen
             </h4>
             <ul className="space-y-3 text-sm">
               <li>
                 <Link
                   href="/auth"
-                  className="rounded-sm transition-colors hover:text-[#E8E191] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8E191]"
+                  className="rounded-sm transition-colors hover:text-wisen-titulo hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-wisen-titulo"
                 >
                   Criar conta
                 </Link>
@@ -65,7 +67,7 @@ export function Footer({
               <li>
                 <Link
                   href="/#sobre"
-                  className="rounded-sm transition-colors hover:text-[#E8E191] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8E191]"
+                  className="rounded-sm transition-colors hover:text-wisen-titulo hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-wisen-titulo"
                 >
                   Como funciona
                 </Link>
@@ -73,7 +75,7 @@ export function Footer({
               <li>
                 <Link
                   href="/#faq"
-                  className="rounded-sm transition-colors hover:text-[#E8E191] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8E191]"
+                  className="rounded-sm transition-colors hover:text-wisen-titulo hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-wisen-titulo"
                 >
                   Perguntas frequentes
                 </Link>
@@ -82,8 +84,7 @@ export function Footer({
           </nav>
         </div>
 
-        {/* Linha Inferior: Direitos Autorais */}
-        <div className="pt-5 text-xs text-[#AEBED3]">
+        <div className="mt-8 border-t border-wisen-titulo/15 pt-5 text-xs text-wisen-texto-suave">
           <p>© 2026 Wisen. Todos os direitos reservados.</p>
         </div>
       </div>

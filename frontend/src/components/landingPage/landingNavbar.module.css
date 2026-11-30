@@ -1,0 +1,26 @@
+.surface {
+  --reveal: var(--nav-reveal, 0);
+  --darken: var(--nav-darken, 0);
+  --tint: color-mix(in srgb, rgb(17 29 55 / 84%) calc(var(--darken) * 100%), rgb(255 255 255 / 8%));
+
+  background-color: color-mix(in srgb, var(--tint) calc(var(--reveal) * 100%), transparent);
+  border: 1px solid rgb(255 255 255 / calc(var(--reveal) * 0.2));
+  box-shadow:
+    0 12px 26px -18px rgb(7 13 31 / calc(var(--reveal) * 0.75)),
+    inset 0 1px rgb(255 255 255 / calc(var(--reveal) * var(--darken) * 0.12));
+  backdrop-filter: blur(calc(var(--reveal) * (24px + var(--darken) * 8px))) saturate(115%);
+  transform: translateY(calc(var(--reveal) * -8px));
+  transition:
+    background-color 180ms ease-out,
+    border-color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    backdrop-filter 180ms ease-out,
+    transform 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surface {
+    transform: none;
+    transition: none;
+  }
+}

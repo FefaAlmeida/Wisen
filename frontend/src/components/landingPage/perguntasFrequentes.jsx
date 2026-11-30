@@ -11,12 +11,12 @@ export function PerguntasFrequentes() {
     {
       pergunta: "O que está incluído nos planos?",
       resposta:
-        "Todos os planos dão acesso às notícias explicadas, às conexões entre temas e conceitos e às revisões para retomar o que você aprendeu.",
+        "O Free inclui o feed de economia, a biblioteca de conceitos e itens salvos. Pro e Max incluem também explicações personalizadas, revisões e acompanhamento de progresso.",
     },
     {
       pergunta: "Qual é a diferença entre os planos?",
       resposta:
-        "Os recursos são os mesmos. Você escolhe pagar por mês, a cada seis meses ou uma vez por ano. Os períodos mais longos têm um custo mensal equivalente menor.",
+        "Pro e Max têm os mesmos recursos. O Max oferece cinco vezes o limite mensal de explicações personalizadas do Pro.",
     },
     {
       pergunta: "Já tenho uma conta. Preciso me cadastrar de novo?",
@@ -44,7 +44,7 @@ export function PerguntasFrequentes() {
       aria-labelledby="faq-titulo"
       className="relative w-screen -mx-[calc(50vw-50%)] mt-0 scroll-mt-24"
     >
-      <div className="relative isolate overflow-hidden border-y border-[#293B5C] bg-[#172542] px-6 py-8 text-white sm:px-10 md:px-14 md:py-10">
+      <div className="relative isolate overflow-hidden border-t border-[#293B5C] bg-wisen-sidebar px-6 pb-6 pt-8 text-white sm:px-10 md:px-14 md:pb-7 md:pt-10">
         <div className="relative z-10 mx-auto grid max-w-[1360px] grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-10">
           {/* Introdução */}
           <div className="flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-6 lg:col-span-5 lg:justify-start lg:self-center">

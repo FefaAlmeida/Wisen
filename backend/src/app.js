@@ -18,6 +18,7 @@ import { articlesService } from "./modules/articles/articles.service.js";
 import { authController } from "./modules/auth/auth.controller.js";
 import { authRepository } from "./modules/auth/auth.repository.js";
 import { authService } from "./modules/auth/auth.service.js";
+import { billingController } from "./modules/billing/controller.js";
 import { categoriesController } from "./modules/categories/categories.controller.js";
 import { categoriesRepository } from "./modules/categories/categories.repository.js";
 import { categoriesService } from "./modules/categories/categories.service.js";
@@ -58,6 +59,7 @@ export async function buildApp({ pool, boss, config, logger = true }) {
   authController(app, auth, config, accounts);
   locationsController(app, pool);
   accountController(app, pool, accounts, config);
+  billingController(app, pool, boss, config);
   platformController(app, pool, boss, config);
   categoriesController(app, categoriesService(categoriesRepository(pool)));
   app.decorateRequest("isOperations", false);

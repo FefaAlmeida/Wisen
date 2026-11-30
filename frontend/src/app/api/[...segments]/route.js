@@ -21,6 +21,7 @@ const allowedRoots = new Set([
   "auth",
   "health",
   "search",
+  "billing",
   ...Object.keys(platformMethods),
 ]);
 
@@ -35,13 +36,17 @@ const allowedAuthActions = new Set([
   "avatar",
   "password",
 ]);
+const billingMethods = { subscribe: "POST", cancel: "POST", webhook: "POST" };
 
 async function forward(request, context) {
   const { segments } = await context.params;
   const [root, action] = segments ?? [];
+  const billingWebhook = root === "billing" && action === "webhook";
 
   if (
     !allowedRoots.has(root) ||
+    (root === "billing" &&
+      (segments.length > 2 || (action && !Object.hasOwn(billingMethods, action)))) ||
     (root === "auth" && (segments.length !== 2 || !allowedAuthActions.has(action))) ||
     (root === "categories" && segments.length !== 1) ||
     (root === "locations" &&
@@ -61,6 +66,7 @@ async function forward(request, context) {
   // 2. Restringe os métodos aceitos por recurso.
   const isMethodAllowed =
     platformMethods[root]?.includes(request.method) ||
+    (root === "billing" && (action ? billingMethods[action] : "GET") === request.method) ||
     (root === "auth" && action === "session" && request.method === "GET") ||
     (root === "auth" && action === "profile" && request.method === "GET") ||
     (root === "auth" && action === "profile" && request.method === "PUT") ||
@@ -80,7 +86,7 @@ async function forward(request, context) {
     return Response.json({ message: "Método não permitido" }, { status: 405 });
   }
 
-  if (!["GET", "HEAD"].includes(request.method)) {
+  if (!billingWebhook && !["GET", "HEAD"].includes(request.method)) {
     const origin = request.headers.get("origin");
     if (
       origin &&
@@ -105,7 +111,12 @@ async function forward(request, context) {
         ...(request.headers.get("x-forwarded-for")
           ? { "x-forwarded-for": request.headers.get("x-forwarded-for") }
           : {}),
-        cookie: request.headers.get("cookie") ?? "",
+        ...(billingWebhook
+          ? {
+              "x-request-id": request.headers.get("x-request-id") ?? "",
+              "x-signature": request.headers.get("x-signature") ?? "",
+            }
+          : { cookie: request.headers.get("cookie") ?? "" }),
       },
       body: ["GET", "HEAD"].includes(request.method) ? undefined : await request.arrayBuffer(),
       cache: "no-store",

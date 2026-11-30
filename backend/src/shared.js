@@ -31,6 +31,7 @@ export const QUEUES = Object.freeze({
   search: "semantic-search",
   generate: "generate-content",
   mail: "send-account-mail",
+  billing: "sync-billing",
 });
 
 export const uuidSchema = z.uuid();
@@ -71,6 +72,11 @@ export function configuration(env = process.env) {
       RESEND_API_KEY: z.string().default(""),
       EMAIL_FROM: z.string().default(""),
       EMAIL_DAILY_LIMIT: z.coerce.number().int().positive().default(100),
+      BILLING_MODE: z.enum(["off", "test", "live"]).default("off"),
+      BILLING_ENFORCE_PLANS: z.stringbool().default(false),
+      MERCADO_PAGO_PUBLIC_KEY: z.string().default(""),
+      MERCADO_PAGO_ACCESS_TOKEN: z.string().default(""),
+      MERCADO_PAGO_WEBHOOK_SECRET: z.string().default(""),
       PUBLIC_DOMAIN: z.string().default("localhost"),
       OPERATIONS_TOKEN: z.string().min(32).optional(),
       TRUST_PROXY: z
@@ -84,6 +90,26 @@ export function configuration(env = process.env) {
         ),
     })
     .superRefine((config, ctx) => {
+      if (config.BILLING_MODE !== "off") {
+        for (const key of [
+          "MERCADO_PAGO_PUBLIC_KEY",
+          "MERCADO_PAGO_ACCESS_TOKEN",
+          "MERCADO_PAGO_WEBHOOK_SECRET",
+        ]) {
+          if (!config[key])
+            ctx.addIssue({
+              code: "custom",
+              path: [key],
+              message: "Credencial obrigatória para cobrança",
+            });
+        }
+      }
+      if (config.BILLING_ENFORCE_PLANS && config.BILLING_MODE === "off")
+        ctx.addIssue({
+          code: "custom",
+          path: ["BILLING_MODE"],
+          message: "Configure a cobrança antes de ativar as regras dos planos",
+        });
       if (config.NODE_ENV === "production" && !config.OPERATIONS_TOKEN) {
         ctx.addIssue({
           code: "custom",

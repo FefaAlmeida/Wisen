@@ -45,6 +45,7 @@ try {
   const tasks = taskService(pool, boss, config);
   const service = processingService(repository, embedder);
   for (const [kind, name] of Object.entries(QUEUES)) {
+    if (name === QUEUES.billing) continue;
     await boss.work(
       name,
       { batchSize: 1, localConcurrency: 1, includeMetadata: true, pollingIntervalSeconds: 1 },

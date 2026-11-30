@@ -1,5 +1,6 @@
 import { buildApp } from "./app.js";
 import { createPool } from "./database/index.js";
+import { startBillingWorker } from "./modules/billing/controller.js";
 import { createQueue } from "./queue/index.js";
 import { configuration } from "./shared.js";
 
@@ -10,6 +11,7 @@ let app;
 try {
   await pool.query("SELECT 1 FROM schema_migrations LIMIT 1");
   boss = await createQueue(config.DATABASE_URL);
+  await startBillingWorker(pool, boss, config);
   app = await buildApp({ pool, boss, config });
   app.addHook("onClose", async () => {
     await boss.stop();

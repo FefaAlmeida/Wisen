@@ -22,10 +22,10 @@ describe("autenticação unificada", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  async function continueWithEmail(exists, createAccount = !exists) {
+  async function continueWithEmail(exists, props = {}) {
     mocks.requisitar.mockResolvedValueOnce({ exists });
     const user = userEvent.setup();
-    renderWithToasts(<FormularioAuth glass />);
+    renderWithToasts(<FormularioAuth glass {...props} />);
     expect(screen.queryByLabelText("Senha")).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("E-mail"), "Ana@Example.test");
     await user.click(screen.getByRole("button", { name: "Continuar" }));
@@ -33,66 +33,72 @@ describe("autenticação unificada", () => {
       method: "POST",
       body: { email: "ana@example.test" },
     });
-    if (createAccount) {
-      await user.click(screen.getByRole("button", { name: "Quero criar uma conta" }));
-    }
     return user;
   }
 
-  it("permite tentar login quando a consulta não encontra o e-mail", async () => {
-    const user = await continueWithEmail(false, false);
-    expect(screen.getByRole("heading", { name: "E-mail não encontrado." })).toBeVisible();
-    expect(screen.queryByLabelText("Senha")).not.toBeInTheDocument();
-    expect(mocks.requisitar).toHaveBeenCalledTimes(1);
+  async function chooseFree(user, password = "senha-segura-123") {
+    await user.type(screen.getByLabelText("Senha", { exact: true }), password);
+    await user.click(screen.getByRole("button", { name: "Continuar", exact: true }));
+    await user.click(screen.getByRole("radio", { name: "Free", exact: true }));
+    await user.click(screen.getByRole("button", { name: "Continuar", exact: true }));
+  }
 
-    await user.click(screen.getByRole("button", { name: "Já tenho conta" }));
-    await user.type(screen.getByLabelText("Senha"), "senha-existente");
-    mocks.requisitar.mockRejectedValueOnce(new Error("E-mail ou senha inválidos"));
-    await user.click(screen.getByRole("button", { name: "Entrar", exact: true }));
-    expect(mocks.requisitar).toHaveBeenLastCalledWith("/auth/login", {
-      method: "POST",
-      body: { email: "ana@example.test", password: "senha-existente", remember: false },
-    });
-    expect(await screen.findByRole("alert")).toHaveTextContent("E-mail ou senha inválidos");
+  it("pede senha antes dos planos e preserva a escolha ao voltar", async () => {
+    const user = await continueWithEmail(false);
+    expect(screen.getByRole("heading", { name: "Crie sua senha" })).toBeVisible();
+    expect(screen.queryByRole("group", { name: "Planos do Wisen" })).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("Senha"), "senha-segura-123");
+    await user.click(screen.getByRole("button", { name: "Continuar", exact: true }));
+    expect(screen.getByRole("heading", { name: "Escolha seu plano", exact: true })).toBeVisible();
+    expect(screen.queryByLabelText("E-mail")).not.toBeInTheDocument();
+    expect(screen.queryByText("Grátis", { exact: true })).not.toBeInTheDocument();
+    const next = screen.getByRole("button", { name: "Continuar", exact: true });
+    expect(next).toBeDisabled();
+    await user.click(screen.getByRole("radio", { name: /^Pro/ }));
+    expect(next).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Voltar", exact: true }));
+    expect(screen.getByLabelText("Senha")).toHaveValue("senha-segura-123");
+    await user.click(screen.getByRole("button", { name: "Continuar", exact: true }));
+    expect(screen.getByRole("radio", { name: /^Pro/ })).toBeChecked();
+    expect(mocks.requisitar).toHaveBeenCalledTimes(1);
   });
 
-  it.each([true, false])(
-    "continua no cartão com onboarding após autenticar (login: %s)",
-    async (exists) => {
-      window.history.replaceState(null, "", "/auth?next=%2FpaginaGuardados");
-      const user = await continueWithEmail(exists);
-      mocks.requisitar.mockResolvedValueOnce({ user: { role: "user" } });
-      mocks.requisitar.mockResolvedValueOnce({
-        categories: [{ name: "Economia" }, { name: "Juros" }, { name: "Tecnologia" }],
-      });
-      vi.stubGlobal(
-        "fetch",
-        vi.fn().mockResolvedValue({
-          ok: true,
-          text: async () =>
-            JSON.stringify({
-              user: { name: "" },
-              preferences: { interests: [], onboardingCompleted: false },
-            }),
-        }),
-      );
-      await user.type(screen.getByLabelText("Senha"), "senha-segura-123");
-      await user.click(
-        screen.getByRole("button", { name: exists ? "Entrar" : "Criar conta", exact: true }),
-      );
-      expect(
-        await screen.findByRole("heading", { level: 1, name: "Nome Completo" }),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole("region", { name: "Personalize sua experiência" }),
-      ).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "Wisen, página inicial" })).toBeInTheDocument();
-      expect(screen.queryByLabelText("Senha")).not.toBeInTheDocument();
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-      expect(window.location.pathname).toBe("/onboarding");
-      expect(window.location.search).toBe("?next=%2FpaginaGuardados");
-    },
-  );
+  it("pré-seleciona o plano informado pela landing", async () => {
+    const user = await continueWithEmail(false, { planoInicial: "max" });
+    await user.type(screen.getByLabelText("Senha"), "senha-segura-123");
+    await user.click(screen.getByRole("button", { name: "Continuar", exact: true }));
+    expect(screen.getByRole("radio", { name: /^Max/ })).toBeChecked();
+  });
+
+  it("continua no cartão com onboarding após escolher Free", async () => {
+    window.history.replaceState(null, "", "/auth?next=%2FpaginaGuardados");
+    const user = await continueWithEmail(false);
+    mocks.requisitar.mockResolvedValueOnce({ user: { role: "user" } });
+    mocks.requisitar.mockResolvedValueOnce({
+      categories: [{ name: "Economia" }, { name: "Juros" }, { name: "Tecnologia" }],
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        text: async () =>
+          JSON.stringify({
+            user: { name: "" },
+            preferences: { interests: [], onboardingCompleted: false },
+          }),
+      }),
+    );
+    await chooseFree(user);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Nome Completo" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Personalize sua experiência" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Wisen, página inicial" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Senha")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(window.location.pathname).toBe("/onboarding");
+    expect(window.location.search).toBe("?next=%2FpaginaGuardados");
+  });
 
   it("mostra o carregamento no mesmo cartão enquanto prepara o onboarding de uma nova conta", async () => {
     window.history.replaceState(null, "", "/auth");
@@ -110,8 +116,7 @@ describe("autenticação unificada", () => {
     );
     mocks.requisitar.mockResolvedValueOnce({ user: { role: "user" } });
     mocks.requisitar.mockResolvedValueOnce({ categories: [{ name: "Economia" }] });
-    await user.type(screen.getByLabelText("Senha"), "senha-segura-123");
-    await user.click(screen.getByRole("button", { name: "Criar conta" }));
+    await chooseFree(user);
     expect(screen.getByRole("status")).toHaveTextContent("Preparando seu perfil…");
     expect(screen.queryByLabelText("Senha")).not.toBeInTheDocument();
     expect(window.location.pathname).toBe("/auth");
@@ -175,7 +180,7 @@ describe("autenticação unificada", () => {
 
   it("cria conta sem nome e transforma conflito em login", async () => {
     const user = await continueWithEmail(false);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Prazer em te conhecer.");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Crie sua senha");
     expect(
       screen.queryByText("Entre ou crie sua conta usando seu e-mail."),
     ).not.toBeInTheDocument();
@@ -183,8 +188,7 @@ describe("autenticação unificada", () => {
     expect(screen.getByLabelText("Senha")).toHaveAttribute("minlength", "8");
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     mocks.requisitar.mockRejectedValueOnce(Object.assign(new Error("duplicate"), { status: 409 }));
-    await user.type(screen.getByLabelText("Senha"), "senha-segura-123");
-    await user.click(screen.getByRole("button", { name: "Criar conta" }));
+    await chooseFree(user);
     expect(await screen.findByRole("alert")).toHaveTextContent("Entre com sua senha");
     expect(mocks.requisitar).toHaveBeenLastCalledWith("/auth/register", {
       method: "POST",

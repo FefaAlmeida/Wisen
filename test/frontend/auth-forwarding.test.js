@@ -1,6 +1,40 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET, POST } from "../../frontend/src/app/api/[...segments]/route.js";
 
+describe("encaminhamento do webhook de cobrança", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("preserva a assinatura e o recurso, sem encaminhar a sessão", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ received: true }));
+    vi.stubGlobal("fetch", fetchMock);
+    const request = new Request("http://localhost/api/billing/webhook?data.id=preapproval-1", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-request-id": "request-id",
+        "x-signature": "test-signature",
+        origin: "https://mercadopago.example.test",
+        cookie: "sid=private",
+      },
+      body: JSON.stringify({ type: "subscription_preapproval" }),
+    });
+    const response = await POST(request, {
+      params: Promise.resolve({ segments: ["billing", "webhook"] }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const [[url, options]] = fetchMock.mock.calls;
+    expect(url).toMatch(/\/billing\/webhook\?data\.id=preapproval-1$/);
+    expect(options.method).toBe("POST");
+    expect(options.headers).toEqual({
+      "content-type": "application/json",
+      "x-request-id": "request-id",
+      "x-signature": "test-signature",
+    });
+  });
+});
+
 describe("encaminhamento da consulta de e-mail", () => {
   afterEach(() => vi.unstubAllGlobals());
 

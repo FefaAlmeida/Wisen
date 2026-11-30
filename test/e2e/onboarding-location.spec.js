@@ -8,6 +8,7 @@ test.afterEach(async ({ page }) => {
 test("localização única mostra bandeiras, aceita busca e persiste após reload", async ({
   page,
 }) => {
+  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": "10.51.0.2" });
   const response = await page.request.post("/api/auth/register", {
     data: { email: `location-${randomUUID()}@example.test`, password: "senha-segura-e2e-123" },
   });

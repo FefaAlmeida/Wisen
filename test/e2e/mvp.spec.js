@@ -4,6 +4,7 @@ import { generationWorker } from "../../ai/src/generation.js";
 import { createPool } from "../../backend/src/database/index.js";
 import { decryptMail } from "../../backend/src/modules/accounts/mail-crypto.js";
 import { configuration } from "../../backend/src/shared.js";
+import { chooseFreePlan } from "./auth-helpers.js";
 
 const pool = createPool(process.env.DATABASE_URL);
 let eventId, conceptId, articleId;
@@ -51,14 +52,13 @@ test.afterAll(async () => {
 test("ciclo real de leitura, lacuna, revisão e adaptação persiste no navegador", async ({
   page,
 }) => {
-  await page.setExtraHTTPHeaders({ "x-forwarded-for": "10.51.0.1" });
+  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": "10.51.0.1" });
   const email = `mvp-browser-${randomUUID()}@example.test`;
   await page.goto("/auth");
   await page.getByLabel("E-mail").fill(email);
   await page.getByRole("button", { name: "Continuar", exact: true }).click();
-  await page.getByRole("button", { name: "Quero criar uma conta" }).click();
   await page.getByLabel("Senha", { exact: true }).fill("senha-do-mvp-123");
-  await page.getByRole("button", { name: /criar conta/i }).click();
+  await chooseFreePlan(page);
   await expect(page).toHaveURL(/\/onboarding$/);
   await page.getByRole("textbox", { name: "Nome Completo" }).fill("Leitor de Economia");
   await page.getByRole("combobox", { name: "Localização" }).fill("sao paulo brasil");

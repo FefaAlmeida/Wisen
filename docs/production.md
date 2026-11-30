@@ -33,6 +33,20 @@ gh workflow run deploy.yml -R FefaAlmeida/Wisen -f operation=configure -f releas
 
 O banco e o token operacional têm continuidade entre versões. Alterá-los exige migração própria; o helper rejeita uma troca acidental. As credenciais administrativas só criam a conta inicial; deploys posteriores preservam senha e preferências já salvas.
 
+## Planos e Mercado Pago
+
+No environment `production`, configure as variables `BILLING_MODE=live`,
+`BILLING_ENFORCE_PLANS=true` e `MERCADO_PAGO_PUBLIC_KEY`. Cadastre
+`MERCADO_PAGO_ACCESS_TOKEN` e `MERCADO_PAGO_WEBHOOK_SECRET` como secrets.
+Antes da primeira publicação com cobrança, sincronize `deploy/receive-config.py`
+com o helper controlado por root no VPS.
+
+Na aplicação de assinaturas do Mercado Pago, a URL de produção é
+`https://gowisen.app/api/billing/webhook`. Use a assinatura de webhook daquela
+aplicação. Os eventos de assinatura e fatura são processados em fila, e o
+reconciliador consulta o provedor periodicamente. O acesso ao Pro ou Max
+começa após a confirmação da fatura e dura até o fim do período pago.
+
 ## Backup e restauração
 
 O VPS faz backup diário em `/opt/wisen/backups/daily`, com retenção de 14 dias. Antes de migrations, pausa os processos da aplicação e cria dump em `backups/predeploy`, mantendo sete dias e preservando o mais recente. Dumps e configurações são privados.

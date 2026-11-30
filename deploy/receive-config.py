@@ -7,7 +7,16 @@ if set(payload)!={'registryUser','registryToken','settings'}:raise ValueError('I
 if not re.fullmatch(r'[A-Za-z0-9_\[\]-]+',payload['registryUser']):raise ValueError('Invalid registry user')
 allowed={'POSTGRES_PASSWORD','OPERATIONS_TOKEN','RESEND_API_KEY','OPENAI_API_KEY','WISEN_ADMIN_EMAIL','WISEN_ADMIN_PASSWORD','AI_BACKGROUND_GENERATION_ENABLED','AI_MODEL','AI_MONTHLY_LIMIT_BRL','AI_INPUT_USD_PER_MILLION','AI_OUTPUT_USD_PER_MILLION','AI_USD_BRL','AI_COST_MARGIN','AI_DAILY_USER_LIMIT','AI_MAX_OUTPUT_TOKENS','COLLECTION_DAILY_LIMIT','COLLECTION_INTERVAL_MINUTES','EMAIL_DAILY_LIMIT'}
 s=payload['settings']
+payment_keys={'MERCADO_PAGO_PUBLIC_KEY','MERCADO_PAGO_ACCESS_TOKEN','MERCADO_PAGO_WEBHOOK_SECRET'}
+allowed.update(payment_keys,{'BILLING_MODE','BILLING_ENFORCE_PLANS'})
 if set(s)-allowed:raise ValueError('Unexpected settings')
+mode=s.get('BILLING_MODE','off')
+enforce=s.get('BILLING_ENFORCE_PLANS','false')
+if mode not in ('off','test','live') or enforce not in ('true','false') or (mode=='off' and enforce=='true'):
+ raise ValueError('Invalid billing configuration')
+if mode!='off':
+ for k in sorted(payment_keys):
+  if not isinstance(s.get(k),str) or not s[k].strip():raise ValueError('Missing Mercado Pago setting: '+k)
 for k in ['POSTGRES_PASSWORD','OPERATIONS_TOKEN','RESEND_API_KEY','WISEN_ADMIN_EMAIL','WISEN_ADMIN_PASSWORD']:
  if not isinstance(s.get(k),str) or not s[k]:raise ValueError('Missing required setting: '+k)
 if len(s['OPERATIONS_TOKEN'])<32 or not re.fullmatch(r'[A-Za-z0-9_-]{32,}',s['POSTGRES_PASSWORD']):raise ValueError('Invalid production credentials')

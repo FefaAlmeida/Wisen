@@ -17,6 +17,7 @@ x-app: &app
     - .:/app
     - node-modules:/app/node_modules
     - model-cache:${MODEL_CACHE_DIR:-/models}
+    - "${WISEN_DEV_ENV_DIR:-.}:/run/wisen-env:ro"
 services:
   database:
     image: pgvector/pgvector:pg17
@@ -44,7 +45,12 @@ services:
   backend:
     <<: *app
     env_file: ${ENV_FILE:-.env}
-    command: npm run dev -w @wisen/backend
+    command:
+      - node
+      - scripts/dev-env.js
+      - /run/wisen-env/${WISEN_DEV_ENV_NAME:-${ENV_FILE:-.env}}
+      - backend/src/server.js
+    stop_grace_period: 45s
     ports: ["127.0.0.1:${BACKEND_HOST_PORT:-8080}:${PORT:-8080}"]
     depends_on:
       database: { condition: service_healthy }
@@ -89,7 +95,11 @@ services:
     mem_limit: ${AI_MEMORY_LIMIT:-1536m}
     cpus: ${AI_CPU_LIMIT:-2}
     <<: *app
-    command: npm run dev -w @wisen/ai
+    command:
+      - node
+      - scripts/dev-env.js
+      - /run/wisen-env/${WISEN_DEV_ENV_NAME:-${ENV_FILE:-.env}}
+      - ai/src/worker.js
     stop_grace_period: 45s
     depends_on:
       database: { condition: service_healthy }

@@ -23,6 +23,10 @@ Para desenvolver com todos os serviços em containers, use `npm run dev:docker`.
 
 Esses comandos são exclusivos do desenvolvimento e recusam `NODE_ENV=production`. O deploy continua usando `compose.production.yml` e as imagens de produção do Dockerfile, sem depender de `npm run dev`.
 
+Depois da primeira inicialização, salvar o `.env` recarrega as variáveis da API e do worker. Só os processos reiniciam, e os containers e volumes são preservados. Alterações em portas publicadas, montagens e limites de recursos ainda são aplicadas pelo Compose.
+
+Para testar o checkout com HTTPS local, defina `FRONTEND_URL=https://localhost:3000` no `.env`, usando a mesma porta de `FRONTEND_HOST_PORT`, e inicie `bun run dev` ou `npm run dev`. O Next.js usa o mkcert para gerar e instalar um certificado local confiável, que pode pedir autorização do sistema na primeira execução. Abra o endereço HTTPS impresso pelo comando.
+
 O frontend usa Next.js 16.4.6 com Turbopack no desenvolvimento, mantendo a atualização automática. Os endereços `localhost` e `127.0.0.1` estão permitidos para a conexão de desenvolvimento.
 
 O seed de desenvolvimento cria o administrador com e-mail `wisenadmin@gmail.com` e senha inicial `AdminWisen@123`. Entre pela tela de login comum para acessar o painel administrativo. O seed pode rodar várias vezes: mantém uma única conta e preserva sua senha, preferências e estado de ativação. Se esse e-mail já existir, a conta recebe o perfil `admin` e mantém a senha existente. O seed não faz parte da inicialização de produção e recusa execução com `NODE_ENV=production`.
@@ -160,4 +164,4 @@ No desenvolvimento, `AI_PROVIDER=auto` (padrão) usa respostas simuladas quando 
 
 O seed preserva senhas e progresso nas próximas inicializações. Os exemplos aparecem identificados como demonstração. Para preparar esses dados em um ambiente que já está rodando: `docker compose exec -T backend node backend/src/database/demo.js`.
 
-Para usar a OpenAI, preencha `OPENAI_API_KEY`, mantenha `AI_PROVIDER=auto` e recrie os serviços com `npm run dev`. Use `AI_PROVIDER=mock` para forçar a demonstração mesmo com uma chave preenchida; use `AI_PROVIDER=openai` para exigir o provedor real. O cache diferencia os provedores, portanto respostas simuladas não são reutilizadas como respostas reais. No modo real, a verificação de e-mail e os limites de custo continuam obrigatórios. Em produção, `auto` exige a chave; o seed com credenciais de demonstração recusa execução em produção.
+Para usar a OpenAI, preencha `OPENAI_API_KEY`, mantenha `AI_PROVIDER=auto` e salve o arquivo de ambiente. Use `AI_PROVIDER=mock` para forçar a demonstração mesmo com uma chave preenchida; use `AI_PROVIDER=openai` para exigir o provedor real. O cache diferencia os provedores, portanto respostas simuladas não são reutilizadas como respostas reais. No modo real, a verificação de e-mail e os limites de custo continuam obrigatórios. Em produção, `auto` exige a chave; o seed com credenciais de demonstração recusa execução em produção.

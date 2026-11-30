@@ -1,5 +1,6 @@
 node_modules/
 .next/
+frontend/certificates/
 dist/
 coverage/
 test-results/

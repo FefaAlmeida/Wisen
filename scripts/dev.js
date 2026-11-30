@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
+import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -13,8 +14,17 @@ const dockerFrontend = process.argv.includes("--docker");
 if (process.argv.slice(2).some((arg) => arg !== "--docker")) {
   throw new Error("Uso: node scripts/dev.js [--docker]");
 }
+const envFile = resolve(process.env.ENV_FILE || ".env");
+process.env.WISEN_DEV_ENV_DIR = dirname(envFile);
+process.env.WISEN_DEV_ENV_NAME = basename(envFile);
+
 const frontendPort = process.env.FRONTEND_HOST_PORT || "3000";
 const backendPort = process.env.BACKEND_HOST_PORT || "8080";
+const frontendUrl = URL.canParse(process.env.FRONTEND_URL)
+  ? new URL(process.env.FRONTEND_URL)
+  : null;
+const localHttps =
+  !dockerFrontend && frontendUrl?.protocol === "https:" && frontendUrl.hostname === "localhost";
 let nextBin;
 if (!dockerFrontend) {
   for (const port of [frontendPort, backendPort]) {
@@ -63,8 +73,9 @@ compose(
   "ai",
   ...(dockerFrontend ? ["frontend"] : []),
 );
+const protocol = localHttps ? "https" : "http";
 console.log(
-  `Wisen: http://localhost:${frontendPort} | Swagger: http://localhost:${backendPort}/docs`,
+  `Wisen: ${protocol}://localhost:${frontendPort} | Swagger: http://localhost:${backendPort}/docs`,
 );
 console.log("Logs: npm run dev:logs | Parar: npm run dev:down");
 if (!dockerFrontend) {
@@ -73,7 +84,16 @@ if (!dockerFrontend) {
   );
   const frontend = spawn(
     process.execPath,
-    [nextBin, "dev", "--turbopack", "--hostname", "127.0.0.1", "--port", frontendPort],
+    [
+      nextBin,
+      "dev",
+      "--turbopack",
+      "--hostname",
+      localHttps ? "localhost" : "127.0.0.1",
+      "--port",
+      frontendPort,
+      ...(localHttps ? ["--experimental-https"] : []),
+    ],
     {
       cwd: fileURLToPath(new URL("../frontend/", import.meta.url)),
       stdio: "inherit",

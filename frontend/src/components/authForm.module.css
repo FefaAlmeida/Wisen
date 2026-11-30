@@ -1028,3 +1028,369 @@
     font-size: 13px;
   }
 }
+
+.glass.flowStep {
+  justify-content: flex-start;
+  max-width: 1140px;
+  min-height: 0;
+  padding: 20px;
+  background: rgb(13 25 45 / 86%);
+}
+
+.glass.flowStep .topbar {
+  position: static;
+  margin-bottom: 16px;
+}
+
+.glass.flowStep .close {
+  width: 44px;
+  height: 44px;
+}
+
+.glass.flowStep [data-slot="card-header"] {
+  padding: 0 0 16px;
+}
+
+.glass.flowStep .stepHeadline {
+  margin: 0;
+  font-size: 2.25rem;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+
+.glass.flowStep .stepHeadline:focus {
+  outline: none;
+}
+
+.glass.checkoutStep {
+  max-width: 960px;
+  gap: 0;
+}
+
+.authMain:has([data-auth-checkout]) {
+  padding-block: clamp(0.75rem, 3svh, 2rem);
+}
+
+.glass.checkoutStep .topbar {
+  margin-bottom: 10px;
+}
+
+.glass.checkoutStep .stepHeadline {
+  font-size: 1.875rem;
+}
+
+.checkoutGrid {
+  display: grid;
+  align-items: start;
+  gap: 16px;
+}
+
+.paymentPanel {
+  min-width: 0;
+  color: #f5f7fb;
+}
+
+.orderSummary {
+  --checkout-preview-width: min(100%, 248px);
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  gap: 12px;
+  color: #f5f7fb;
+}
+
+.orderDescription {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  width: var(--checkout-preview-width);
+  margin-inline: auto;
+  padding: 13px 16px;
+  border: 1px solid #dec66f;
+  border-radius: 12px;
+  background: #faf8f0;
+  color: var(--color-wisen-titulo);
+}
+
+.orderName {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.orderPrice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 7px;
+  margin-top: 6px;
+  color: var(--color-wisen-texto-forte);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.orderPrice strong {
+  color: var(--color-wisen-titulo);
+  font-size: 1.375rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.orderSelected {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: #f1d665;
+}
+
+.checkoutActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgb(255 255 255 / 14%);
+}
+
+.backToPlans {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  min-height: 44px;
+  padding-inline: 8px;
+  border-radius: 8px;
+  color: #f2df73;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.backToPlans:hover {
+  background: rgb(242 223 115 / 8%);
+}
+
+.backToPlans:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media (min-width: 768px) {
+  .glass.flowStep {
+    padding: 24px 28px;
+  }
+
+  .glass.flowStep .stepHeadline {
+    font-size: 2.75rem;
+  }
+
+  .checkoutGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: clamp(24px, 4vw, 48px);
+  }
+
+  .glass.checkoutStep .stepHeadline {
+    font-size: 2.5rem;
+  }
+
+  .checkoutGrid .paymentPanel {
+    grid-area: 1 / 1;
+  }
+
+  .orderSummary {
+    --checkout-preview-width: min(100%, 376px);
+    grid-area: 1 / 2;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 740px) {
+  .authMain:has([data-auth-plans]) {
+    padding: 16px 20px;
+  }
+
+  .authMain:has([data-auth-checkout]) {
+    padding-block: 12px;
+  }
+
+  .glass.checkoutStep .topbar {
+    margin-bottom: 4px;
+  }
+
+  .glass.flowStep {
+    padding-block: 16px;
+  }
+
+  .glass.flowStep .topbar {
+    margin-bottom: 0;
+  }
+
+  .glass.flowStep .stepHeadline {
+    font-size: 2.25rem;
+  }
+
+  .glass.flowStep fieldset article {
+    padding: 14px;
+    row-gap: 8px;
+  }
+
+  .glass.flowStep fieldset article ul {
+    padding-top: 10px;
+    row-gap: 6px;
+  }
+}
+
+@media (768px <= width < 1100px) and (max-height: 840px) {
+  .glass.flowStep {
+    padding-inline: 16px;
+  }
+
+  .glass.flowStep fieldset article {
+    padding: 11px;
+  }
+
+  .glass.flowStep fieldset article header {
+    position: relative;
+  }
+
+  .glass.flowStep .planCardMeta {
+    position: absolute;
+    top: 0;
+    right: 0;
+    gap: 4px;
+  }
+
+  .glass.flowStep .planCardMeta span:first-child:not([aria-hidden]) {
+    padding: 3px 5px;
+    font-size: 10px;
+  }
+
+  .glass.flowStep fieldset article h3 {
+    font-size: 1.5rem;
+  }
+
+  .glass.flowStep fieldset article :is(header p, ul, header p span) {
+    font-size: 0.8125rem;
+    line-height: 1.28;
+  }
+
+  .glass.flowStep fieldset article header strong {
+    font-size: 1.5rem;
+  }
+}
+
+.glass .cardPaymentForm {
+  gap: 12px;
+}
+
+.glass .checkoutField {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  color: #f5f7fb;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.glass.flowStep .cardPaymentForm input,
+.cardPaymentForm select,
+.secureCardField {
+  width: 100%;
+  height: 44px;
+  min-width: 0;
+  padding-inline: 12px;
+  border: 1px solid #becada;
+  border-radius: 8px;
+  background: white;
+  color: var(--color-wisen-titulo);
+  color-scheme: light;
+  font-size: 1rem;
+}
+
+.secureCardField {
+  padding-block: 5px;
+}
+
+.glass.flowStep .cardPaymentForm input:focus-visible,
+.cardPaymentForm select:focus-visible,
+.secureCardField:focus-within {
+  outline: 2px solid #f2df73;
+  outline-offset: 2px;
+}
+
+.glass .cardPaymentForm input:-webkit-autofill {
+  -webkit-text-fill-color: var(--color-wisen-titulo);
+  box-shadow: 0 0 0 1000px #fff inset;
+  caret-color: var(--color-wisen-titulo);
+}
+
+.paymentError {
+  border: 1px solid #f0c8cc;
+  border-radius: 8px;
+  background: #fff1f2;
+  color: #921f35;
+  padding: 8px 10px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.checkoutLoading {
+  color: #c2ccda;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.checkoutRetry {
+  min-height: 44px;
+  color: #85142c;
+  cursor: pointer;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.checkoutRetry:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.glass.flowStep .paymentAction {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: 8px;
+  background: #f1d665;
+  color: var(--color-wisen-titulo);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.glass.flowStep .paymentAction:hover:not(:disabled) {
+  background: #f7e58b;
+}
+
+.paymentAction:focus-visible {
+  outline: 2px solid #f2df73;
+  outline-offset: 3px;
+}
+
+.backToPlans:disabled,
+.paymentAction:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.glass.checkoutStep .checkoutContinue {
+  width: auto;
+  min-width: clamp(136px, 24vw, 212px);
+}

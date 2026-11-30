@@ -19,6 +19,7 @@ const clientRoutes = [
   "/paginaRevisoes",
   "/paginaSessaoRevisao",
   "/paginaPerfil",
+  "/pagamento",
   "/artigo",
 ];
 

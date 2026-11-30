@@ -65,6 +65,7 @@ export async function proxy(request) {
 export const config = {
   matcher: [
     "/onboarding/:path*",
+    "/pagamento",
     "/paginaInicialCliente/:path*",
     "/paginaBiblioteca/:path*",
     "/paginaExplorar/:path*",

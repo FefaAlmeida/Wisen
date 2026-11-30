@@ -1,10 +1,7 @@
 import FormularioAuth from "@/components/formularioAuth";
+import styles from "./authForm.module.css";
 
-export default function AuthScreen({
-  action = null,
-  token = "",
-  onboarding = false,
-}) {
+export function AuthBackdrop({ children }) {
   return (
     <div className="relative isolate min-h-svh overflow-hidden font-[family-name:var(--font-geist-sans)]">
       <div
@@ -16,15 +13,31 @@ export default function AuthScreen({
         aria-hidden="true"
         className="absolute inset-0 -z-10 bg-gradient-to-r from-[#080F1C]/90 via-[#080F1C]/65 to-[#080F1C]/60"
       />
-      <main className="flex min-h-svh items-center justify-center px-4 py-6 sm:px-8 sm:py-10">
-        <FormularioAuth
-          key={`${action}:${token}`}
-          glass
-          initialAction={action}
-          resetToken={token}
-          initialOnboarding={onboarding}
-        />
+      <main
+        className={`${styles.authMain} flex min-h-svh items-center justify-center px-4 py-6 sm:px-8 sm:py-10`}
+      >
+        {children}
       </main>
     </div>
+  );
+}
+
+export default function AuthScreen({
+  action = null,
+  token = "",
+  onboarding = false,
+  planoInicial,
+}) {
+  return (
+    <AuthBackdrop>
+      <FormularioAuth
+        key={`${action}:${token}:${planoInicial ?? ""}`}
+        glass
+        initialAction={action}
+        resetToken={token}
+        initialOnboarding={onboarding}
+        planoInicial={planoInicial}
+      />
+    </AuthBackdrop>
   );
 }

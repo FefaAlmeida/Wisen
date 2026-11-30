@@ -1,11 +1,9 @@
 "use client";
 
 import { LoaderCircle } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
-import CheckoutPlanos from "@/components/checkoutPlanos";
 import { InitialInterestDialog } from "@/components/homeCliente/initialInterestDialog";
+import { SeletorPlanos } from "@/components/seletorPlanos";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -14,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { loginDestination } from "@/lib/auth";
 import { toast } from "@/lib/toast";
 import { requisitar } from "@/services/api";
+import { AuthBrandBar } from "./authBrandBar";
 import styles from "./authForm.module.css";
 import FormularioRecuperacao from "./formularioRecuperacao";
 
@@ -22,11 +21,14 @@ export default function FormularioAuth({
   initialAction = null,
   resetToken = "",
   initialOnboarding = false,
+  planoInicial,
 }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [mode, setMode] = useState(initialAction);
+  const [planoSelecionado, setPlanoSelecionado] = useState(planoInicial);
   const busy = useRef(false);
+  const headingRef = useRef(null);
   const emailRef = useRef(null);
   const passwordRef = useRef(null);
   const [mostrarSenha, setMostrarSenha] = useState(false);
@@ -35,15 +37,13 @@ export default function FormularioAuth({
   const [authenticatedUser, setAuthenticatedUser] = useState(
     initialOnboarding ? { role: "user" } : null,
   );
-  const [onboardingReady, setOnboardingReady] = useState(initialOnboarding);
-  const showOnboarding = authenticatedUser && (onboardingReady || mode === "register");
+  const showOnboarding = authenticatedUser;
   const waiting = enviando || Boolean(authenticatedUser);
   const startOnboarding = useCallback(() => {
     const url = new URL("/onboarding", window.location.origin);
     const requestedPath = new URLSearchParams(window.location.search).get("next");
     if (requestedPath) url.searchParams.set("next", requestedPath);
     window.history.replaceState(null, "", `${url.pathname}${url.search}`);
-    setOnboardingReady(true);
   }, []);
   const finishAuth = useCallback(() => {
     const requestedPath = new URLSearchParams(window.location.search).get("next");
@@ -53,16 +53,31 @@ export default function FormularioAuth({
   }, [authenticatedUser]);
   const recovery = mode === "forgot" || mode === "reset";
   const recoveryTitle = mode === "reset" ? "Crie sua nova senha." : "Recupere seu acesso.";
-  const choosing = mode === "choose";
+  const flowStep = mode === "plans";
+  const title = recovery
+    ? recoveryTitle
+    : {
+        login: "Que bom te ver de novo.",
+        register: "Crie sua senha",
+        plans: "Escolha seu plano",
+      }[mode];
+
+  function showFlowStep(nextMode) {
+    setMode(nextMode);
+    requestAnimationFrame(() => headingRef.current?.focus());
+  }
 
   function showPasswordStep(nextMode) {
     setMode(nextMode);
     requestAnimationFrame(() => passwordRef.current?.focus());
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-    if (busy.current || choosing) return;
+  async function advance(plan) {
+    if (busy.current) return;
+    if (mode === "register") {
+      showFlowStep("plans");
+      return;
+    }
     busy.current = true;
     setEnviando(true);
     const normalizedEmail = email.trim().toLowerCase();
@@ -76,11 +91,12 @@ export default function FormularioAuth({
         if (exists) {
           showPasswordStep("login");
         } else {
-          setMode("plans");
+          setPlanoSelecionado(planoInicial);
+          showPasswordStep("register");
         }
         return;
       }
-      const { user } = await requisitar(`/auth/${mode}`, {
+      const { user } = await requisitar(mode === "login" ? "/auth/login" : "/auth/register", {
         method: "POST",
         body: {
           email: normalizedEmail,
@@ -89,16 +105,24 @@ export default function FormularioAuth({
         },
       });
       const requestedPath = new URLSearchParams(window.location.search).get("next");
-      if (user.role === "admin") {
-        window.location.assign(loginDestination(requestedPath, window.location.origin, user.role));
-      } else if (mode === "login") {
-        window.location.assign(loginDestination(requestedPath, window.location.origin, user.role));
-      } else {
-        setPassword("");
-        setAuthenticatedUser(user);
+      if (mode === "login" || user.role === "admin") {
+        const destination =
+          user.role === "user" && !requestedPath && planoInicial && planoInicial !== "free"
+            ? `/pagamento?plan=${planoInicial}&step=plans`
+            : loginDestination(requestedPath, window.location.origin, user.role);
+        window.location.assign(destination);
+        return;
       }
+      setPassword("");
+      if (plan.id === "free") {
+        setAuthenticatedUser(user);
+        return;
+      }
+      const checkout = new URLSearchParams({ plan: plan.id, from: "signup" });
+      if (requestedPath) checkout.set("next", requestedPath);
+      window.location.assign(`/pagamento?${checkout}`);
     } catch (error) {
-      if (mode === "register" && error.status === 409) {
+      if (mode === "plans" && error.status === 409) {
         setMode("login");
         setPassword("");
         toast.error("Este e-mail já está cadastrado. Entre com sua senha.");
@@ -114,33 +138,14 @@ export default function FormularioAuth({
 
   return (
     <Card
-      className={`w-full max-w-[450px] gap-0 rounded-2xl border-t-[3px] border-t-wisen-destaque py-0 ${
+      data-auth-plans={flowStep || undefined}
+      className={`w-full gap-0 rounded-2xl border-t-[3px] border-t-wisen-destaque py-0 ${
         glass
-          ? `${styles.glass} ${showOnboarding ? styles.onboardingStep : mode !== null ? styles.passwordStep : ""}`
-          : "border-0 bg-white shadow-[0_20px_60px_rgba(37,53,77,0.14)]"
+          ? `${styles.glass} ${showOnboarding ? styles.onboardingStep : flowStep ? styles.flowStep : mode !== null ? styles.passwordStep : ""}`
+          : `${flowStep ? "max-w-5xl" : "max-w-[450px]"} border-0 bg-white shadow-[0_20px_60px_rgba(37,53,77,0.14)]`
       }`}
     >
-      {glass && (
-        <div className={styles.topbar}>
-          <Link href="/" aria-label="Wisen, página inicial" className={styles.brand}>
-            <Image src="/logoWisen-simbolo-transparente.png" alt="" width={48} height={48} />
-            <span>Wisen</span>
-          </Link>
-          {!showOnboarding && (
-            <Link href="/" aria-label="Fechar e voltar ao início" className={styles.close}>
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                aria-hidden="true"
-              >
-                <path d="m6 6 12 12M6 18 18 6" />
-              </svg>
-            </Link>
-          )}
-        </div>
-      )}
+      {glass && <AuthBrandBar closeHref={showOnboarding ? undefined : "/"} />}
       {authenticatedUser && (
         <div hidden={!showOnboarding} className={styles.onboardingEntrance}>
           <CardContent className="px-6 pb-6 sm:px-8 sm:pb-7">
@@ -155,37 +160,20 @@ export default function FormularioAuth({
               id="login-title"
               className={`text-[32px] font-semibold tracking-tight ${glass ? "text-[#F2DF73]" : "text-wisen-texto-forte"}`}
             >
-              {glass ? (
-                <h1 className={`${styles.headline} ${mode !== null ? styles.stepHeadline : ""}`}>
-                  {recovery ? (
-                    recoveryTitle
-                  ) : choosing ? (
-                    "E-mail não encontrado."
-                  ) : mode === "login" ? (
-                    "Que bom te ver de novo."
-                  ) : mode === "register" ? (
-                    "Prazer em te conhecer."
-                  ) : mode === "plans" ? (
-                    "Escolha seu plano."
-                  ) : (
+              <h1
+                ref={headingRef}
+                tabIndex={flowStep ? -1 : undefined}
+                className={`${glass ? `${styles.headline} ${mode !== null ? styles.stepHeadline : ""}` : ""} ${flowStep ? "text-center" : ""}`}
+              >
+                {title ??
+                  (glass ? (
                     <>
                       Seu próximo capítulo <span>começa aqui.</span>
                     </>
-                  )}
-                </h1>
-              ) : recovery ? (
-                recoveryTitle
-              ) : choosing ? (
-                "E-mail não encontrado."
-              ) : mode === "login" ? (
-                "Que bom te ver de novo."
-              ) : mode === "register" ? (
-                "Prazer em te conhecer."
-              ) : mode === "plans" ? (
-                "Escolha seu plano."
-              ) : (
-                "Entrar"
-              )}
+                  ) : (
+                    "Entrar"
+                  ))}
+              </h1>
             </CardTitle>
 
             {mode === null && (
@@ -219,8 +207,23 @@ export default function FormularioAuth({
                   window.history.replaceState(null, "", `${url.pathname}${url.search}`);
                 }}
               />
+            ) : flowStep ? (
+              <SeletorPlanos
+                planoSelecionado={planoSelecionado}
+                onSelect={setPlanoSelecionado}
+                onContinue={advance}
+                onBack={() => showPasswordStep("register")}
+                busy={enviando}
+              />
             ) : (
-              <form aria-labelledby="login-title" className="space-y-4" onSubmit={handleSubmit}>
+              <form
+                aria-labelledby="login-title"
+                className="space-y-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void advance();
+                }}
+              >
                 <div className="space-y-2">
                   <Label
                     htmlFor="email"
@@ -282,23 +285,6 @@ export default function FormularioAuth({
                     )}
                   </div>
                 </div>
-
-                {mode === "plans" && <CheckoutPlanos />}
-
-                {choosing && (
-                  <div className="grid gap-2">
-                    <Button type="button" onClick={() => showPasswordStep("login")}>
-                      Já tenho conta
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => showPasswordStep("register")}
-                    >
-                      Quero criar uma conta
-                    </Button>
-                  </div>
-                )}
 
                 {(mode === "login" || mode === "register") && (
                   <>
@@ -419,28 +405,20 @@ export default function FormularioAuth({
                   </>
                 )}
 
-                {!choosing && mode !== "plans" && (
-                  <Button
-                    type="submit"
-                    disabled={waiting}
-                    className="mt-1 h-11 w-full rounded-md bg-[#F3E69A] font-semibold text-[#273651] shadow-none transition-colors hover:bg-wisen-hover"
-                  >
-                    {waiting
-                      ? "Aguarde…"
-                      : mode === null
-                        ? "Continuar"
-                        : mode === "login"
-                          ? "Entrar"
-                          : "Criar conta"}
-                    {waiting ? (
-                      <LoaderCircle aria-hidden="true" className="ml-2 motion-safe:animate-spin" />
-                    ) : (
-                      <span aria-hidden="true" className="ml-2 text-lg">
-                        {glass ? "↗" : "→"}
-                      </span>
-                    )}
-                  </Button>
-                )}
+                <Button
+                  type="submit"
+                  disabled={waiting}
+                  className="mt-1 h-11 w-full rounded-md bg-[#F3E69A] font-semibold text-[#273651] shadow-none transition-colors hover:bg-wisen-hover"
+                >
+                  {waiting ? "Aguarde…" : mode === "login" ? "Entrar" : "Continuar"}
+                  {waiting ? (
+                    <LoaderCircle aria-hidden="true" className="ml-2 motion-safe:animate-spin" />
+                  ) : (
+                    <span aria-hidden="true" className="ml-2 text-lg">
+                      {glass ? "↗" : "→"}
+                    </span>
+                  )}
+                </Button>
               </form>
             )}
           </CardContent>

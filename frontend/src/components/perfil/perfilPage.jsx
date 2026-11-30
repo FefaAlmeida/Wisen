@@ -12,6 +12,7 @@ import { NotificationsCard } from "@/components/perfil/notificationsCard";
 import { PersonalDataCard } from "@/components/perfil/personalDataCard";
 import { ProfileHeader } from "@/components/perfil/profileHeader";
 import { SecurityCard } from "@/components/perfil/securityCard";
+import { SubscriptionCard } from "@/components/perfil/subscriptionCard";
 import Sidebar from "@/components/sidebar";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
@@ -182,6 +183,8 @@ export default function PerfilPage({ admin = false } = {}) {
           </Button>
         </div>
       )}
+
+      {!admin && !publicDemo && <SubscriptionCard />}
 
       <div
         data-wisen-profile

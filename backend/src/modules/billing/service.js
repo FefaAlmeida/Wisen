@@ -71,11 +71,18 @@ export function billingService(pool, config, provider = mercadoPago(config)) {
           : local.state === "cancelling"
             ? "cancelling"
             : remote.status;
-      await client.query(
-        "UPDATE billing_subscriptions SET state=$2, provider_id=$3, synced_at=now() WHERE id=$1",
-        [local.id, state, String(remote.id)],
+      const priceRestored =
+        local.intro_amount_cents !== null &&
+        Math.round(Number(remote.auto_recurring.transaction_amount) * 100) === local.amount_cents;
+      const {
+        rows: [saved],
+      } = await client.query(
+        `UPDATE billing_subscriptions SET state=$2, provider_id=$3, synced_at=now(),
+           intro_renewed_at=CASE WHEN $4 THEN COALESCE(intro_renewed_at, now()) ELSE intro_renewed_at END
+         WHERE id=$1 RETURNING *`,
+        [local.id, state, String(remote.id), priceRestored],
       );
-      return { ...local, state, provider_id: String(remote.id) };
+      return saved;
     });
   }
 
@@ -108,7 +115,8 @@ export function billingService(pool, config, provider = mercadoPago(config)) {
         validCurrency &&
         (!current.intro_invoice_id || current.intro_invoice_id === id);
       const fullPrice =
-        amount === current.amount_cents && (!intro || current.intro_invoice_id !== id);
+        amount === current.amount_cents &&
+        (!intro || (current.intro_invoice_id && current.intro_invoice_id !== id));
       const approved =
         payment?.status === "approved" && validCurrency && (firstInvoice || fullPrice);
       if (

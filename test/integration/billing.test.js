@@ -31,6 +31,7 @@ async function account() {
 
 function fakeProvider({ result } = {}) {
   let creates = 0;
+  let priceUpdates = 0;
   let subscription;
   let invoice;
   async function provider(path, options) {
@@ -53,7 +54,11 @@ function fakeProvider({ result } = {}) {
     if (path === `/preapproval/${subscription.id}`) {
       if (options?.method === "PUT") {
         if (options.body.status) subscription.status = options.body.status;
-        Object.assign(subscription.auto_recurring, options.body.auto_recurring);
+        if (options.body.auto_recurring) {
+          Object.assign(subscription.auto_recurring, options.body.auto_recurring);
+          priceUpdates++;
+          if (result === "renewal-timeout") throw new Error("Resposta perdida na renovação");
+        }
       }
       return subscription;
     }
@@ -64,6 +69,9 @@ function fakeProvider({ result } = {}) {
     provider,
     get creates() {
       return creates;
+    },
+    get priceUpdates() {
+      return priceUpdates;
     },
     get subscription() {
       return subscription;
@@ -220,7 +228,7 @@ test("oferta serve o mesmo prazo, preserva a primeira fatura e restaura a renova
   await pool.query("INSERT INTO billing_pro_offers(mode,starts_at) VALUES('test',now())");
   try {
     const user = await account();
-    const remote = fakeProvider();
+    const remote = fakeProvider({ result: "renewal-timeout" });
     const service = billingService(pool, config, remote.provider);
     const offer = await service.offer();
     const offerEndsAt = offer.endsAt.toISOString();
@@ -234,9 +242,12 @@ test("oferta serve o mesmo prazo, preserva a primeira fatura e restaura a renova
     assert.equal(remote.subscription.auto_recurring.transaction_amount, 2);
 
     const first = remote.bill("approved");
-    await service.syncResource("subscription_authorized_payment", first.id);
+    await assert.rejects(service.syncResource("subscription_authorized_payment", first.id), {
+      message: "Resposta perdida na renovação",
+    });
     assert.equal(remote.subscription.auto_recurring.transaction_amount, 19.99);
     await service.syncResource("subscription_authorized_payment", first.id);
+    assert.equal(remote.priceUpdates, 1);
     const active = await service.overview(user.id);
     assert.equal(active.plan, "pro");
     assert.equal(active.offer, null);

@@ -86,26 +86,33 @@ export function SeletorPlanos({
                 <p className="mt-1 grow text-sm leading-snug text-wisen-texto-forte">
                   {plano.descricao}
                 </p>
-                {plano.preco && (
-                  <div
-                    id={`${id}-preco`}
-                    className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1"
-                  >
-                    <strong className="text-[1.75rem] leading-none font-extrabold tabular-nums">
-                      {promocao ? formatarPreco(promocao.amountCents) : plano.preco}
-                    </strong>{" "}
-                    <span className="text-sm text-wisen-texto-forte">
-                      {promocao ? "no primeiro mês" : "por mês"}
-                    </span>
-                    {promocao && (
-                      <span className="basis-full text-sm text-wisen-texto-forte">
-                        {" "}
-                        Depois, {plano.preco} por mês
-                      </span>
-                    )}
+                {promocao ? (
+                  <div className={styles.planOffer}>
+                    <div id={`${id}-preco`} className={styles.planOfferPrice}>
+                      <p className={styles.planOfferBefore} aria-hidden="true">
+                        De <del>{plano.preco}</del>
+                      </p>
+                      <p className={styles.planOfferNow}>
+                        <strong>{formatarPreco(promocao.amountCents)}</strong>{" "}
+                        <span>no primeiro mês</span>
+                      </p>
+                      <p className={styles.planOfferTerms}>Depois, {plano.preco} por mês</p>
+                    </div>
+                    <ProOfferCountdown seconds={promocao.seconds} compact={false} />
                   </div>
+                ) : (
+                  plano.preco && (
+                    <p
+                      id={`${id}-preco`}
+                      className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1"
+                    >
+                      <strong className="text-[1.75rem] leading-none font-extrabold tabular-nums">
+                        {plano.preco}
+                      </strong>{" "}
+                      <span className="text-sm text-wisen-texto-forte">por mês</span>
+                    </p>
+                  )
                 )}
-                {promocao && <ProOfferCountdown seconds={promocao.seconds} />}
               </header>
 
               <ul className="grid grow content-start gap-2 border-t border-current/15 pt-3 text-sm leading-snug">

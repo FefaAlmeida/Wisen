@@ -1395,32 +1395,240 @@
   min-width: clamp(136px, 24vw, 212px);
 }
 
-.paymentMethod {
-  display: flex;
-  min-height: 68px;
-  width: 100%;
-  align-items: center;
-  gap: 12px;
-  border: 1px solid #879bb6;
+.planOffer {
+  margin-top: 12px;
   border-radius: 12px;
+  background: #a92b3f;
+  color: #fffaf3;
+}
+
+.planOfferPrice {
+  padding: 12px 14px 10px;
+}
+
+.planOfferBefore,
+.planOfferTerms {
+  color: #ffe6e0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.planOfferBefore del {
+  font-weight: 700;
+  text-decoration-color: #ffd28d;
+  text-decoration-thickness: 2px;
+}
+
+.planOfferNow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 7px;
+  margin-block: 3px 5px;
+  font-size: 0.8125rem;
+}
+
+.planOfferNow strong {
+  font-size: clamp(2.125rem, 4vw, 2.75rem);
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.planOfferClock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding: 8px 14px;
+  border-radius: 0 0 12px 12px;
+  background: #781a2c;
+  color: #ffefe7;
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.planOfferClock [role="timer"] {
+  color: #ffda93;
+  font-size: 1rem;
+  letter-spacing: 0.035em;
+}
+
+.checkoutGrid.checkoutWide {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.checkoutWide .orderSummary,
+.checkoutWide .paymentPanel {
+  grid-area: auto;
+}
+
+.checkoutWide .orderDescription {
+  width: 100%;
   padding: 12px 16px;
-  background: #233751;
-  color: #fff;
+}
+
+.checkoutWide .paymentPanel {
+  display: grid;
+  justify-items: stretch;
+}
+
+.paymentChoices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.glass .paymentMethod {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+  min-height: 130px;
+  padding: 14px 16px;
+  border: 2px solid #a8b5c8;
+  border-radius: 12px;
+  background: #f5f7fb;
+  color: #152342;
   cursor: pointer;
-  text-align: left;
 }
 
 .paymentMethod:hover {
-  border-color: #f1d665;
-  background: #304663;
+  background: #fff;
 }
 
-.paymentMethod:focus-visible {
+.paymentMethod:has(:checked) {
+  border-color: #f1d665;
+  background: #fff8de;
+}
+
+.paymentMethod:has(:focus-visible) {
   outline: 2px solid #f1d665;
   outline-offset: 3px;
 }
 
-.paymentMethod > svg:first-child {
-  flex-shrink: 0;
+.paymentMethod strong {
+  font-size: 1.125rem;
+}
+
+.methodDescription {
+  color: #354764;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.methodIcon {
+  margin-bottom: 5px;
+}
+
+.methodMark {
+  position: absolute;
+  inset: 13px 13px auto auto;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 1px solid #7889a2;
+  border-radius: 50%;
+  background: white;
+}
+
+.paymentMethod:has(:checked) .methodMark {
+  border-color: #b48c25;
+  background: #f1d665;
+}
+
+.pixLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+
+.pixFrame {
+  display: grid;
+  place-items: center;
+  width: min(100%, 240px);
+  margin-inline: auto;
+  padding: 10px;
+  border: 4px solid #f1d665;
+  border-radius: 12px;
+  background: white;
+}
+
+.pixFrame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pixDetails {
+  display: grid;
+  min-width: 0;
+  gap: 9px;
+}
+
+.glass .pixStatus {
   color: #f1d665;
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.pixTitle {
+  font-size: clamp(1.375rem, 3vw, 1.9rem);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.glass .pixPayload {
+  width: 100%;
+  min-width: 0;
+  resize: none;
+  padding: 9px 12px;
+  border: 1px solid #a2afc3;
+  border-radius: 8px;
+  background: #1b2b44;
+  color: #f5f7fb;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+  .pixLayout {
+    grid-template-columns: minmax(200px, 0.8fr) minmax(0, 1.2fr);
+    gap: 28px;
+  }
+
+  .pixFrame {
+    width: min(100%, 254px);
+  }
+}
+
+@media (max-width: 440px) {
+  .paymentChoices {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .paymentMethod {
+    min-height: 0;
+    padding-block: 10px;
+  }
+}
+
+@media (min-width: 768px) {
+  .checkoutWide .orderDescription > div {
+    display: flex;
+    flex: 1;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .checkoutWide .orderName {
+    margin-top: 7px;
+  }
 }

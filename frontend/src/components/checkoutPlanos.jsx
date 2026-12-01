@@ -20,6 +20,7 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
   const { billing, setBilling, error: loadError, retry } = useBilling();
   const [selected, setSelected] = useState(planoInicial);
   const [payment, setPayment] = useState(Boolean(planoInicial) && !chooseFirst);
+  const [methodChoice, setMethodChoice] = useState(null);
   const [method, setMethod] = useState(null);
   const [busy, setBusy] = useState(false);
   const [cardReady, setCardReady] = useState(false);
@@ -36,6 +37,8 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
   const summary = committed ? plano : obterPlano(selected);
   const showPayment = payment || committed;
   const payingWithPix = committed ? billing?.subscription?.method === "pix" : method === "pix";
+  const choosePayment = !committed && !method && billing?.enabled;
+  const pixCode = payingWithPix ? billing?.subscription?.pix : null;
   const intro = !committed && summary?.id === "pro" ? offer : null;
   const introPrice = committed ? billing?.subscription?.introAmountCents : intro?.amountCents;
   const showIntro = introPrice && (!committed || billing.plan === "free" || payingWithPix);
@@ -139,7 +142,9 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
         )}
         {billing && showPayment && summary && (
           <>
-            <div className={styles.checkoutGrid}>
+            <div
+              className={`${styles.checkoutGrid} ${choosePayment || pixCode ? styles.checkoutWide : ""}`}
+            >
               <section className={styles.orderSummary} aria-labelledby="order-title">
                 {!committed && billing.enabled && method === "card" && (
                   <CheckoutCardPreview focusedField={focusedField} />
@@ -182,7 +187,10 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
               </section>
 
               <section className={styles.paymentPanel} aria-labelledby="payment-title">
-                <h2 id="payment-title" className={committed ? "text-lg font-semibold" : "sr-only"}>
+                <h2
+                  id="payment-title"
+                  className={committed && !pixCode ? "text-lg font-semibold" : "sr-only"}
+                >
                   {committed
                     ? "Situação do pagamento"
                     : payingWithPix
@@ -193,13 +201,12 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
                 </h2>
                 {committed ? (
                   <>
-                    <p role="status" className="mt-4 text-base font-semibold">
-                      {subscriptionStatus(billing)}
-                    </p>
-                    {payingWithPix && billing.subscription.pix && (
-                      <div className="mt-3">
-                        <CheckoutPixCode pix={billing.subscription.pix} />
-                      </div>
+                    {pixCode ? (
+                      <CheckoutPixCode pix={pixCode} status={subscriptionStatus(billing)} />
+                    ) : (
+                      <p role="status" className="mt-4 text-base font-semibold">
+                        {subscriptionStatus(billing)}
+                      </p>
                     )}
                     {billing.plan === "free" && !billing.subscription?.pix && (
                       <p className="mt-2 max-w-[42ch] text-sm leading-relaxed text-[#C2CCDA]">
@@ -207,7 +214,12 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
                         acompanhar a situação pelo perfil.
                       </p>
                     )}
-                    <Link href={exitHref} className={`${styles.paymentAction} mt-6`}>
+                    <Link
+                      href={exitHref}
+                      className={
+                        pixCode ? `${styles.backToPlans} mt-4` : `${styles.paymentAction} mt-6`
+                      }
+                    >
                       {exitLabel}
                       <ArrowRight aria-hidden="true" className="size-4" />
                     </Link>
@@ -226,7 +238,7 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
                 ) : billing.enabled && method === "pix" ? (
                   <CheckoutPixForm id={formId} busy={busy} onSubmit={createPix} error={error} />
                 ) : billing.enabled ? (
-                  <div className="grid gap-3">
+                  <fieldset aria-label="Forma de pagamento" className={styles.paymentChoices}>
                     {[
                       {
                         id: "card",
@@ -241,21 +253,24 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
                         description: "Um mês de acesso, sem renovação automática",
                       },
                     ].map(({ id, Icon, label, description }) => (
-                      <button
-                        key={id}
-                        type="button"
-                        className={styles.paymentMethod}
-                        onClick={() => chooseMethod(id)}
-                      >
-                        <Icon size={21} aria-hidden="true" />
-                        <span>
-                          <strong className="block">{label}</strong>
-                          <span className="block text-sm text-[#C2CCDA]">{description}</span>
+                      <label key={id} className={styles.paymentMethod}>
+                        <input
+                          type="radio"
+                          className="sr-only"
+                          name={`${formId}-method`}
+                          value={id}
+                          checked={methodChoice === id}
+                          onChange={() => setMethodChoice(id)}
+                        />
+                        <Icon size={24} aria-hidden="true" className={styles.methodIcon} />
+                        <span className={styles.methodMark} aria-hidden="true">
+                          {methodChoice === id && <Check size={15} strokeWidth={3} />}
                         </span>
-                        <ArrowRight className="ml-auto shrink-0" size={17} aria-hidden="true" />
-                      </button>
+                        <strong>{label}</strong>
+                        <span className={styles.methodDescription}>{description}</span>
+                      </label>
                     ))}
-                  </div>
+                  </fieldset>
                 ) : (
                   <p className="max-w-[42ch] text-sm leading-relaxed text-[#C2CCDA]">
                     O checkout está indisponível. Volte aos planos para continuar com Free.
@@ -274,6 +289,17 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
                   <ArrowLeft aria-hidden="true" className="size-4 shrink-0" />
                   Voltar
                 </button>
+                {choosePayment && (
+                  <button
+                    type="button"
+                    disabled={!methodChoice}
+                    onClick={() => chooseMethod(methodChoice)}
+                    className={`${styles.paymentAction} ${styles.checkoutContinue}`}
+                  >
+                    Continuar
+                    <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+                  </button>
+                )}
                 {method && (
                   <button
                     type="submit"

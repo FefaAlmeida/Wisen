@@ -1,6 +1,8 @@
 import { Clock3 } from "lucide-react";
 
-export function ProOfferCountdown({ seconds }) {
+import styles from "./authForm.module.css";
+
+export function ProOfferCountdown({ seconds, compact = true }) {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
   const remainder = seconds % 60;
@@ -9,9 +11,17 @@ export function ProOfferCountdown({ seconds }) {
     .join(":");
 
   return (
-    <div className="mt-2 flex w-fit flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-wisen-destaque-suave px-2 py-1 text-xs font-semibold text-wisen-titulo">
-      <Clock3 className="size-3.5" aria-hidden="true" />
-      <span>Oferta termina em</span>
+    <div
+      className={
+        compact
+          ? "mt-2 flex w-fit flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-wisen-destaque-suave px-2 py-1 text-xs font-semibold text-wisen-titulo"
+          : styles.planOfferClock
+      }
+    >
+      <span className="flex items-center gap-1.5">
+        <Clock3 className="size-3.5 shrink-0" aria-hidden="true" />
+        Oferta termina em
+      </span>
       <span
         role="timer"
         aria-label={`${hours} horas, ${minutes} minutos e ${remainder} segundos`}

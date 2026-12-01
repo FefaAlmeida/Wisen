@@ -47,7 +47,8 @@ test("oferta aparece na landing e no cadastro e gera Pix avulso no checkout", as
   await expect(page.getByRole("timer")).toBeVisible();
   await next.click();
   await expect(page.getByRole("heading", { name: "Como você quer pagar?" })).toBeVisible();
-  await page.getByRole("button", { name: /^Pix/ }).click();
+  await page.getByText("Pix", { exact: true }).click();
+  await next.click();
   await expect(page.getByText("Pagamento único, sem renovação automática.")).toBeVisible();
   await page.getByLabel("CPF de quem vai pagar").fill("123.456.789-09");
   await page.getByRole("button", { name: "Gerar código Pix" }).click();

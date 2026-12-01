@@ -550,7 +550,8 @@ test("checkout usa token do SDK, restaura pendência e confirma assinatura no pe
   await expect(page.getByRole("radio", { name: /^Pro/ })).toBeChecked();
   await next.click();
   await expect(page.getByRole("heading", { name: "Como você quer pagar?" })).toBeVisible();
-  await page.getByRole("button", { name: /^Cartão de crédito/ }).click();
+  await page.getByText("Cartão de crédito", { exact: true }).click();
+  await next.click();
   await expect(page.getByRole("heading", { name: "Faça o pagamento", exact: true })).toHaveCSS(
     "text-align",
     "center",

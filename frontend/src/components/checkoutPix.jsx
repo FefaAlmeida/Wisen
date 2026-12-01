@@ -48,7 +48,7 @@ const expirationFormat = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
 });
 
-export function CheckoutPixCode({ pix }) {
+export function CheckoutPixCode({ pix, status }) {
   const [copyStatus, setCopyStatus] = useState("");
   const code = useRef(null);
   const [expired, setExpired] = useState(false);
@@ -80,40 +80,47 @@ export function CheckoutPixCode({ pix }) {
   }
 
   return (
-    <div className="grid max-w-sm gap-3">
-      <p className="text-sm leading-relaxed text-[#C2CCDA]">
-        Escaneie o QR Code ou cole o código no app do seu banco.
-      </p>
-      {/* biome-ignore lint/performance/noImgElement: imagem PNG do pagamento já vem codificada. */}
-      <img
-        src={`data:image/png;base64,${pix.image}`}
-        alt="QR Code para pagar com Pix"
-        width="176"
-        height="176"
-        className="aspect-square rounded-lg bg-white p-2"
-      />
-      <label className="grid min-w-0 gap-1 text-sm">
-        Pix Copia e Cola
-        <input
-          ref={code}
-          readOnly
-          value={pix.code}
-          className="h-11 w-full rounded-lg border border-white/30 bg-white px-3 text-wisen-titulo"
+    <div className={styles.pixLayout}>
+      <div className={styles.pixFrame}>
+        {/* biome-ignore lint/performance/noImgElement: imagem PNG do pagamento já vem codificada. */}
+        <img
+          src={`data:image/png;base64,${pix.image}`}
+          alt="QR Code para pagar com Pix"
+          width="230"
+          height="230"
         />
-      </label>
-      <button type="button" onClick={copy} className={styles.paymentAction}>
-        {copyStatus === "Código copiado" ? "Código copiado" : "Copiar código Pix"}
-        {copyStatus === "Código copiado" ? <Check size={16} /> : <Copy size={16} />}
-      </button>
-      <p className="sr-only" role="status">
-        {copyStatus}
-      </p>
-      {Number.isFinite(expiry) && (
-        <p className="text-sm text-[#C2CCDA]">
-          Pix válido até <time dateTime={pix.expiresAt}>{expirationFormat.format(expiry)}</time>{" "}
-          (Brasília).
+      </div>
+      <div className={styles.pixDetails}>
+        <p role="status" className={styles.pixStatus}>
+          {status}
         </p>
-      )}
+        <h3 className={styles.pixTitle}>Escaneie para pagar</h3>
+        <p className="text-sm leading-relaxed text-[#C2CCDA]">
+          Abra o app do seu banco e escaneie o QR Code. No celular, copie o código abaixo e cole na
+          opção Pix Copia e Cola.
+        </p>
+        <label className="grid min-w-0 gap-1 text-sm">
+          Pix Copia e Cola
+          <textarea ref={code} readOnly value={pix.code} rows={3} className={styles.pixPayload} />
+        </label>
+        <button type="button" onClick={copy} className={styles.paymentAction}>
+          {copyStatus === "Código copiado" ? "Código copiado" : "Copiar código Pix"}
+          {copyStatus === "Código copiado" ? (
+            <Check size={16} aria-hidden="true" />
+          ) : (
+            <Copy size={16} aria-hidden="true" />
+          )}
+        </button>
+        <p className="sr-only" role="status">
+          {copyStatus}
+        </p>
+        {Number.isFinite(expiry) && (
+          <p className="text-sm text-[#C2CCDA]">
+            Pix válido até <time dateTime={pix.expiresAt}>{expirationFormat.format(expiry)}</time>{" "}
+            (Brasília).
+          </p>
+        )}
+      </div>
     </div>
   );
 }

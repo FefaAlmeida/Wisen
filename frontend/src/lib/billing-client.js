@@ -4,10 +4,16 @@ import { useEffect, useState } from "react";
 import { requisitar } from "@/services/api";
 
 export function subscriptionOngoing(subscription) {
-  return Boolean(subscription && !["cancelled", "failed"].includes(subscription.state));
+  return Boolean(subscription && !["cancelled", "failed", "paid"].includes(subscription.state));
 }
 
 export function subscriptionStatus({ plan, subscription }) {
+  if (subscription?.method === "pix") {
+    if (plan !== "free") return "Acesso ativo · Pix avulso";
+    if (subscription.state === "paid") return "Período pago encerrado";
+    if (subscription.state === "failed") return "Pix encerrado";
+    return "Aguardando pagamento via Pix";
+  }
   switch (subscription?.state) {
     case "cancelled":
       return "Renovação cancelada";

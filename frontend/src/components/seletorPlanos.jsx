@@ -3,7 +3,9 @@
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
-import { obterPlano, planos } from "@/lib/planos";
+import { ProOfferCountdown } from "@/components/proOfferCountdown";
+import { formatarPreco, obterPlano, planos } from "@/lib/planos";
+import { useProOffer } from "@/lib/pro-offer";
 import styles from "./authForm.module.css";
 
 const actionClass =
@@ -16,11 +18,13 @@ export function SeletorPlanos({
   onContinue,
   onBack,
   busy = false,
+  ofertaPro,
 }) {
   const cadastro = Boolean(onContinue);
   const [local, setLocal] = useState(() => obterPlano(planoInicial)?.id);
   const selecionado = obterPlano(onSelect ? planoSelecionado : local);
   const grupo = useId();
+  const oferta = useProOffer(ofertaPro);
 
   return (
     <div className="grid min-w-0 gap-4">
@@ -30,6 +34,7 @@ export function SeletorPlanos({
         className="grid min-w-0 auto-rows-fr gap-4 md:auto-rows-auto md:grid-cols-3"
       >
         {planos.map((plano) => {
+          const promocao = plano.id === "pro" ? oferta : null;
           const ativo = plano.id === selecionado?.id;
           const id = `${grupo}-${plano.id}`;
           return (
@@ -82,16 +87,24 @@ export function SeletorPlanos({
                   {plano.descricao}
                 </p>
                 {plano.preco && (
-                  <p
+                  <div
                     id={`${id}-preco`}
                     className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1"
                   >
                     <strong className="text-[1.75rem] leading-none font-extrabold tabular-nums">
-                      {plano.preco}
+                      {promocao ? formatarPreco(promocao.amountCents) : plano.preco}
                     </strong>
-                    <span className="text-sm text-wisen-texto-forte">por mês</span>
-                  </p>
+                    <span className="text-sm text-wisen-texto-forte">
+                      {promocao ? "no primeiro mês" : "por mês"}
+                    </span>
+                    {promocao && (
+                      <span className="basis-full text-sm text-wisen-texto-forte">
+                        Depois, {plano.preco} por mês
+                      </span>
+                    )}
+                  </div>
                 )}
+                {promocao && <ProOfferCountdown seconds={promocao.seconds} />}
               </header>
 
               <ul className="grid grow content-start gap-2 border-t border-current/15 pt-3 text-sm leading-snug">

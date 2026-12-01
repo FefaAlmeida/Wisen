@@ -51,7 +51,10 @@ function fakeProvider({ result } = {}) {
       return { results: invoice ? [invoice] : [] };
     if (path.startsWith("/authorized_payments/")) return invoice;
     if (path === `/preapproval/${subscription.id}`) {
-      if (options?.method === "PUT") subscription.status = options.body.status;
+      if (options?.method === "PUT") {
+        if (options.body.status) subscription.status = options.body.status;
+        Object.assign(subscription.auto_recurring, options.body.auto_recurring);
+      }
       return subscription;
     }
     throw new Error(`Requisição inesperada: ${path}`);
@@ -211,4 +214,123 @@ test("a última vaga da cota mensal é atômica e a falha libera a reserva", asy
   assert.equal((await tasks.create(user.id, requests[success])).id, task.id);
   await pool.query("UPDATE generation_tasks SET status='failed' WHERE id=$1", [task.id]);
   assert.ok((await tasks.create(user.id, requests[failure])).id);
+});
+
+test("oferta serve o mesmo prazo, preserva a primeira fatura e restaura a renovação do cartão", async () => {
+  await pool.query("INSERT INTO billing_pro_offers(mode,starts_at) VALUES('test',now())");
+  try {
+    const user = await account();
+    const remote = fakeProvider();
+    const service = billingService(pool, config, remote.provider);
+    const offer = await service.offer();
+    const offerEndsAt = offer.endsAt.toISOString();
+    assert.equal(offer.amountCents, 200);
+    assert.equal((await service.overview(user.id)).offer.endsAt.toISOString(), offerEndsAt);
+    await service.subscribe(user.id, { plan: "pro", cardToken: "test-token", offerEndsAt });
+    assert.equal(remote.subscription.auto_recurring.transaction_amount, 2);
+
+    const pending = remote.bill("pending");
+    await service.syncResource("subscription_authorized_payment", pending.id);
+    assert.equal(remote.subscription.auto_recurring.transaction_amount, 2);
+
+    const first = remote.bill("approved");
+    await service.syncResource("subscription_authorized_payment", first.id);
+    assert.equal(remote.subscription.auto_recurring.transaction_amount, 19.99);
+    await service.syncResource("subscription_authorized_payment", first.id);
+    const active = await service.overview(user.id);
+    assert.equal(active.plan, "pro");
+    assert.equal(active.offer, null);
+
+    const renewal = remote.bill("approved", new Date("2028-01-15T00:00:00.000Z"));
+    await service.syncLocal(remote.subscription.external_reference);
+    const { rows } = await pool.query(
+      "SELECT approved FROM billing_invoices WHERE provider_id=$1",
+      [renewal.id],
+    );
+    assert.equal(rows[0].approved, true);
+
+    await pool.query(
+      "UPDATE billing_pro_offers SET starts_at=now()-interval '25 hours' WHERE mode='test'",
+    );
+    const secondUser = await account();
+    const checkout = { plan: "pro", cardToken: "test-token" };
+    await assert.rejects(service.subscribe(secondUser.id, { ...checkout, offerEndsAt }), {
+      statusCode: 409,
+    });
+    assert.equal(await service.offer(), null);
+    assert.equal(remote.creates, 1);
+    await service.subscribe(secondUser.id, checkout);
+    assert.equal(remote.subscription.auto_recurring.transaction_amount, 19.99);
+  } finally {
+    await pool.query("DELETE FROM billing_pro_offers WHERE mode='test'");
+  }
+});
+
+test("Pix cria uma cobrança avulsa, restaura o QR e libera um mês após a confirmação", async () => {
+  await pool.query("INSERT INTO billing_pro_offers(mode,starts_at) VALUES('test',now())");
+  try {
+    const user = await account();
+    const cpf = "12345678909";
+    let payment;
+    let charges = 0;
+    let paymentId = 100;
+    const service = billingService(pool, config, async (path, request) => {
+      if (path === "/v1/payments") {
+        charges++;
+        const { body, idempotencyKey } = request;
+        assert.equal(idempotencyKey, body.external_reference);
+        assert.equal(body.payment_method_id, "pix");
+        assert.deepEqual(body.payer, {
+          email: user.email,
+          identification: { type: "CPF", number: cpf },
+        });
+        payment = {
+          ...body,
+          id: ++paymentId,
+          currency_id: "BRL",
+          status: "pending",
+          date_created: new Date().toISOString(),
+          point_of_interaction: {
+            transaction_data: { qr_code: "codigo", qr_code_base64: "dGVzdGU=" },
+          },
+        };
+        return payment;
+      }
+      assert.equal(path, `/v1/payments/${payment.id}`);
+      return payment;
+    });
+    const offerEndsAt = (await service.offer()).endsAt.toISOString();
+    const checkout = { plan: "pro", cpf, offerEndsAt };
+    await Promise.all([service.subscribe(user.id, checkout), service.subscribe(user.id, checkout)]);
+    assert.equal(charges, 1);
+    assert.equal(payment.transaction_amount, 2);
+    const pending = await service.overview(user.id);
+    assert.equal(pending.plan, "free");
+    assert.equal(pending.subscription.pix.code, "codigo");
+    await assert.rejects(service.cancel(user.id), { statusCode: 409 });
+
+    payment = {
+      ...payment,
+      status: "approved",
+      date_approved: new Date(Date.now() - 1000).toISOString(),
+    };
+    await service.syncResource("payment", String(payment.id));
+    const paid = await service.overview(user.id);
+    assert.equal(paid.plan, "pro");
+    assert.equal(paid.subscription.state, "paid");
+    assert.equal(paid.subscription.pix, null);
+    assert.equal(paid.offer, null);
+    assert.ok(+paid.paidUntil - Date.now() > 27 * 86400000);
+    await assert.rejects(service.subscribe(user.id, checkout), { statusCode: 409 });
+
+    payment = {
+      ...payment,
+      status: "refunded",
+      date_last_updated: new Date(Date.now() + 1000).toISOString(),
+    };
+    await service.syncResource("payment", String(payment.id));
+    assert.equal((await service.overview(user.id)).plan, "free");
+  } finally {
+    await pool.query("DELETE FROM billing_pro_offers WHERE mode='test'");
+  }
 });

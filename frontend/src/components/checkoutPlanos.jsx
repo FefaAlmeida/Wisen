@@ -1,15 +1,18 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CreditCard, QrCode } from "lucide-react";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import { AuthBrandBar } from "@/components/authBrandBar";
 import { CheckoutCardPreview } from "@/components/checkoutCardPreview";
+import { CheckoutPixCode, CheckoutPixForm } from "@/components/checkoutPix";
 import { MercadoPagoCardForm } from "@/components/mercadoPagoCardForm";
+import { ProOfferCountdown } from "@/components/proOfferCountdown";
 import { SeletorPlanos } from "@/components/seletorPlanos";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { subscriptionOngoing, subscriptionStatus, useBilling } from "@/lib/billing-client";
-import { obterPlano } from "@/lib/planos";
+import { formatarPreco, obterPlano } from "@/lib/planos";
+import { useProOffer } from "@/lib/pro-offer";
 import { requisitar } from "@/services/api";
 import styles from "./authForm.module.css";
 
@@ -17,6 +20,7 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
   const { billing, setBilling, error: loadError, retry } = useBilling();
   const [selected, setSelected] = useState(planoInicial);
   const [payment, setPayment] = useState(Boolean(planoInicial) && !chooseFirst);
+  const [method, setMethod] = useState(null);
   const [busy, setBusy] = useState(false);
   const [cardReady, setCardReady] = useState(false);
   const [focusedField, setFocusedField] = useState(null);
@@ -25,11 +29,16 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
   const formId = useId();
   const priceId = `${formId}-price`;
 
+  const offer = useProOffer(billing?.offer ?? null);
   const ongoing = subscriptionOngoing(billing?.subscription);
   const committed = ongoing || (billing && billing.plan !== "free");
   const plano = obterPlano(billing?.plan !== "free" ? billing?.plan : billing?.subscription?.plan);
   const summary = committed ? plano : obterPlano(selected);
   const showPayment = payment || committed;
+  const payingWithPix = committed ? billing?.subscription?.method === "pix" : method === "pix";
+  const intro = !committed && summary?.id === "pro" ? offer : null;
+  const introPrice = committed ? billing?.subscription?.introAmountCents : intro?.amountCents;
+  const showIntro = introPrice && (!committed || billing.plan === "free" || payingWithPix);
   const exitLabel = signup ? "Continuar para o Wisen" : "Voltar ao perfil";
 
   function switchStep(open) {
@@ -39,22 +48,40 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
     else url.searchParams.set("step", "plans");
     window.history.replaceState(null, "", url);
     setPayment(open);
+    setMethod(null);
     setFocusedField(null);
     setError("");
     requestAnimationFrame(() => heading.current?.focus());
   }
 
-  async function subscribe(cardToken) {
+  function chooseMethod(next) {
+    setMethod(next);
+    setCardReady(false);
+    setFocusedField(null);
+    setError("");
+    requestAnimationFrame(() => heading.current?.focus());
+  }
+
+  async function submitPayment(details) {
     try {
       setBilling(
-        await requisitar("/billing/subscribe", {
+        await requisitar(method === "pix" ? "/billing/pix" : "/billing/subscribe", {
           method: "POST",
-          body: { plan: selected, cardToken },
+          body: { plan: selected, ...details, ...(intro && { offerEndsAt: intro.endsAt }) },
         }),
       );
     } catch (failure) {
       setError(failure.message);
       retry();
+    }
+  }
+
+  async function createPix(cpf) {
+    updateBusy(true);
+    try {
+      await submitPayment({ cpf });
+    } finally {
+      updateBusy(false);
     }
   }
 
@@ -76,7 +103,11 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
           ref={heading}
           tabIndex={-1}
         >
-          {showPayment ? "Faça o pagamento" : "Escolha seu plano"}
+          {!showPayment
+            ? "Escolha seu plano"
+            : !committed && !method && billing?.enabled
+              ? "Como você quer pagar?"
+              : "Faça o pagamento"}
         </h1>
       </CardHeader>
       <CardContent>
@@ -97,6 +128,7 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
         {billing && !showPayment && (
           <SeletorPlanos
             planoSelecionado={selected}
+            ofertaPro={billing.offer ?? null}
             onSelect={setSelected}
             onBack={() => window.location.assign(exitHref)}
             onContinue={(plan) => {
@@ -109,7 +141,7 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
           <>
             <div className={styles.checkoutGrid}>
               <section className={styles.orderSummary} aria-labelledby="order-title">
-                {!committed && billing.enabled && (
+                {!committed && billing.enabled && method === "card" && (
                   <CheckoutCardPreview focusedField={focusedField} />
                 )}
                 <div className={styles.orderDescription}>
@@ -119,10 +151,28 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
                     </h2>
                     <div id={priceId}>
                       <p className={styles.orderPrice}>
-                        <strong>{summary.preco}</strong>
-                        <span>por mês</span>
+                        <strong>{showIntro ? formatarPreco(introPrice) : summary.preco}</strong>
+                        <span>
+                          {showIntro ? "no primeiro mês" : payingWithPix ? "por 1 mês" : "por mês"}
+                        </span>
                       </p>
-                      <span className="sr-only">Renovação automática.</span>
+                      {showIntro && (
+                        <p className="mt-1 text-sm text-wisen-texto-forte">
+                          Depois, {summary.preco} por mês{payingWithPix ? "" : " na renovação"}.
+                        </p>
+                      )}
+                      {payingWithPix ? (
+                        <p className="mt-1 text-sm text-wisen-texto-forte">
+                          Pagamento único, sem renovação automática.
+                        </p>
+                      ) : (
+                        method === "card" && (
+                          <p className="mt-1 text-sm text-wisen-texto-forte">
+                            Renovação automática.
+                          </p>
+                        )
+                      )}
+                      {intro && <ProOfferCountdown seconds={intro.seconds} />}
                     </div>
                   </div>
                   <span className={styles.orderSelected} aria-hidden="true">
@@ -133,14 +183,25 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
 
               <section className={styles.paymentPanel} aria-labelledby="payment-title">
                 <h2 id="payment-title" className={committed ? "text-lg font-semibold" : "sr-only"}>
-                  {committed ? "Situação da assinatura" : "Cartão de crédito"}
+                  {committed
+                    ? "Situação do pagamento"
+                    : payingWithPix
+                      ? "Pagar com Pix"
+                      : method === "card"
+                        ? "Cartão de crédito"
+                        : "Forma de pagamento"}
                 </h2>
                 {committed ? (
                   <>
                     <p role="status" className="mt-4 text-base font-semibold">
                       {subscriptionStatus(billing)}
                     </p>
-                    {billing.plan === "free" && (
+                    {payingWithPix && billing.subscription.pix && (
+                      <div className="mt-3">
+                        <CheckoutPixCode pix={billing.subscription.pix} />
+                      </div>
+                    )}
+                    {billing.plan === "free" && !billing.subscription?.pix && (
                       <p className="mt-2 max-w-[42ch] text-sm leading-relaxed text-[#C2CCDA]">
                         Assim que o pagamento for aprovado, seu plano será liberado. Você pode
                         acompanhar a situação pelo perfil.
@@ -151,7 +212,7 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
                       <ArrowRight aria-hidden="true" className="size-4" />
                     </Link>
                   </>
-                ) : billing.enabled ? (
+                ) : billing.enabled && method === "card" ? (
                   <MercadoPagoCardForm
                     id={formId}
                     publicKey={billing.publicKey}
@@ -159,9 +220,42 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
                     onBusyChange={updateBusy}
                     onReadyChange={setCardReady}
                     onFocusedFieldChange={setFocusedField}
-                    onToken={subscribe}
+                    onToken={(cardToken) => submitPayment({ cardToken })}
                     submitError={error}
                   />
+                ) : billing.enabled && method === "pix" ? (
+                  <CheckoutPixForm id={formId} busy={busy} onSubmit={createPix} error={error} />
+                ) : billing.enabled ? (
+                  <div className="grid gap-3">
+                    {[
+                      {
+                        id: "card",
+                        Icon: CreditCard,
+                        label: "Cartão de crédito",
+                        description: "Renovação automática mensal",
+                      },
+                      {
+                        id: "pix",
+                        Icon: QrCode,
+                        label: "Pix",
+                        description: "Um mês de acesso, sem renovação automática",
+                      },
+                    ].map(({ id, Icon, label, description }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className={styles.paymentMethod}
+                        onClick={() => chooseMethod(id)}
+                      >
+                        <Icon size={21} aria-hidden="true" />
+                        <span>
+                          <strong className="block">{label}</strong>
+                          <span className="block text-sm text-[#C2CCDA]">{description}</span>
+                        </span>
+                        <ArrowRight className="ml-auto shrink-0" size={17} aria-hidden="true" />
+                      </button>
+                    ))}
+                  </div>
                 ) : (
                   <p className="max-w-[42ch] text-sm leading-relaxed text-[#C2CCDA]">
                     O checkout está indisponível. Volte aos planos para continuar com Free.
@@ -173,24 +267,26 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
               <footer className={styles.checkoutActions}>
                 <button
                   type="button"
-                  onClick={() => switchStep(false)}
+                  onClick={() => (method ? chooseMethod(null) : switchStep(false))}
                   disabled={busy}
                   className={styles.backToPlans}
                 >
                   <ArrowLeft aria-hidden="true" className="size-4 shrink-0" />
                   Voltar
                 </button>
-                <button
-                  type="submit"
-                  form={formId}
-                  disabled={!billing.enabled || !cardReady || busy}
-                  aria-busy={busy}
-                  aria-describedby={priceId}
-                  className={`${styles.paymentAction} ${styles.checkoutContinue}`}
-                >
-                  {busy ? "Processando…" : "Continuar"}
-                  <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
-                </button>
+                {method && (
+                  <button
+                    type="submit"
+                    form={formId}
+                    disabled={!billing.enabled || (method === "card" && !cardReady) || busy}
+                    aria-busy={busy}
+                    aria-describedby={priceId}
+                    className={`${styles.paymentAction} ${styles.checkoutContinue}`}
+                  >
+                    {busy ? "Processando…" : method === "pix" ? "Gerar código Pix" : "Continuar"}
+                    <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+                  </button>
+                )}
               </footer>
             )}
           </>

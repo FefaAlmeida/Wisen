@@ -1394,3 +1394,33 @@
   width: auto;
   min-width: clamp(136px, 24vw, 212px);
 }
+
+.paymentMethod {
+  display: flex;
+  min-height: 68px;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #879bb6;
+  border-radius: 12px;
+  padding: 12px 16px;
+  background: #233751;
+  color: #fff;
+  cursor: pointer;
+  text-align: left;
+}
+
+.paymentMethod:hover {
+  border-color: #f1d665;
+  background: #304663;
+}
+
+.paymentMethod:focus-visible {
+  outline: 2px solid #f1d665;
+  outline-offset: 3px;
+}
+
+.paymentMethod > svg:first-child {
+  flex-shrink: 0;
+  color: #f1d665;
+}

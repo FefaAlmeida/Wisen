@@ -3,12 +3,20 @@ import { QUEUES } from "../../shared.js";
 import { verifiedNotification } from "./mercado-pago.js";
 import { billingService } from "./service.js";
 
-const eventTypes = new Set(["subscription_preapproval", "subscription_authorized_payment"]);
+const eventTypes = new Set([
+  "subscription_preapproval",
+  "subscription_authorized_payment",
+  "payment",
+]);
 
 export function billingController(app, pool, boss, config) {
   const service = billingService(pool, config);
   const secured = { preHandler: app.authenticateClient };
   app.get("/api/billing", secured, (req) => service.overview(req.user.id));
+  app.get("/api/billing/offer", async (_req, reply) => {
+    reply.header("Cache-Control", "no-store");
+    return { offer: await service.offer() };
+  });
   app.post(
     "/api/billing/subscribe",
     {
@@ -18,6 +26,22 @@ export function billingController(app, pool, boss, config) {
         body: z.strictObject({
           plan: z.enum(["pro", "max"]),
           cardToken: z.string().regex(/^[a-zA-Z0-9_-]{1,256}$/),
+          offerEndsAt: z.iso.datetime().optional(),
+        }),
+      },
+    },
+    (req) => service.subscribe(req.user.id, req.body),
+  );
+  app.post(
+    "/api/billing/pix",
+    {
+      ...secured,
+      config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
+      schema: {
+        body: z.strictObject({
+          plan: z.enum(["pro", "max"]),
+          cpf: z.string().regex(/^\d{11}$/),
+          offerEndsAt: z.iso.datetime().optional(),
         }),
       },
     },

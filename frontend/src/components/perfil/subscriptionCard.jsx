@@ -41,7 +41,10 @@ export function SubscriptionCard() {
 
   const current = obterPlano(billing?.plan);
   const requested = obterPlano(subscription?.plan);
-  const cancellable = ongoing && ["pending", "authorized", "paused"].includes(subscription.state);
+  const cancellable =
+    ongoing &&
+    subscription.method !== "pix" &&
+    ["pending", "authorized", "paused"].includes(subscription.state);
 
   return (
     <ProfileSection
@@ -70,6 +73,14 @@ export function SubscriptionCard() {
               </p>
             )}
           </div>
+          {ongoing && subscription.method === "pix" && current.id === "free" && (
+            <Link
+              href="/pagamento"
+              className={`${profileSaveAction} inline-flex items-center justify-center`}
+            >
+              Ver pagamento Pix
+            </Link>
+          )}
           {!ongoing && current.id === "free" && (
             <Link
               href="/pagamento"

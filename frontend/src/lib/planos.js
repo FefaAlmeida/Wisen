@@ -2,6 +2,8 @@ import { paidPlans } from "../../../backend/src/modules/billing/catalog.js";
 
 const reais = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
+export const formatarPreco = (centavos) => reais.format(centavos / 100);
+
 const recursosFree = [
   "Feed de notícias de economia por tema",
   "Contexto e linha do tempo das notícias",
@@ -28,7 +30,7 @@ export const planos = [
     id: "pro",
     nome: "Pro",
     descricao: "Para estudar com explicações personalizadas e revisar o que aprendeu.",
-    preco: reais.format(paidPlans.pro.amountCents / 100),
+    preco: formatarPreco(paidPlans.pro.amountCents),
     recursos: recursosPagos,
     limite: paidPlans.pro.quota,
     destaque: true,
@@ -37,7 +39,7 @@ export const planos = [
     id: "max",
     nome: "Max",
     descricao: "Os mesmos recursos do Pro, com 5× mais explicações personalizadas.",
-    preco: reais.format(paidPlans.max.amountCents / 100),
+    preco: formatarPreco(paidPlans.max.amountCents),
     recursos: recursosPagos,
     limite: paidPlans.max.quota,
   },

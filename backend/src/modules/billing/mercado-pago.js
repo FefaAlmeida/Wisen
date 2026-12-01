@@ -19,12 +19,13 @@ export function verifiedNotification({ resource, requestId, signature, secret })
 }
 
 export function mercadoPago(config, request = fetch) {
-  return async function provider(path, { method = "GET", body } = {}) {
+  return async function provider(path, { method = "GET", body, idempotencyKey } = {}) {
     const response = await request(new URL(path, "https://api.mercadopago.com"), {
       method,
       headers: {
         Authorization: `Bearer ${config.MERCADO_PAGO_ACCESS_TOKEN}`,
         ...(body ? { "Content-Type": "application/json" } : {}),
+        ...(idempotencyKey ? { "X-Idempotency-Key": idempotencyKey } : {}),
         ...(config.BILLING_MODE === "test" ? { "X-scope": "stage" } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,

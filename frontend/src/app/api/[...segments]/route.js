@@ -36,7 +36,13 @@ const allowedAuthActions = new Set([
   "avatar",
   "password",
 ]);
-const billingMethods = { subscribe: "POST", cancel: "POST", webhook: "POST" };
+const billingMethods = {
+  subscribe: "POST",
+  cancel: "POST",
+  webhook: "POST",
+  offer: "GET",
+  pix: "POST",
+};
 
 async function forward(request, context) {
   const { segments } = await context.params;

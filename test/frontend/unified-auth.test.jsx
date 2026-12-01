@@ -5,7 +5,12 @@ import FormularioAuth from "../../frontend/src/components/formularioAuth.jsx";
 import { renderWithToasts } from "./render-with-toasts";
 
 const mocks = vi.hoisted(() => ({ requisitar: vi.fn() }));
-vi.mock("@/services/api", () => ({ requisitar: mocks.requisitar }));
+vi.mock("@/services/api", () => ({
+  requisitar: (path, ...options) =>
+    path === "/billing/offer"
+      ? Promise.resolve({ offer: null })
+      : mocks.requisitar(path, ...options),
+}));
 
 describe("autenticação unificada", () => {
   beforeEach(() => {

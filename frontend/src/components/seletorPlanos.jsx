@@ -93,12 +93,13 @@ export function SeletorPlanos({
                   >
                     <strong className="text-[1.75rem] leading-none font-extrabold tabular-nums">
                       {promocao ? formatarPreco(promocao.amountCents) : plano.preco}
-                    </strong>
+                    </strong>{" "}
                     <span className="text-sm text-wisen-texto-forte">
                       {promocao ? "no primeiro mês" : "por mês"}
                     </span>
                     {promocao && (
                       <span className="basis-full text-sm text-wisen-texto-forte">
+                        {" "}
                         Depois, {plano.preco} por mês
                       </span>
                     )}

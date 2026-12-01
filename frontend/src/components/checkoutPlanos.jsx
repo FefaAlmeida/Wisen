@@ -158,7 +158,7 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
                       </p>
                       {showIntro && (
                         <p className="mt-1 text-sm text-wisen-texto-forte">
-                          Depois, {summary.preco} por mês{payingWithPix ? "" : " na renovação"}.
+                          Depois, {summary.preco} por mês{method === "card" ? " na renovação" : ""}.
                         </p>
                       )}
                       {payingWithPix ? (

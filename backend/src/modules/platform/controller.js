@@ -6,6 +6,7 @@ import { requirePaidPeriod } from "../billing/entitlements.js";
 import { budgetService } from "../generation/budget.js";
 import { generationMode } from "../generation/mode.js";
 import { taskService } from "../generation/tasks.js";
+import { adminDashboard } from "./admin-dashboard.js";
 import { feedInteraction, personalizedFeed } from "./feed.js";
 import { learningService } from "./learning.js";
 import { platformRead } from "./read.js";
@@ -269,6 +270,7 @@ export function platformController(app, pool, boss, config) {
       )
     ).rows[0],
   }));
+  app.get("/api/admin/dashboard", admin, async () => adminDashboard(pool));
   app.get("/api/admin/curation", admin, async () => ({
     events: (
       await pool.query(`

@@ -274,6 +274,28 @@ test("admin fica na administração e pode sair em desktop e celular", async ({ 
       }
       expect((await page.request.get("/api/feed")).status()).toBe(403);
       expect((await page.request.get("/api/admin/overview")).status()).toBe(200);
+      const dashboard = await page.request.get("/api/admin/dashboard");
+      expect(dashboard.status()).toBe(200);
+      const { metrics } = await dashboard.json();
+      const indicators = page.getByRole("region", { name: "Indicadores da visão geral" });
+      await expect(indicators.getByRole("heading")).toHaveCount(5);
+      await expect(
+        indicators.getByRole("listitem").filter({ hasText: "Novos usuários" }),
+      ).toContainText(metrics.new_users.toLocaleString("pt-BR"));
+      for (const name of [
+        "Evolução dos usuários",
+        "Temas mais acessados",
+        "Atividade recente",
+        "Usuários mais ativos",
+        "Conteúdos mais acessados",
+        "Conceitos com mais lacunas",
+      ]) {
+        await expect(page.getByRole("heading", { name })).toBeVisible();
+      }
+      await expect(page.getByRole("link", { name: "Ver todos" })).toHaveAttribute(
+        "href",
+        "/paginaGestaoUsuariosAdm",
+      );
       await page.getByRole("button", { name: "Abrir menu do perfil" }).click();
       await page.getByRole("button", { name: "Sair da conta", exact: true }).click();
       await expect(page).toHaveURL(/\/auth$/);

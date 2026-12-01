@@ -36,10 +36,10 @@ const generationError = (error) =>
     EMAIL_UNVERIFIED: "Confirme seu e-mail para gerar explicações.",
   })[error] ?? error;
 export const statusText = { gap: "Lacuna", review: "Em revisão", mastered: "Dominado" };
-export function useResource(path) {
+export function useResource(path, revision) {
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [version, reload] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: version triggers an explicit retry.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: version and revision trigger a refresh.
   useEffect(() => {
     const controller = new AbortController();
     setState({ data: null, error: "", loading: true });
@@ -52,7 +52,7 @@ export function useResource(path) {
           setState({ data: null, error: error.message, code: error.code, loading: false });
       });
     return () => controller.abort();
-  }, [path, version]);
+  }, [path, version, revision]);
   return { ...state, reload: () => reload((v) => v + 1) };
 }
 export function Frame({

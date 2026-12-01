@@ -5,16 +5,42 @@ import { useState } from "react";
 import { ExploradorGrafico } from "../ui/exploradorGrafico";
 import { TituloCartaoAdm } from "./tituloCartaoAdm";
 
-export function GraficosAtividadeAdm() {
-  const [temaAtivo, setTemaAtivo] = useState(null);
-  const meses = [
-    { nome: "Abril", ativos: 50, novos: 30 },
-    { nome: "Maio", ativos: 68, novos: 41 },
-    { nome: "Junho", ativos: 85, novos: 55 },
-    { nome: "Julho", ativos: 96, novos: 64 },
-    { nome: "Agosto", ativos: 102, novos: 71 },
-    { nome: "Setembro", ativos: 105, novos: 80 },
-  ];
+const coresTemas = ["#D7BF4D", "#30466E", "#7182A1", "#A9B8CB", "#EBDD80", "#E3E9F1"];
+const iconesAtividade = {
+  user: [UserPlus, "Novo usuário cadastrado"],
+  article: [FileText, "Conteúdo publicado"],
+  event: [CalendarDays, "Evento atualizado"],
+  concept: [Lightbulb, "Conceito adicionado"],
+};
+const mesCompleto = new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "UTC" });
+const tempoRelativo = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
+const numero = new Intl.NumberFormat("pt-BR");
+const percentual = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 1 });
+const abreviarMes = (nome) => nome[0].toUpperCase() + nome.slice(1, 3);
+
+function formatarAtividade(at, agora) {
+  const minutos = Math.max(0, Math.floor((Date.parse(agora) - Date.parse(at)) / 60000));
+  if (minutos < 60) return tempoRelativo.format(-minutos, "minute");
+  if (minutos < 1440) return tempoRelativo.format(-Math.floor(minutos / 60), "hour");
+  return tempoRelativo.format(-Math.floor(minutos / 1440), "day");
+}
+
+export function GraficosAtividadeAdm({ dados } = {}) {
+  const [temaSelecionado, setTemaSelecionado] = useState();
+  const meses = dados
+    ? dados.months.map(({ month, active, new_users }) => ({
+        nome: mesCompleto.format(new Date(`${month}-01T12:00:00Z`)),
+        ativos: active,
+        novos: new_users,
+      }))
+    : [
+        { nome: "Abril", ativos: 50, novos: 30 },
+        { nome: "Maio", ativos: 68, novos: 41 },
+        { nome: "Junho", ativos: 85, novos: 55 },
+        { nome: "Julho", ativos: 96, novos: 64 },
+        { nome: "Agosto", ativos: 102, novos: 71 },
+        { nome: "Setembro", ativos: 105, novos: 80 },
+      ];
   const pontos = meses.map(({ nome, ativos, novos }) => ({
     titulo: nome,
     linhas: [
@@ -22,23 +48,48 @@ export function GraficosAtividadeAdm() {
       { rotulo: "Usuários novos", valor: novos, cor: "#A9B8CB" },
     ],
   }));
-  const coordenadas = (serie) => meses.map((mes, index) => [index * 80, 120 - mes[serie]]);
-  const temas = [
-    { nome: "Economia", pct: "28%", cor: "bg-[#D7BF4D]", stroke: "#D7BF4D" },
-    { nome: "Meio ambiente", pct: "22%", cor: "bg-[#30466E]", stroke: "#30466E" },
-    { nome: "Tecnologia", pct: "18%", cor: "bg-[#7182A1]", stroke: "#7182A1" },
-    { nome: "Saúde", pct: "12%", cor: "bg-[#A9B8CB]", stroke: "#A9B8CB" },
-    { nome: "Política", pct: "10%", cor: "bg-[#EBDD80]", stroke: "#EBDD80" },
-    { nome: "Sociedade", pct: "10%", cor: "bg-[#E3E9F1]", stroke: "#E3E9F1" },
-  ];
+  const maximo = dados
+    ? Math.max(1, ...meses.flatMap(({ ativos, novos }) => [ativos, novos]))
+    : 120;
+  const altura = (valor) => (dados ? 110 - (valor / maximo) * 100 : 120 - valor);
+  const coordenadas = (serie) => meses.map((mes, index) => [index * 80, altura(mes[serie])]);
+  const total = dados ? Number(dados.totalReads) : 1248;
+  const temas = (
+    dados
+      ? dados.themes.map(({ topic, views }) => ({
+          id: topic,
+          nome: topic ?? "Outros temas",
+          parte: views / total,
+        }))
+      : [
+          { id: "Economia", nome: "Economia", parte: 0.28 },
+          { id: "Meio ambiente", nome: "Meio ambiente", parte: 0.22 },
+          { id: "Tecnologia", nome: "Tecnologia", parte: 0.18 },
+          { id: "Saúde", nome: "Saúde", parte: 0.12 },
+          { id: "Política", nome: "Política", parte: 0.1 },
+          { id: "Sociedade", nome: "Sociedade", parte: 0.1 },
+        ]
+  ).map((tema, index) => ({ ...tema, cor: coresTemas[index] }));
+  const temaAtivo = temas.find((tema) => tema.id === temaSelecionado);
 
-  const atividades = [
-    { icone: UserPlus, texto: "Novo usuário cadastrado", tempo: "há 5 minutos" },
-    { icone: FileText, texto: "Conteúdo publicado", tempo: "há 32 minutos" },
-    { icone: CalendarDays, texto: "Evento atualizado", tempo: "há 1 hora" },
-    { icone: Lightbulb, texto: "Conceito adicionado", tempo: "há 2 horas" },
-    { icone: BarChart2, texto: "Relatório gerado", tempo: "há 3 horas" },
-  ];
+  const atividades = dados
+    ? dados.activity.map(({ id, kind, at }) => {
+        const [icone, texto] = iconesAtividade[kind];
+        return {
+          id: `${kind}-${id}`,
+          icone,
+          texto,
+          tempo: formatarAtividade(at, dados.generatedAt),
+          at,
+        };
+      })
+    : [
+        { icone: UserPlus, texto: "Novo usuário cadastrado", tempo: "há 5 minutos" },
+        { icone: FileText, texto: "Conteúdo publicado", tempo: "há 32 minutos" },
+        { icone: CalendarDays, texto: "Evento atualizado", tempo: "há 1 hora" },
+        { icone: Lightbulb, texto: "Conceito adicionado", tempo: "há 2 horas" },
+        { icone: BarChart2, texto: "Relatório gerado", tempo: "há 3 horas" },
+      ];
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-2">
@@ -111,14 +162,14 @@ export function GraficosAtividadeAdm() {
                           />
                           <circle
                             cx={ativo * 80}
-                            cy={120 - meses[ativo].ativos}
+                            cy={altura(meses[ativo].ativos)}
                             r="3"
                             fill="#D7BF4D"
                             stroke="#30466E"
                           />
                           <circle
                             cx={ativo * 80}
-                            cy={120 - meses[ativo].novos}
+                            cy={altura(meses[ativo].novos)}
                             r="3"
                             fill="#A9B8CB"
                             stroke="#30466E"
@@ -131,8 +182,8 @@ export function GraficosAtividadeAdm() {
               </ExploradorGrafico>
             </div>
             <div className="mt-4 flex justify-between border-t border-[#E3E9F1] pt-3 text-[11px] text-[#7182A1] sm:text-xs">
-              {["Abr", "Mai", "Jun", "Jul", "Ago", "Set"].map((mes) => (
-                <span key={mes}>{mes}</span>
+              {meses.map(({ nome }) => (
+                <span key={nome}>{abreviarMes(nome)}</span>
               ))}
             </div>
           </div>
@@ -157,7 +208,11 @@ export function GraficosAtividadeAdm() {
         <header className="flex min-h-24 items-center border-b border-[#E8EDF4] px-5 py-5 sm:px-6">
           <TituloCartaoAdm
             titulo="Temas mais acessados"
-            descricao="Distribuição das leituras e revisões"
+            descricao={
+              dados
+                ? "Distribuição das leituras de eventos"
+                : "Distribuição das leituras e revisões"
+            }
           />
         </header>
 
@@ -165,33 +220,41 @@ export function GraficosAtividadeAdm() {
           <div className="flex min-w-0 items-center justify-center rounded-xl border border-[#E8EDF4] bg-[#F8FAFD] px-3 py-6">
             <div className="relative flex size-40 shrink-0 items-center justify-center @min-[36rem]/chart:size-44">
               <svg aria-hidden="true" className="h-full w-full -rotate-90" viewBox="0 0 36 36">
+                {!temas.length && (
+                  <circle
+                    cx="18"
+                    cy="18"
+                    r="15.9155"
+                    fill="none"
+                    stroke="#E3E9F1"
+                    strokeWidth="3.5"
+                  />
+                )}
                 {temas.map((item, index) => (
                   <circle
-                    key={item.nome}
+                    key={item.id === null ? "outros" : `tema-${item.id}`}
                     cx="18"
                     cy="18"
                     r="15.9155"
                     pathLength="100"
                     fill="none"
-                    stroke={item.stroke}
+                    stroke={item.cor}
                     strokeWidth={temaAtivo === item ? 4.2 : 3.5}
                     className="cursor-default"
                     opacity={temaAtivo && temaAtivo !== item ? 0.45 : 1}
-                    onPointerDown={() => setTemaAtivo(item)}
-                    onPointerEnter={() => setTemaAtivo(item)}
-                    onPointerLeave={() => setTemaAtivo(null)}
-                    strokeDasharray={`${Number.parseFloat(item.pct)} ${100 - Number.parseFloat(item.pct)}`}
+                    onPointerDown={() => setTemaSelecionado(item.id)}
+                    onPointerEnter={() => setTemaSelecionado(item.id)}
+                    onPointerLeave={() => setTemaSelecionado(undefined)}
+                    strokeDasharray={`${item.parte * 100} ${(1 - item.parte) * 100}`}
                     strokeDashoffset={
-                      -temas
-                        .slice(0, index)
-                        .reduce((sum, tema) => sum + Number.parseFloat(tema.pct), 0)
+                      -temas.slice(0, index).reduce((sum, tema) => sum + tema.parte * 100, 0)
                     }
                   />
                 ))}
               </svg>
               <div className="pointer-events-none absolute max-w-24 text-center">
                 <span className="block text-2xl font-semibold tracking-tight text-wisen-titulo">
-                  {temaAtivo?.pct ?? "1.248"}
+                  {temaAtivo ? percentual.format(temaAtivo.parte) : numero.format(total)}
                 </span>
                 <span className="mt-1 block text-xs text-[#7182A1]">
                   {temaAtivo?.nome ?? "acessos no total"}
@@ -206,19 +269,27 @@ export function GraficosAtividadeAdm() {
               <span>Participação</span>
             </div>
             <div className="divide-y divide-[#E8EDF4]">
+              {!temas.length && (
+                <p className="px-2 py-2.5 text-sm text-wisen-texto-suave">
+                  Nenhuma leitura registrada.
+                </p>
+              )}
               {temas.map((item) => (
                 <div
-                  key={item.nome}
+                  key={item.id === null ? "outros" : `tema-${item.id}`}
                   className="flex items-center justify-between gap-2 px-2 py-2.5 text-xs sm:text-sm"
                 >
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className={`h-2 w-2 shrink-0 rounded-full ${item.cor}`} />
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: item.cor }}
+                    />
                     <span className="min-w-0 break-words font-medium text-[#526584]">
                       {item.nome}
                     </span>
                   </div>
                   <span className="shrink-0 font-semibold tabular-nums text-wisen-titulo">
-                    {item.pct}
+                    {percentual.format(item.parte)}
                   </span>
                 </div>
               ))}
@@ -232,12 +303,15 @@ export function GraficosAtividadeAdm() {
           <TituloCartaoAdm titulo="Atividade recente" />
         </header>
 
+        {!atividades.length && (
+          <p className="py-4 text-sm text-wisen-texto-suave">Nenhuma atividade registrada.</p>
+        )}
         <ol className="max-w-sm">
           {atividades.map((item) => {
             const Icone = item.icone;
             return (
               <li
-                key={item.texto}
+                key={item.id ?? item.texto}
                 className="relative flex min-h-11 items-center gap-3 py-1 before:absolute before:start-[calc(1rem-0.5px)] before:top-0 before:bottom-[calc(50%+0.75rem)] before:w-px before:bg-[#30466E]/20 after:absolute after:start-[calc(1rem-0.5px)] after:top-[calc(50%+0.75rem)] after:bottom-0 after:w-px after:bg-[#30466E]/20 first:before:hidden last:after:hidden"
               >
                 <span className="grid size-8 shrink-0 place-items-center text-[#A67C00]">
@@ -247,7 +321,9 @@ export function GraficosAtividadeAdm() {
                   <span className="wrap-break-word text-sm leading-5 font-medium text-wisen-texto-forte">
                     {item.texto}
                   </span>
-                  <span className="text-xs text-wisen-texto-suave">{item.tempo}</span>
+                  <time dateTime={item.at} className="text-xs text-wisen-texto-suave">
+                    {item.tempo}
+                  </time>
                 </div>
               </li>
             );

@@ -214,6 +214,7 @@ test("questões não expõem gabarito; respostas são idempotentes e salvos pers
   assert.equal((await call("/api/saved", "POST", { type: "concept", id: c.id })).statusCode, 200);
   assert.ok((await call("/api/saved")).json().items.some((s) => s.concept_id === c.id));
   assert.equal((await call("/api/admin/overview")).statusCode, 403);
+  assert.equal((await call("/api/admin/dashboard")).statusCode, 403);
   assert.equal((await call("/api/feed")).statusCode, 200);
 });
 test("recuperação invalida sessões e token não pode ser reutilizado", async () => {
@@ -379,6 +380,25 @@ test("análise estruturada cria evento, conceitos, relações e proveniência; c
   const updated = (await pool.query("SELECT * FROM events WHERE id=$1", [event.event_id])).rows[0];
   assert.equal(updated.curated, true);
   assert.equal(updated.title, "Título revisado");
+  const reader = (
+    await pool.query("INSERT INTO users(name,email) VALUES('Leitor do painel',$1) RETURNING id", [
+      `dashboard-${randomUUID()}@example.test`,
+    ])
+  ).rows[0];
+  await pool.query(
+    "INSERT INTO feed_progress(user_id,event_id,seconds,fingerprint) VALUES($1,$2,60,'dashboard-test')",
+    [reader.id, event.event_id],
+  );
+  const dashboard = await app.inject({
+    url: "/api/admin/dashboard",
+    headers: { cookie: adminCookie },
+  });
+  assert.equal(dashboard.statusCode, 200, dashboard.body);
+  const stats = dashboard.json();
+  assert.equal(stats.months.length, 6);
+  assert.ok(stats.metrics.new_users > 0);
+  assert.ok(Number(stats.totalReads) > 0);
+  assert.ok(stats.contents.some(({ id, views }) => id === event.event_id && views > 0));
   const curation = () =>
     app.inject({ url: "/api/admin/curation", headers: { cookie: adminCookie } });
   const mutate = (payload) =>

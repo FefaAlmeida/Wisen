@@ -5,6 +5,8 @@ import { useState } from "react";
 import { AdminSummary } from "@/components/admin/adminSummary";
 import { BannerInicioAdm } from "@/components/inicioAdm/bannerInicioAdm";
 import { CartoesMetricasAdm } from "@/components/inicioAdm/cartoesMetricasAdm";
+import { GraficosAtividadeAdm } from "@/components/inicioAdm/graficosAtividadeAdm";
+import { TabelasDesempenhoAdm } from "@/components/inicioAdm/tabelasDesempenhoAdm";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SegmentedButton, segmentListStyle } from "@/components/ui/segmented-control";
@@ -21,6 +23,25 @@ const sections = {
   charges: "Consumo de IA",
   audit: "Histórico de alterações",
 };
+
+function Dashboard({ version }) {
+  const dashboard = useResource("/admin/dashboard", version);
+  return (
+    <div className="mb-7 space-y-7">
+      <BannerInicioAdm />
+      <State resource={dashboard}>
+        {dashboard.data && (
+          <>
+            <CartoesMetricasAdm dados={dashboard.data.metrics} />
+            <GraficosAtividadeAdm dados={dashboard.data} />
+            <TabelasDesempenhoAdm dados={dashboard.data} />
+          </>
+        )}
+      </State>
+    </div>
+  );
+}
+
 export default function Admin({ initial = "sources", home = false }) {
   const [section, setSection] = useState(initial);
   const resource = useResource(`/admin/${section}`);
@@ -28,6 +49,7 @@ export default function Admin({ initial = "sources", home = false }) {
   const [editing, setEditing] = useState(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [dashboardVersion, setDashboardVersion] = useState(0);
   const [eventSearch, setEventSearch] = useState("");
   const isCuration = section === "events";
   const isMonitor = initial === "charges" && !home;
@@ -54,6 +76,7 @@ export default function Admin({ initial = "sources", home = false }) {
       setEditing(null);
       resource.reload();
       overview.reload();
+      if (home) setDashboardVersion((version) => version + 1);
     } catch (e) {
       setMessage(e.message);
     } finally {
@@ -76,7 +99,7 @@ export default function Admin({ initial = "sources", home = false }) {
         )
       }
       description={
-        isCuration && !isMonitor
+        isCuration && !isMonitor && !home
           ? "Revise e organize os acontecimentos identificados automaticamente pela inteligência artificial."
           : undefined
       }
@@ -93,11 +116,7 @@ export default function Admin({ initial = "sources", home = false }) {
             }[section] ?? "Visão geral")
       }
     >
-      {home && (
-        <div className="mb-7">
-          <BannerInicioAdm />
-        </div>
-      )}
+      {home && <Dashboard version={dashboardVersion} />}
       {isMonitor && (
         <div className="mb-7">
           <AdminSummary
@@ -108,7 +127,7 @@ export default function Admin({ initial = "sources", home = false }) {
       )}
       {!isCuration && (
         <>
-          {overview.data?.counts && (
+          {!home && overview.data?.counts && (
             <div className="mb-6">
               <CartoesMetricasAdm counts={overview.data.counts} />
             </div>

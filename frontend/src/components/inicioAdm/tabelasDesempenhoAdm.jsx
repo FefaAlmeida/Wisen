@@ -2,65 +2,105 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { TituloCartaoAdm } from "./tituloCartaoAdm";
 
-export function TabelasDesempenhoAdm() {
-  const usuarios = [
-    {
-      nome: "Mariana Costa",
-      revisoes: 128,
-      leituras: 56,
-      tempo: "12h 20min",
-      nivel: "Avançado",
-      corNivel: "bg-[#EBDD80]/50 text-[#2B333F]",
-    },
-    {
-      nome: "Lucas Almeida",
-      revisoes: 98,
-      leituras: 48,
-      tempo: "9h 15min",
-      nivel: "Intermediário",
-      corNivel: "bg-emerald-100 text-emerald-800",
-    },
-    {
-      nome: "Fernanda Lima",
-      revisoes: 92,
-      leituras: 42,
-      tempo: "8h 40min",
-      nivel: "Intermediário",
-      corNivel: "bg-emerald-100 text-emerald-800",
-    },
-    {
-      nome: "João Ferreira",
-      revisoes: 78,
-      leituras: 38,
-      tempo: "7h 10min",
-      nivel: "Básico",
-      corNivel: "bg-sky-100 text-sky-800",
-    },
-    {
-      nome: "Carla Santos",
-      revisoes: 72,
-      leituras: 35,
-      tempo: "6h 25min",
-      nivel: "Básico",
-      corNivel: "bg-sky-100 text-sky-800",
-    },
-  ];
+const numero = new Intl.NumberFormat("pt-BR");
+const percentual = new Intl.NumberFormat("pt-BR", { style: "percent" });
+const niveis = [
+  { nivel: "Avançado", corNivel: "bg-[#EBDD80]/50 text-[#2B333F]" },
+  { nivel: "Intermediário", corNivel: "bg-emerald-100 text-emerald-800" },
+  { nivel: "Básico", corNivel: "bg-sky-100 text-sky-800" },
+];
 
-  const conteudos = [
-    { titulo: "Taxa Selic e seus impactos", categoria: "Economia", views: "1.420" },
-    { titulo: "Derretimento das geleiras", categoria: "Meio ambiente", views: "1.230" },
-    { titulo: "Inteligência artificial na educação", categoria: "Tecnologia", views: "980" },
-    { titulo: "Vacinação e saúde pública", categoria: "Saúde", views: "810" },
-    { titulo: "Eleições e o cenário político", categoria: "Política", views: "755" },
-  ];
+function formatarTempo(segundos) {
+  if (segundos === 0) return "—";
+  if (segundos < 60) return `${segundos}s`;
+  const minutos = Math.floor(segundos / 60);
+  if (minutos < 60) return `${minutos}min`;
+  return `${Math.floor(minutos / 60)}h ${minutos % 60}min`;
+}
 
-  const lacunas = [
-    { conceito: "Taxa Selic", lacunas: 342, pct: "27%" },
-    { conceito: "Efeito estufa", lacunas: 298, pct: "24%" },
-    { conceito: "Aprendizado de máquina", lacunas: 276, pct: "22%" },
-    { conceito: "Inflação", lacunas: 261, pct: "21%" },
-    { conceito: "Democracia", lacunas: 238, pct: "19%" },
-  ];
+export function TabelasDesempenhoAdm({ dados } = {}) {
+  const usuarios = dados
+    ? dados.users.map(({ id, name, reviews, reads, seconds, mastery }) => ({
+        id,
+        nome: name,
+        revisoes: numero.format(reviews),
+        leituras: numero.format(reads),
+        tempo: formatarTempo(seconds),
+        ...(mastery === null
+          ? { nivel: "—" }
+          : niveis[mastery >= 0.75 ? 0 : mastery >= 0.4 ? 1 : 2]),
+      }))
+    : [
+        {
+          nome: "Mariana Costa",
+          revisoes: 128,
+          leituras: 56,
+          tempo: "12h 20min",
+          nivel: "Avançado",
+          corNivel: "bg-[#EBDD80]/50 text-[#2B333F]",
+        },
+        {
+          nome: "Lucas Almeida",
+          revisoes: 98,
+          leituras: 48,
+          tempo: "9h 15min",
+          nivel: "Intermediário",
+          corNivel: "bg-emerald-100 text-emerald-800",
+        },
+        {
+          nome: "Fernanda Lima",
+          revisoes: 92,
+          leituras: 42,
+          tempo: "8h 40min",
+          nivel: "Intermediário",
+          corNivel: "bg-emerald-100 text-emerald-800",
+        },
+        {
+          nome: "João Ferreira",
+          revisoes: 78,
+          leituras: 38,
+          tempo: "7h 10min",
+          nivel: "Básico",
+          corNivel: "bg-sky-100 text-sky-800",
+        },
+        {
+          nome: "Carla Santos",
+          revisoes: 72,
+          leituras: 35,
+          tempo: "6h 25min",
+          nivel: "Básico",
+          corNivel: "bg-sky-100 text-sky-800",
+        },
+      ];
+
+  const conteudos = dados
+    ? dados.contents.map(({ id, title, topic, views }) => ({
+        id,
+        titulo: title,
+        categoria: topic,
+        views: numero.format(views),
+      }))
+    : [
+        { titulo: "Taxa Selic e seus impactos", categoria: "Economia", views: "1.420" },
+        { titulo: "Derretimento das geleiras", categoria: "Meio ambiente", views: "1.230" },
+        { titulo: "Inteligência artificial na educação", categoria: "Tecnologia", views: "980" },
+        { titulo: "Vacinação e saúde pública", categoria: "Saúde", views: "810" },
+        { titulo: "Eleições e o cenário político", categoria: "Política", views: "755" },
+      ];
+
+  const lacunas = dados
+    ? dados.gaps.map(({ id, name, gaps, tracked }) => ({
+        id,
+        conceito: name,
+        parte: gaps / tracked,
+      }))
+    : [
+        { conceito: "Taxa Selic", parte: 0.27 },
+        { conceito: "Efeito estufa", parte: 0.24 },
+        { conceito: "Aprendizado de máquina", parte: 0.22 },
+        { conceito: "Inflação", parte: 0.21 },
+        { conceito: "Democracia", parte: 0.19 },
+      ];
 
   return (
     <div className="@container min-w-0">
@@ -90,10 +130,17 @@ export function TabelasDesempenhoAdm() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E3E9F1]">
+                {!usuarios.length && (
+                  <tr>
+                    <td colSpan={5} className="py-4 text-wisen-texto-suave">
+                      Nenhuma leitura ou revisão registrada.
+                    </td>
+                  </tr>
+                )}
                 {usuarios.map((item) => (
                   <tr
-                    key={item.nome}
-                    className="cursor-pointer transition-colors hover:bg-wisen-admin-hover"
+                    key={item.id ?? item.nome}
+                    className="transition-colors hover:bg-wisen-admin-hover"
                   >
                     <td className="py-2.5 font-bold text-wisen-titulo">{item.nome}</td>
                     <td className="py-2.5 text-[#7182A1]">{item.revisoes}</td>
@@ -101,7 +148,7 @@ export function TabelasDesempenhoAdm() {
                     <td className="py-2.5 text-[#7182A1]">{item.tempo}</td>
                     <td className="py-2.5">
                       <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${item.corNivel}`}
+                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${item.corNivel ?? "text-wisen-texto-suave"}`}
                       >
                         {item.nivel}
                       </span>
@@ -116,14 +163,20 @@ export function TabelasDesempenhoAdm() {
         {/* 2. Conteúdos Mais Acessados */}
         <div className="min-w-0 space-y-4 rounded-2xl border border-wisen-borda bg-card p-5 shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E3E9F1] pb-3">
-            <TituloCartaoAdm titulo="Conteúdos mais acessados" />
+            <TituloCartaoAdm
+              titulo="Conteúdos mais acessados"
+              descricao={dados ? "Leituras de eventos" : undefined}
+            />
           </div>
 
           <div className="space-y-3 pt-3 text-sm">
+            {!conteudos.length && (
+              <p className="text-wisen-texto-suave">Nenhuma leitura registrada.</p>
+            )}
             {conteudos.map((item) => (
               <div
-                key={item.titulo}
-                className="flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-md border-b border-[#E3E9F1] px-2 py-2 transition-colors hover:bg-wisen-admin-hover last:border-0"
+                key={item.id ?? item.titulo}
+                className="flex min-w-0 items-center justify-between gap-3 rounded-md border-b border-[#E3E9F1] px-2 py-2 transition-colors hover:bg-wisen-admin-hover last:border-0"
               >
                 <div className="min-w-0">
                   <h4 className="break-words font-bold text-wisen-titulo">{item.titulo}</h4>
@@ -144,19 +197,27 @@ export function TabelasDesempenhoAdm() {
           </div>
 
           <div className="space-y-3 pt-3 text-sm">
+            {!lacunas.length && (
+              <p className="text-wisen-texto-suave">Nenhuma lacuna registrada.</p>
+            )}
             {lacunas.map((item) => (
               <div
-                key={item.conceito}
-                className="cursor-pointer space-y-1 rounded-md border-b border-[#E3E9F1] px-2 py-2 transition-colors hover:bg-wisen-admin-hover last:border-0"
+                key={item.id ?? item.conceito}
+                className="space-y-1 rounded-md border-b border-[#E3E9F1] px-2 py-2 transition-colors hover:bg-wisen-admin-hover last:border-0"
               >
                 <div className="flex items-start justify-between gap-3">
                   <span className="min-w-0 break-words font-medium text-wisen-titulo">
                     {item.conceito}
                   </span>
-                  <span className="shrink-0 text-xs font-semibold text-[#9A7E14]">{item.pct}</span>
+                  <span className="shrink-0 text-xs font-semibold text-[#9A7E14]">
+                    {percentual.format(item.parte)}
+                  </span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#DCE3ED]">
-                  <div className="h-1.5 rounded-full bg-[#D7BF4D]" style={{ width: item.pct }} />
+                  <div
+                    className="h-1.5 rounded-full bg-[#D7BF4D]"
+                    style={{ width: `${item.parte * 100}%` }}
+                  />
                 </div>
               </div>
             ))}

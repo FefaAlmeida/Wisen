@@ -17,6 +17,7 @@ export default async function Page({ searchParams }) {
   const formato = params.formato === "flashcards" ? "flashcards" : "quiz";
   return (
     <DemoPage
+      requiresPaidPlan
       demo={<Demo view="sessao" initialTemas={temas} initialModo={formato} />}
       live={<LivePage sessionId={params.sessao} />}
     />

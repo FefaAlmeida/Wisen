@@ -33,6 +33,13 @@ describe("apresentação de demonstração", () => {
     expect(screen.queryByText("Mock original")).not.toBeInTheDocument();
   });
 
+  it("consulta a API em páginas de assinatura quando a cobrança está ativa com IA simulada", async () => {
+    mocks.requisitar.mockResolvedValue({ aiProvider: "mock", enforcePaidPlans: true });
+    render(<DemoPage requiresPaidPlan demo={<p>Mock original</p>} live={<Live />} />);
+    expect(await screen.findByText("Conteúdo da API")).toBeInTheDocument();
+    expect(screen.queryByText("Mock original")).not.toBeInTheDocument();
+  });
+
   it("permite tentar novamente se não conseguir identificar o modo", async () => {
     mocks.requisitar
       .mockRejectedValueOnce(new Error("Conexão indisponível"))

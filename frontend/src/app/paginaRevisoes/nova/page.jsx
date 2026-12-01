@@ -6,6 +6,7 @@ import DemoPage from "@/components/demo/page";
 export default function Page() {
   return (
     <DemoPage
+      requiresPaidPlan
       demo={<Demo view="nova" />}
       live={
         <Suspense fallback={<p>Carregando…</p>}>

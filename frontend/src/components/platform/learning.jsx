@@ -12,6 +12,7 @@ import conceptStyles from "@/components/conceito/conceptDetail.module.css";
 import newsStyles from "@/components/demo/newsDetail.module.css";
 import learningStyles from "@/components/meuConhecimento/conhecimento.module.css";
 import { Button } from "@/components/ui/button";
+import { PremiumPreview } from "./premiumPreview";
 import {
   Exposure,
   Frame,
@@ -146,8 +147,39 @@ export function Library({ knowledge = false }) {
     </Frame>
   );
 }
+const previewKnowledge = [
+  { id: "selic", name: "Taxa Selic", status: "mastered", mastery_score: 0.89 },
+  { id: "inflacao", name: "Inflação", status: "review", mastery_score: 0.72 },
+  { id: "cambio", name: "Taxa de câmbio", status: "gap", mastery_score: 0.55 },
+];
+
 function LearningOverview({ resource }) {
-  const items = resource.data?.items ?? [];
+  return (
+    <Frame
+      title={
+        <>
+          Acompanhe sua <span className="text-wisen-destaque">evolução</span>
+        </>
+      }
+      active="Aprendizado"
+    >
+      {resource.code === "PLAN_REQUIRED" ? (
+        <PremiumPreview
+          title="Veja como seu conhecimento evolui"
+          description="Acompanhe os conceitos que você já domina e descubra quais vale a pena reforçar."
+        >
+          <LearningPanels items={previewKnowledge} />
+        </PremiumPreview>
+      ) : (
+        <State resource={resource}>
+          <LearningPanels items={resource.data?.items ?? []} />
+        </State>
+      )}
+    </Frame>
+  );
+}
+
+function LearningPanels({ items }) {
   const assessed = items.filter(
     (c) => c.last_review || ["gap", "review", "mastered"].includes(c.status),
   );
@@ -160,92 +192,81 @@ function LearningOverview({ resource }) {
       )
     : null;
   return (
-    <Frame
-      title={
-        <>
-          Acompanhe sua <span className="text-wisen-destaque">evolução</span>
-        </>
-      }
-      active="Aprendizado"
-    >
-      <div className={learningStyles.overview}>
-        <State resource={resource}>
-          <section className={learningStyles.stats} aria-label="Resumo do aprendizado">
-            {[
-              ["Nível estimado", average === null ? "Ainda não avaliado" : `${average}/100`],
-              ["Conceitos consolidados", consolidated.length],
-              ["Conceitos para reforçar", reinforce.length],
-            ].map(([label, value]) => (
-              <article key={label} className={learningStyles.stat}>
-                <h2 className={learningStyles.statTop}>{label}</h2>
-                <p className="text-3xl font-semibold tracking-tight text-wisen-titulo">{value}</p>
-                <span aria-hidden="true" className="h-1 w-10 rounded-full bg-wisen-destaque" />
-              </article>
-            ))}
-          </section>
-          <LearningPanel title="Seu conhecimento por conceito">
-            <p className="mb-4 text-sm text-wisen-texto-suave">
-              Este é seu retrato atual. O histórico de evolução ao longo do tempo ainda não está
-              disponível.
-            </p>
-            {items.length ? (
-              <ul className="divide-y divide-wisen-borda">
-                {items.map((c) => (
-                  <li
-                    key={c.concept_id ?? c.id}
-                    className="flex flex-wrap items-center justify-between gap-4 py-4"
+    <div className={learningStyles.overview}>
+      <section className={learningStyles.stats} aria-label="Resumo do aprendizado">
+        {[
+          ["Nível estimado", average === null ? "Ainda não avaliado" : `${average}/100`],
+          ["Conceitos consolidados", consolidated.length],
+          ["Conceitos para reforçar", reinforce.length],
+        ].map(([label, value]) => (
+          <article key={label} className={learningStyles.stat}>
+            <h2 className={learningStyles.statTop}>{label}</h2>
+            <p className="text-3xl font-semibold tracking-tight text-wisen-titulo">{value}</p>
+            <span aria-hidden="true" className="h-1 w-10 rounded-full bg-wisen-destaque" />
+          </article>
+        ))}
+      </section>
+      <LearningPanel title="Seu conhecimento por conceito">
+        <p className="mb-4 text-sm text-wisen-texto-suave">
+          Este é seu retrato atual. O histórico de evolução ao longo do tempo ainda não está
+          disponível.
+        </p>
+        {items.length ? (
+          <ul className="divide-y divide-wisen-borda">
+            {items.map((c) => (
+              <li
+                key={c.concept_id ?? c.id}
+                className="flex flex-wrap items-center justify-between gap-4 py-4"
+              >
+                <div>
+                  <Link
+                    className="rounded-md font-medium text-wisen-titulo underline-offset-4 hover:underline"
+                    href={`/paginaConceito?id=${c.concept_id ?? c.id}`}
                   >
-                    <div>
-                      <Link
-                        className="rounded-md font-medium text-wisen-titulo underline-offset-4 hover:underline"
-                        href={`/paginaConceito?id=${c.concept_id ?? c.id}`}
-                      >
-                        {c.name}
-                      </Link>
-                      <p className="mt-1 text-sm text-wisen-texto-suave">
-                        {statusText[c.display_status ?? c.status] ?? "Ainda não avaliado"}
-                      </p>
-                    </div>
-                    <span className="rounded-lg bg-wisen-superficie px-3 py-2 text-sm font-semibold text-wisen-titulo">
-                      {assessed.includes(c)
-                        ? `${Math.round(Number(c.mastery_score ?? 0) * 100)}/100`
-                        : "Ainda não avaliado"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>
-                Seu aprendizado aparecerá aqui conforme você avaliar os conceitos e praticar nas
-                revisões.
-              </p>
-            )}
-          </LearningPanel>
-          <LearningPanel title="Como estimamos seu nível">
-            <p className="text-sm text-wisen-texto-suave">
-              O nível considera respostas nas revisões e dúvidas registradas. Acertos aumentam a
-              estimativa; erros indicam necessidade de reforço. Um conceito é consolidado a partir
-              de 75 pontos e pelo menos duas respostas corretas. A taxa de acerto das sessões fica
-              em Revisões. Ler um artigo ou concluir uma sessão, por si só, não comprova domínio.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-4">
-              <Link
-                className="inline-flex min-h-10 items-center rounded-lg bg-wisen-destaque-suave px-4 text-sm font-semibold text-wisen-titulo"
-                href="/paginaRevisoes"
-              >
-                Praticar nas revisões
-              </Link>
-              <Link
-                className="inline-flex min-h-10 items-center rounded-lg border border-wisen-borda px-4 text-sm font-medium text-wisen-titulo"
-                href="/paginaBiblioteca"
-              >
-                Consultar conceitos
-              </Link>
-            </div>
-          </LearningPanel>
-        </State>
-      </div>
-    </Frame>
+                    {c.name}
+                  </Link>
+                  <p className="mt-1 text-sm text-wisen-texto-suave">
+                    {statusText[c.display_status ?? c.status] ?? "Ainda não avaliado"}
+                  </p>
+                </div>
+                <span className="rounded-lg bg-wisen-superficie px-3 py-2 text-sm font-semibold text-wisen-titulo">
+                  {assessed.includes(c)
+                    ? `${Math.round(Number(c.mastery_score ?? 0) * 100)}/100`
+                    : "Ainda não avaliado"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>
+            Seu aprendizado aparecerá aqui conforme você avaliar os conceitos e praticar nas
+            revisões.
+          </p>
+        )}
+      </LearningPanel>
+      <LearningPanel title="Como estimamos seu nível">
+        <p className="text-sm text-wisen-texto-suave">
+          O nível considera respostas nas revisões e dúvidas registradas. Acertos aumentam a
+          estimativa; erros indicam necessidade de reforço. Um conceito é consolidado a partir de 75
+          pontos e pelo menos duas respostas corretas. A taxa de acerto das sessões fica em
+          Revisões. Ler um artigo ou concluir uma sessão, por si só, não comprova domínio.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-4">
+          <Link
+            className="inline-flex min-h-10 items-center rounded-lg bg-wisen-destaque-suave px-4 text-sm font-semibold text-wisen-titulo"
+            href="/paginaRevisoes"
+          >
+            Praticar nas revisões
+          </Link>
+          <Link
+            className="inline-flex min-h-10 items-center rounded-lg border border-wisen-borda px-4 text-sm font-medium text-wisen-titulo"
+            href="/paginaBiblioteca"
+          >
+            Consultar conceitos
+          </Link>
+        </div>
+      </LearningPanel>
+    </div>
   );
 }
 function LearningPanel({ title, children }) {

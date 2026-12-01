@@ -6,7 +6,13 @@ import { useRef, useState } from "react";
 import Link, { useDemoHref } from "@/components/demo/link";
 import styles from "./revisoes.module.css";
 
-export default function NovaRevisao({ areas = [], questoes = [], onStart, busy = false }) {
+export default function NovaRevisao({
+  areas = [],
+  questoes = [],
+  onStart,
+  busy = false,
+  preview = false,
+}) {
   const router = useRouter();
   const demoHref = useDemoHref();
   const [passo, setPasso] = useState(1);
@@ -34,16 +40,20 @@ export default function NovaRevisao({ areas = [], questoes = [], onStart, busy =
     );
   }
   return (
-    <div className={styles.page}>
-      <Link href="/paginaRevisoes" className={styles.voltar}>
-        <ArrowLeft size={16} aria-hidden="true" /> Central de revisões
-      </Link>
-      <header className={styles.header}>
-        <h1>Nova revisão</h1>
-        <p className={styles.descricao}>
-          Monte uma sessão no seu ritmo, com os assuntos que fazem sentido agora.
-        </p>
-      </header>
+    <div className={preview ? `${styles.page} ${styles.previewContent}` : styles.page}>
+      {!preview && (
+        <>
+          <Link href="/paginaRevisoes" className={styles.voltar}>
+            <ArrowLeft size={16} aria-hidden="true" /> Central de revisões
+          </Link>
+          <header className={styles.header}>
+            <h1>Nova revisão</h1>
+            <p className={styles.descricao}>
+              Monte uma sessão no seu ritmo, com os assuntos que fazem sentido agora.
+            </p>
+          </header>
+        </>
+      )}
       <div className={styles.wizard} ref={wizard}>
         <nav aria-label="Etapas da nova revisão">
           <ol className={styles.steps}>

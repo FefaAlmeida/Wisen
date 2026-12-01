@@ -5,7 +5,7 @@ import { Feedback } from "@/components/app/feedback";
 import { requisitar } from "@/services/api";
 import { DemoContext } from "./mode";
 
-export default function DemoPage({ demo, live }) {
+export default function DemoPage({ demo, live, requiresPaidPlan = false }) {
   const [mode, setMode] = useState(null);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
@@ -16,13 +16,14 @@ export default function DemoPage({ demo, live }) {
     setError("");
     requisitar("/account/status", { signal: controller.signal })
       .then((data) => {
-        if (!controller.signal.aborted) setMode(data.aiProvider === "mock");
+        if (!controller.signal.aborted)
+          setMode(data.aiProvider === "mock" && !(requiresPaidPlan && data.enforcePaidPlans));
       })
       .catch((failure) => {
         if (!controller.signal.aborted) setError(failure.message);
       });
     return () => controller.abort();
-  }, [version]);
+  }, [version, requiresPaidPlan]);
 
   if (error)
     return (

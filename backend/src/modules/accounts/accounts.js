@@ -133,6 +133,7 @@ export function accountController(app, pool, accounts, config) {
   );
   app.get("/api/account/status", { preHandler: app.authenticate }, async (req) => ({
     aiProvider: generationMode(config),
+    enforcePaidPlans: config.BILLING_ENFORCE_PLANS,
     user: await accountStatus(pool, req.user.id),
   }));
   app.delete(

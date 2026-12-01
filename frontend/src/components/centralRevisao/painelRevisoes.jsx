@@ -19,7 +19,7 @@ const historico = [
   { tema: "Efeito estufa e energia", formato: "Quiz", total: 4, quando: "11 nov, 12:10" },
 ];
 
-export default function PainelRevisoes({ areas = [], questoes = [], summary }) {
+export default function PainelRevisoes({ areas = [], questoes = [], summary, preview = false }) {
   const live = !!summary;
   const dias = summary?.week.map((d) => ({ dia: d.label, total: d.total })) ?? semana;
   const totalSemana = dias.reduce((n, d) => n + d.total, 0);
@@ -37,22 +37,24 @@ export default function PainelRevisoes({ areas = [], questoes = [], summary }) {
         quando: new Date(s.completed_at).toLocaleDateString("pt-BR"),
       })) ?? historico;
   return (
-    <div className={styles.page}>
-      <div className={`${styles.dashboardHeader} mb-7`}>
-        <div>
-          <PageHeader eyebrow="Revisões" title="Central de" highlight="revisões." />
-          <div className={styles.meta}>
-            {live ? (
-              <span>Sua prática de revisão</span>
-            ) : (
-              <>
-                <span className={styles.badge}>Prévia</span>
-                <span>Dados ilustrativos · 13 nov 2026</span>
-              </>
-            )}
+    <div className={preview ? `${styles.page} ${styles.previewContent}` : styles.page}>
+      {!preview && (
+        <div className={`${styles.dashboardHeader} mb-7`}>
+          <div>
+            <PageHeader eyebrow="Revisões" title="Central de" highlight="revisões." />
+            <div className={styles.meta}>
+              {live ? (
+                <span>Sua prática de revisão</span>
+              ) : (
+                <>
+                  <span className={styles.badge}>Prévia</span>
+                  <span>Dados ilustrativos · 13 nov 2026</span>
+                </>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      )}
       <section className="wisen-panel mb-7 p-4 sm:p-5">
         <h2 className="text-sm font-semibold text-wisen-titulo">Reforce o que você aprendeu</h2>
         <span aria-hidden="true" className="mt-2 block h-0.5 w-8 rounded-full bg-[#D7BF4D]" />

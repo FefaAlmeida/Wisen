@@ -34,6 +34,7 @@ export default function FormularioAuth({
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [lembrar, setLembrar] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const [signupError, setSignupError] = useState("");
   const [authenticatedUser, setAuthenticatedUser] = useState(
     initialOnboarding ? { role: "user" } : null,
   );
@@ -80,6 +81,7 @@ export default function FormularioAuth({
     }
     busy.current = true;
     setEnviando(true);
+    if (flowStep) setSignupError("");
     const normalizedEmail = email.trim().toLowerCase();
     try {
       if (mode === null) {
@@ -128,7 +130,16 @@ export default function FormularioAuth({
         toast.error("Este e-mail já está cadastrado. Entre com sua senha.");
         requestAnimationFrame(() => passwordRef.current?.focus());
       } else {
-        toast.error(error.message || "Não foi possível continuar. Tente novamente.");
+        const message = error.message || "Não foi possível continuar. Tente novamente.";
+        if (flowStep) {
+          setSignupError(
+            error.status >= 500 || error.name === "TimeoutError"
+              ? "O cadastro está temporariamente indisponível. Clique em Continuar para tentar novamente."
+              : message,
+          );
+        } else {
+          toast.error(message);
+        }
       }
     } finally {
       busy.current = false;
@@ -208,13 +219,26 @@ export default function FormularioAuth({
                 }}
               />
             ) : flowStep ? (
-              <SeletorPlanos
-                planoSelecionado={planoSelecionado}
-                onSelect={setPlanoSelecionado}
-                onContinue={advance}
-                onBack={() => showPasswordStep("register")}
-                busy={enviando}
-              />
+              <>
+                <SeletorPlanos
+                  planoSelecionado={planoSelecionado}
+                  onSelect={setPlanoSelecionado}
+                  onContinue={advance}
+                  onBack={() => {
+                    setSignupError("");
+                    showPasswordStep("register");
+                  }}
+                  busy={enviando}
+                />
+                {signupError && (
+                  <p
+                    role="alert"
+                    className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+                  >
+                    {signupError}
+                  </p>
+                )}
+              </>
             ) : (
               <form
                 aria-labelledby="login-title"

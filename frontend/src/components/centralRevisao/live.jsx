@@ -3,12 +3,45 @@ import { ArrowLeft, ArrowRight, CheckCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
-import { PlanRequired, requisitar, useResource } from "@/components/platform/shared";
+import { PageHeader } from "@/components/app/pageHeader";
+import { PremiumPreview } from "@/components/platform/premiumPreview";
+import { requisitar, useResource } from "@/components/platform/shared";
 import RevisoesLayout from "./layout";
 import NovaRevisao from "./novaRevisao";
 import PainelRevisoes from "./painelRevisoes";
 import QuizRevisao from "./quizRevisao";
 import styles from "./revisoes.module.css";
+import { areas as previewAreas, questoes as previewQuestions } from "./revisoesDemo";
+
+function ReviewsPreview({ view }) {
+  return (
+    <div className={styles.page}>
+      <PageHeader
+        className="mb-7"
+        title={{ painel: "Central de", nova: "Nova revisão", sessao: "Sua revisão" }[view]}
+        highlight={view === "painel" ? "revisões." : undefined}
+      />
+      <PremiumPreview
+        title="Pratique com quizzes e flashcards"
+        description="Escolha o que quer reforçar, teste o que aprendeu e acompanhe suas sessões de revisão."
+      >
+        {view === "painel" && (
+          <PainelRevisoes preview areas={previewAreas} questoes={previewQuestions} />
+        )}
+        {view === "nova" && (
+          <NovaRevisao preview areas={previewAreas} questoes={previewQuestions} />
+        )}
+        {view === "sessao" && (
+          <section className={`${styles.panel} ${styles.sessao}`}>
+            <div className={styles.sessaoTopo}>Questão 1 de 4</div>
+            <progress className={styles.progresso} max={4} value={0} />
+            <QuizRevisao busy questao={previewQuestions[0]} modo="quiz" />
+          </section>
+        )}
+      </PremiumPreview>
+    </div>
+  );
+}
 
 export default function LiveReviews({ view = "painel" }) {
   const params = useSearchParams();
@@ -73,11 +106,7 @@ export default function LiveReviews({ view = "painel" }) {
       </p>
     );
   else if (catalog.code === "PLAN_REQUIRED" || resource.code === "PLAN_REQUIRED")
-    content = (
-      <div className={styles.page}>
-        <PlanRequired message={catalog.error || resource.error} />
-      </div>
-    );
+    content = <ReviewsPreview view={view} />;
   else if (catalog.error || resource.error)
     content = (
       <div className={styles.page} role="alert">

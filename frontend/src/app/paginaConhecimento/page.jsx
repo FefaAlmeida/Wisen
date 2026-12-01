@@ -12,5 +12,5 @@ function LivePage() {
 }
 
 export default function Page() {
-  return <DemoPage demo={<Demo />} live={<LivePage />} />;
+  return <DemoPage requiresPaidPlan demo={<Demo />} live={<LivePage />} />;
 }

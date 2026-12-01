@@ -29,10 +29,12 @@ describe.each([
 ])("card de notícias em %s", (_name, Feed) => {
   let dismissed;
   let failDismiss;
+  let feedItems;
 
   beforeEach(() => {
     dismissed = false;
     failDismiss = false;
+    feedItems = [item];
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url) => {
@@ -46,12 +48,32 @@ describe.each([
           json: async () =>
             url === "/api/auth/profile"
               ? { preferences: { interests: [] } }
-              : { items: dismissed ? [] : [item] },
+              : { items: dismissed ? [] : feedItems },
         };
       }),
     );
   });
   afterEach(() => vi.unstubAllGlobals());
+
+  it("sorteia capas diferentes para notícias do mesmo assunto e preserva a foto própria", async () => {
+    const fotoPropria = "/tour-cliente/noticias.png";
+    feedItems = [
+      item,
+      { ...item, id: "evento-2", title: "Outra notícia de economia" },
+      { ...item, id: "evento-3", title: "Notícia com foto própria", image: fotoPropria },
+    ];
+    renderWithToasts(<Feed />);
+    await screen.findByRole("link", { name: item.title });
+
+    const imagens = screen.getAllByRole("article").map((card) => {
+      const src = card.querySelector("img").getAttribute("src");
+      return new URL(src, window.location.href).searchParams.get("url") ?? src;
+    });
+    expect(imagens[0]).toMatch(/^\/noticias\/economia-.+\.webp$/);
+    expect(imagens[1]).toMatch(/^\/noticias\/economia-.+\.webp$/);
+    expect(imagens[0]).not.toBe(imagens[1]);
+    expect(imagens[2]).toBe(fotoPropria);
+  });
 
   it("abre pelo título e registra desinteresse, atualizando o feed", async () => {
     const user = userEvent.setup();

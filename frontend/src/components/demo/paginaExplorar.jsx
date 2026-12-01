@@ -5,8 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { AppTopBar } from "@/components/app/appTopBar";
 import { PageHeader } from "@/components/app/pageHeader";
 import { Footer } from "@/components/footer";
-import CardNoticia from "@/components/homeCliente/cardNoticia";
 import { ConnectionsBackground } from "@/components/homeCliente/connectionsBackground";
+import ListaNoticias from "@/components/homeCliente/listaNoticias";
 import { State, useResource } from "@/components/platform/shared";
 import Sidebar from "@/components/sidebar";
 import { Button } from "@/components/ui/button";
@@ -144,11 +144,11 @@ export default function PaginaExplorar() {
 
               <State resource={resource}>
                 {visibleStories.length ? (
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                    {visibleStories.map((story) => (
-                      <CardNoticia key={story.id} item={story} onDismiss={resource.reload} />
-                    ))}
-                  </div>
+                  <ListaNoticias
+                    items={visibleStories}
+                    onDismiss={resource.reload}
+                    className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
+                  />
                 ) : (
                   <div className="rounded-lg border border-dashed border-[#CFD8E5] bg-white/75 px-5 py-12 text-center">
                     <p className="text-sm font-semibold text-wisen-titulo">

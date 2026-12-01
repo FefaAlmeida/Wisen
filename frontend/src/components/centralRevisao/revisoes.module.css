@@ -7,6 +7,9 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
+.page.previewContent {
+  padding: 0;
+}
 .page ::selection {
   background: var(--accent);
   color: var(--ink);

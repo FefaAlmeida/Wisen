@@ -45,6 +45,36 @@ test("onboarding retoma nome pendente e mantém nome salvo após recarregar", as
   expect(profile.preferences.onboardingCompleted).toBe(false);
 });
 
+test("cadastro Free permite tentar novamente após o servidor ficar indisponível", async ({
+  page,
+}) => {
+  await page.route("**/api/auth/register", (route) => route.fulfill({ status: 502 }), { times: 2 });
+  await page.goto("/auth?plan=free");
+  await page.getByLabel("E-mail").fill(`free-retry-${Date.now()}@example.test`);
+  const next = page.getByRole("button", { name: "Continuar", exact: true });
+  await next.click();
+  await page.getByLabel("Senha", { exact: true }).fill("senha-segura-123");
+  await next.click();
+
+  const alert = page.getByRole("alert").filter({ hasText: "temporariamente indisponível" });
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const response = page.waitForResponse("**/api/auth/register");
+    await next.click();
+    expect((await response).status()).toBe(502);
+    await expect(alert).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: /solicitação|indisponível/ })).toHaveCount(
+      1,
+    );
+    await expect(page.getByRole("radio", { name: "Free", exact: true })).toBeChecked();
+  }
+
+  await next.click();
+  await expect(page.getByRole("heading", { name: "Nome Completo" })).toBeVisible();
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await expect(alert).toHaveCount(0);
+});
+
 test("cadastro, rota privada, busca, logout e login funcionam no navegador", async ({ page }) => {
   const email = `playwright-${Date.now()}@example.test`;
   const password = "senha-de-playwright-123";

@@ -57,4 +57,24 @@ describe("painel de aprendizado conectado", () => {
     expect(screen.queryByText("0/100")).not.toBeInTheDocument();
     expect(screen.getByText(/Seu aprendizado aparecerá aqui/)).toBeVisible();
   });
+
+  it("mostra uma prévia inerte e leva à comparação de planos quando o acesso é restrito", async () => {
+    requisitar.mockRejectedValue(
+      Object.assign(new Error("Recurso restrito"), { code: "PLAN_REQUIRED" }),
+    );
+    render(<Library knowledge />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Veja como seu conhecimento evolui" }),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Comparar planos" })).toHaveAttribute(
+      "href",
+      "/pagamento?step=plans",
+    );
+    expect(screen.getByText("Taxa Selic").closest("[inert]")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    expect(screen.queryByRole("link", { name: "Praticar nas revisões" })).not.toBeInTheDocument();
+  });
 });

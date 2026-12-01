@@ -7,16 +7,13 @@ import Link from "@/components/demo/link";
 import { toast } from "@/lib/toast";
 import { requisitar } from "@/services/api";
 
-export default function CardNoticia({ item, onDismiss }) {
+export default function CardNoticia({ item, imagem, onDismiss }) {
   const [dismissing, setDismissing] = useState(false);
   const story = {
     id: item.id,
     title: item.title,
     summary: item.summary,
     category: item.topics?.[0] ?? "Notícias",
-    image:
-      item.image ??
-      "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=900&q=80",
     source: item.source ?? `${item.source_count ?? 0} fonte(s)`,
     age: item.age ?? new Date(item.updated_at).toLocaleDateString("pt-BR"),
     concepts: [
@@ -50,8 +47,8 @@ export default function CardNoticia({ item, onDismiss }) {
     <article className="relative isolate flex h-full cursor-pointer flex-col overflow-hidden rounded-lg border border-wisen-borda bg-card shadow-sm transition-colors duration-300 hover:bg-[#F0F3F8] hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none">
       <div className="relative h-40 shrink-0 overflow-hidden">
         <Image
-          src={story.image}
-          alt={story.title}
+          src={imagem}
+          alt={item.image ? story.title : ""}
           fill
           sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
           className="object-cover"

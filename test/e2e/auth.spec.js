@@ -63,9 +63,9 @@ test("cadastro Free permite tentar novamente após o servidor ficar indisponíve
     await next.click();
     expect((await response).status()).toBe(502);
     await expect(alert).toBeVisible();
-    await expect(page.getByRole("alert").filter({ hasText: /solicitação|indisponível/ })).toHaveCount(
-      1,
-    );
+    await expect(
+      page.getByRole("alert").filter({ hasText: /solicitação|indisponível/ }),
+    ).toHaveCount(1);
     await expect(page.getByRole("radio", { name: "Free", exact: true })).toBeChecked();
   }
 

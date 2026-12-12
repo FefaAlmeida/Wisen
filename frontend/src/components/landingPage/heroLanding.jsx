@@ -2,9 +2,11 @@
 
 import { Play } from "lucide-react";
 import { Bricolage_Grotesque } from "next/font/google";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import HeroBackground from "./heroBackground";
+import motion from "./landingMotion.module.css";
 import { LandingNavbar } from "./landingNavbar";
+import { LandingOpening } from "./landingOpening";
 
 const heroFont = Bricolage_Grotesque({
   weight: "800",
@@ -20,6 +22,7 @@ export function HeroLanding() {
   const headerRef = useRef(null);
   const heroRef = useRef(null);
   const fadeRef = useRef(null);
+  const [openingPlaying, setOpeningPlaying] = useState(false);
 
   useEffect(() => {
     const header = headerRef.current;
@@ -67,8 +70,10 @@ export function HeroLanding() {
     <section
       ref={heroRef}
       id="inicio"
-      className="relative min-h-[112svh] w-full overflow-x-clip bg-[#080E21]"
+      data-opening-playing={openingPlaying ? "" : undefined}
+      className={`${motion.hero} relative min-h-[112svh] w-full overflow-x-clip bg-[#080E21]`}
     >
+      <LandingOpening onPlay={setOpeningPlaying} />
       <HeroBackground />
       <div
         aria-hidden="true"

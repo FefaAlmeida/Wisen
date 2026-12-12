@@ -1,0 +1,316 @@
+.hero {
+  --opening-handoff: 5050ms;
+  --scene-image-offset: 0.76;
+  --scene-width: max(100cqw, calc(100cqh * 2048 / 1467));
+}
+
+@media (min-width: 64rem) {
+  .hero {
+    --scene-image-offset: 0.5;
+  }
+}
+
+.scrollReveal [data-reveal-state="pending"]:not(:focus-within) {
+  opacity: 0;
+}
+
+.scrollReveal [data-reveal-state="visible"]:not(:focus-within) {
+  transition: opacity 280ms ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scrollReveal [data-reveal-state="pending"]:not(:focus-within) {
+    translate: 0 1.5rem;
+  }
+
+  .scrollReveal [data-reveal-state="visible"]:not(:focus-within) {
+    transition:
+      opacity 680ms cubic-bezier(0.22, 0.61, 0.36, 1) var(--reveal-delay, 0ms),
+      translate 680ms cubic-bezier(0.22, 0.61, 0.36, 1) var(--reveal-delay, 0ms);
+  }
+
+  @media (min-width: 48rem) {
+    .scrollReveal [data-scroll-reveal="plan"]:nth-child(2) {
+      --reveal-delay: 70ms;
+    }
+
+    .scrollReveal [data-scroll-reveal="plan"]:nth-child(3) {
+      --reveal-delay: 140ms;
+    }
+  }
+
+  :where([data-opening-playing]) :is(.heroLine, .heroDescription, .heroAction) {
+    animation: settle 360ms cubic-bezier(0.25, 0.5, 0.35, 1) backwards;
+  }
+
+  :where([data-opening-playing]) .heroLine {
+    animation-name: reveal-line;
+    animation-delay: var(--opening-handoff);
+  }
+
+  :where([data-opening-playing]) .heroLine + .heroLine {
+    animation-delay: calc(var(--opening-handoff) + 90ms);
+  }
+
+  :where([data-opening-playing]) .heroDescription {
+    animation-delay: calc(var(--opening-handoff) + 160ms);
+  }
+
+  :where([data-opening-playing]) .heroAction {
+    animation-delay: calc(var(--opening-handoff) + 210ms);
+  }
+
+  section:has(:focus-visible) .heroLine,
+  section:has(:focus-visible) .heroDescription,
+  section:has(:focus-visible) .heroAction {
+    animation: none;
+  }
+
+  .connection[data-visible] .news,
+  .connection[data-visible] .concept {
+    animation: settle 520ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  }
+
+  .connection[data-visible] .concept {
+    animation:
+      settle 520ms cubic-bezier(0.2, 0.75, 0.25, 1) 370ms both,
+      mark-concept 780ms ease-out 590ms;
+  }
+
+  .connection[data-visible] .link::before {
+    animation: trace-link 500ms ease-out 140ms both;
+  }
+
+  .connection[data-visible] .link::after {
+    animation: draw-link 500ms ease-out 140ms both;
+  }
+}
+
+.link {
+  position: relative;
+  height: 2px;
+  background-color: var(--wisen-borda);
+}
+
+.link::before {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #fff0b9;
+  box-shadow: 0 0 0.6rem 2px #ffd577a8;
+  content: "";
+  opacity: 0;
+  translate: -50% -50%;
+}
+
+.link::after {
+  position: absolute;
+  inset: 0;
+  background-color: var(--primary);
+  box-shadow: 0 0 0.65rem #ffd57766;
+  content: "";
+  transform-origin: left;
+}
+
+@keyframes reveal-line {
+  from {
+    opacity: 0;
+    translate: 0 0.25em;
+    clip-path: inset(0 0 100% 0);
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+    clip-path: inset(-20% -10% -25%);
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0.25;
+    translate: 0 1rem;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes mark-concept {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+
+  38% {
+    box-shadow:
+      0 0 0 2px var(--primary),
+      0 0 1rem 0 rgb(255 200 86 / 36%);
+  }
+}
+
+@keyframes draw-link {
+  from {
+    scale: 0 1;
+  }
+
+  to {
+    scale: 1 1;
+  }
+}
+
+.faqOwl {
+  position: relative;
+}
+
+.faqOwlWing {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .faqOwl {
+    --flight-delay: 400ms;
+    --flight-duration: 3.6s;
+    --wingbeats: 9;
+    --flight-out: 64%;
+    --flight-back: -56%;
+    --flight-rise: -14%;
+  }
+
+  @media (min-width: 40rem) {
+    .faqOwl {
+      --flight-back: -12%;
+      --flight-rise: -28%;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .faqOwl {
+      --flight-out: 44%;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .faqOwl {
+      --flight-out: 75%;
+    }
+  }
+
+  [data-reveal-state="visible"] .faqOwl {
+    animation: owl-flight var(--flight-duration) ease-in-out var(--flight-delay);
+  }
+
+  /* Keep the shoulders on both layers so the wings stay attached as they rotate. */
+  [data-reveal-state="visible"] .faqOwl > img:first-child {
+    animation: owl-body var(--flight-duration) linear var(--flight-delay);
+  }
+
+  [data-reveal-state="visible"] .faqOwlWing {
+    display: block;
+    visibility: hidden;
+    animation: owl-wingbeat calc(var(--flight-duration) / var(--wingbeats)) ease-in-out
+      var(--flight-delay) var(--wingbeats);
+  }
+
+  .faqOwlWingLeft {
+    --wing-sweep: 78deg;
+    --wing-fold: 18deg;
+    clip-path: polygon(0 58%, 25% 53%, 36% 55%, 38% 63%, 36% 72%, 26% 86%, 0 85%);
+    transform-origin: 31% 57%;
+  }
+
+  .faqOwlWingRight {
+    --wing-sweep: -78deg;
+    --wing-fold: -18deg;
+    clip-path: polygon(66% 54%, 74% 52%, 100% 58%, 100% 85%, 73% 86%, 68% 77%, 66% 66%);
+    transform-origin: 69% 57%;
+  }
+}
+
+@keyframes owl-body {
+  from,
+  to {
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 53%,
+      69% 54%,
+      69% 67%,
+      71% 78%,
+      74% 86%,
+      100% 86%,
+      100% 100%,
+      0 100%,
+      0 86%,
+      25% 86%,
+      34% 71%,
+      34% 62%,
+      30% 54%,
+      0 53%
+    );
+  }
+}
+
+@keyframes owl-flight {
+  18% {
+    transform: translate(calc(var(--flight-out) * 0.45), var(--flight-rise)) rotate(10deg);
+  }
+
+  38% {
+    transform: translate(var(--flight-out), -12%) rotate(4deg);
+  }
+
+  58% {
+    transform: translate(calc(var(--flight-out) * 0.4), 15%) rotate(-9deg);
+  }
+
+  77% {
+    transform: translate(var(--flight-back), calc(var(--flight-rise) * 0.45)) rotate(-11deg);
+  }
+
+  92% {
+    transform: translate(calc(var(--flight-back) * 0.25), -4%) rotate(3deg);
+  }
+}
+
+@keyframes owl-wingbeat {
+  from,
+  to {
+    visibility: visible;
+  }
+
+  30% {
+    transform: rotate(var(--wing-sweep));
+  }
+
+  68% {
+    transform: rotate(var(--wing-fold));
+  }
+}
+
+@keyframes trace-link {
+  0% {
+    left: 0;
+    opacity: 0;
+  }
+
+  15%,
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}

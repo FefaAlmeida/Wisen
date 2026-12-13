@@ -153,7 +153,7 @@ export default function FormularioAuth({
       className={`w-full gap-0 rounded-2xl border-t-[3px] border-t-wisen-destaque py-0 ${
         glass
           ? `${styles.glass} ${showOnboarding ? styles.onboardingStep : flowStep ? styles.flowStep : mode !== null ? styles.passwordStep : ""}`
-          : `${flowStep ? "max-w-5xl" : "max-w-[450px]"} border-0 bg-white shadow-[0_20px_60px_rgba(37,53,77,0.14)]`
+          : `${flowStep ? "max-w-5xl" : "max-w-[450px]"} border-0 bg-card shadow-[0_20px_60px_rgba(37,53,77,0.14)]`
       }`}
     >
       {glass && <AuthBrandBar closeHref={showOnboarding ? undefined : "/"} />}
@@ -169,7 +169,7 @@ export default function FormularioAuth({
           <CardHeader className="space-y-1 px-6 pt-6 pb-5 sm:px-8 sm:pt-7">
             <CardTitle
               id="login-title"
-              className={`text-[32px] font-semibold tracking-tight ${glass ? "text-[#F2DF73]" : "text-wisen-texto-forte"}`}
+              className={`text-[32px] font-semibold tracking-tight ${glass ? "text-primary" : "text-wisen-texto-forte"}`}
             >
               <h1
                 ref={headingRef}
@@ -190,7 +190,7 @@ export default function FormularioAuth({
             {mode === null && (
               <CardDescription>
                 <span
-                  className={`block text-sm leading-relaxed ${glass ? "text-white/75" : "text-[#71809C]"}`}
+                  className={`block text-sm leading-relaxed ${glass ? "text-white/75" : "text-wisen-texto-suave"}`}
                 >
                   {glass
                     ? "Entre ou crie sua conta usando seu e-mail."
@@ -233,7 +233,7 @@ export default function FormularioAuth({
                 {signupError && (
                   <p
                     role="alert"
-                    className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+                    className="mt-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/70 px-3 py-2 text-sm text-red-800 dark:text-red-300"
                   >
                     {signupError}
                   </p>
@@ -251,7 +251,7 @@ export default function FormularioAuth({
                 <div className="space-y-2">
                   <Label
                     htmlFor="email"
-                    className={`text-sm font-semibold ${glass ? (mode === null ? "sr-only" : styles.fieldLabel) : "text-[#344563]"}`}
+                    className={`text-sm font-semibold ${glass ? (mode === null ? "sr-only" : styles.fieldLabel) : "text-wisen-texto-forte"}`}
                   >
                     E-mail
                   </Label>
@@ -263,7 +263,7 @@ export default function FormularioAuth({
                       stroke="currentColor"
                       strokeWidth="1.7"
                       aria-hidden="true"
-                      className={`pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 ${glass ? "text-[#A6B5CC]" : "text-[#9AA7BC]"}`}
+                      className={`pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 ${glass ? "text-[#A6B5CC]" : "text-wisen-texto-suave"}`}
                     >
                       <rect x="3" y="5" width="18" height="14" rx="2" />
                       <path d="m3 7 9 6 9-6" />
@@ -286,7 +286,7 @@ export default function FormularioAuth({
                       autoComplete="username"
                       required
                       disabled={enviando}
-                      className={`h-11 rounded-lg pl-10 text-base focus-visible:border-[#D6B947] focus-visible:ring-2 focus-visible:ring-[#EEDC84]/40 ${glass ? `${styles.darkInput} border-white/20 bg-[#25354E] text-[#F4F6FA] placeholder:text-[#A6B5CC]` : "border-[#D9E1ED] bg-white text-wisen-texto-forte placeholder:text-[#71809C]"}`}
+                      className={`h-11 rounded-lg pl-10 text-base focus-visible:border-wisen-destaque focus-visible:ring-2 focus-visible:ring-primary/40 ${glass ? `${styles.darkInput} border-white/20 bg-wisen-banner-middle text-[#F4F6FA] placeholder:text-[#A6B5CC]` : "border-wisen-borda bg-card text-wisen-texto-forte placeholder:text-wisen-texto-suave"}`}
                     />
                     {mode !== null && (
                       <button
@@ -315,7 +315,7 @@ export default function FormularioAuth({
                     <div className="space-y-2">
                       <Label
                         htmlFor="senha"
-                        className={`text-sm font-semibold ${glass ? styles.fieldLabel : "text-[#344563]"}`}
+                        className={`text-sm font-semibold ${glass ? styles.fieldLabel : "text-wisen-texto-forte"}`}
                       >
                         Senha
                       </Label>
@@ -327,7 +327,7 @@ export default function FormularioAuth({
                           stroke="currentColor"
                           strokeWidth="1.7"
                           aria-hidden="true"
-                          className={`pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 ${glass ? "text-[#A6B5CC]" : "text-[#9AA7BC]"}`}
+                          className={`pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 ${glass ? "text-[#A6B5CC]" : "text-wisen-texto-suave"}`}
                         >
                           <rect x="5" y="10" width="14" height="11" rx="2" />
                           <path d="M8 10V7a4 4 0 0 1 8 0v3" />
@@ -347,7 +347,7 @@ export default function FormularioAuth({
                           aria-describedby={mode === "register" ? "password-hint" : undefined}
                           required
                           disabled={enviando}
-                          className={`h-11 rounded-lg pr-12 pl-10 text-base focus-visible:border-[#D6B947] focus-visible:ring-2 focus-visible:ring-[#EEDC84]/40 [&::-ms-reveal]:hidden [&::-ms-clear]:hidden [&::-webkit-credentials-auto-fill-button]:hidden ${glass ? `${styles.darkInput} border-white/20 bg-[#25354E] text-[#F4F6FA] placeholder:text-[#A6B5CC]` : "border-[#D9E1ED] bg-white text-wisen-texto-forte placeholder:text-[#71809C]"}`}
+                          className={`h-11 rounded-lg pr-12 pl-10 text-base focus-visible:border-wisen-destaque focus-visible:ring-2 focus-visible:ring-primary/40 [&::-ms-reveal]:hidden [&::-ms-clear]:hidden [&::-webkit-credentials-auto-fill-button]:hidden ${glass ? `${styles.darkInput} border-white/20 bg-wisen-banner-middle text-[#F4F6FA] placeholder:text-[#A6B5CC]` : "border-wisen-borda bg-card text-wisen-texto-forte placeholder:text-wisen-texto-suave"}`}
                         />
 
                         <button
@@ -355,7 +355,7 @@ export default function FormularioAuth({
                           onClick={() => setMostrarSenha(!mostrarSenha)}
                           aria-pressed={mostrarSenha}
                           aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
-                          className={`absolute top-1/2 right-3.5 -translate-y-1/2 rounded-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D6B947] ${glass ? "text-[#A6B5CC] hover:text-white" : "text-[#98A5BB] hover:text-wisen-texto-forte"}`}
+                          className={`absolute top-1/2 right-3.5 -translate-y-1/2 rounded-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${glass ? "text-[#A6B5CC] hover:text-white" : "text-wisen-texto-suave hover:text-wisen-texto-forte"}`}
                         >
                           {mostrarSenha ? (
                             <svg
@@ -389,7 +389,7 @@ export default function FormularioAuth({
                     {mode === "register" && (
                       <p
                         id="password-hint"
-                        className={glass ? "text-xs text-white/75" : "text-xs text-[#71809C]"}
+                        className={glass ? "text-xs text-white/75" : "text-xs text-wisen-texto-suave"}
                       >
                         Use pelo menos 8 caracteres.
                       </p>
@@ -403,11 +403,11 @@ export default function FormularioAuth({
                             value="true"
                             checked={lembrar}
                             onCheckedChange={(checked) => setLembrar(Boolean(checked))}
-                            className="border-[#F2DF73] bg-transparent text-[#F2DF73] data-unchecked:border-[#F2DF73] data-unchecked:bg-transparent focus-visible:border-[#F2DF73] group-has-[:focus-visible]/field-label:not-data-checked:border-[#F2DF73] data-checked:border-[#F2DF73] data-checked:bg-transparent data-checked:text-[#F2DF73]"
+                            className="border-primary bg-transparent text-primary data-unchecked:border-primary data-unchecked:bg-transparent focus-visible:border-primary group-has-[:focus-visible]/field-label:not-data-checked:border-primary data-checked:border-primary data-checked:bg-transparent data-checked:text-primary"
                           />
                           <Label
                             htmlFor="lembrar"
-                            className={`cursor-pointer text-sm font-normal ${glass ? "text-white/85" : "text-[#71809C]"}`}
+                            className={`cursor-pointer text-sm font-normal ${glass ? "text-white/85" : "text-wisen-texto-suave"}`}
                           >
                             Lembrar de mim
                           </Label>
@@ -432,7 +432,7 @@ export default function FormularioAuth({
                 <Button
                   type="submit"
                   disabled={waiting}
-                  className="mt-1 h-11 w-full rounded-md bg-[#F3E69A] font-semibold text-[#273651] shadow-none transition-colors hover:bg-wisen-hover"
+                  className="mt-1 h-11 w-full rounded-md bg-wisen-destaque-suave font-semibold text-[#273651] shadow-none transition-colors hover:bg-wisen-hover dark:hover:bg-wisen-destaque"
                 >
                   {waiting ? "Aguarde…" : mode === "login" ? "Entrar" : "Continuar"}
                   {waiting ? (

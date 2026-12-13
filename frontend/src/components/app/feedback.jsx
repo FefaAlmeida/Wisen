@@ -5,7 +5,7 @@ export function Notice({ tone = "success", children }) {
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={`rounded-xl border p-4 text-sm leading-6 ${tone === "error" ? "border-red-200 bg-red-50 text-red-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}
+      className={`rounded-xl border p-4 text-sm leading-6 ${tone === "error" ? "border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/70 text-red-800 dark:text-red-300" : "border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300"}`}
     >
       {children}
     </div>
@@ -17,10 +17,10 @@ export function Feedback({ tone = "empty", title, description, onRetry, children
   return (
     <div
       role={tone === "error" ? "alert" : tone === "loading" ? "status" : undefined}
-      className={`wisen-panel flex flex-col items-center gap-3 p-6 text-center sm:p-8 ${tone === "error" ? "border-red-200" : ""}`}
+      className={`wisen-panel flex flex-col items-center gap-3 p-6 text-center sm:p-8 ${tone === "error" ? "border-red-200 dark:border-red-800" : ""}`}
     >
       <span
-        className={`rounded-xl p-3 ${tone === "error" ? "bg-red-50 text-red-700" : "bg-wisen-superficie text-wisen-texto-suave"}`}
+        className={`rounded-xl p-3 ${tone === "error" ? "bg-red-50 dark:bg-red-950/70 text-red-700 dark:text-red-300" : "bg-wisen-superficie text-wisen-texto-suave"}`}
       >
         <Icon
           aria-hidden="true"

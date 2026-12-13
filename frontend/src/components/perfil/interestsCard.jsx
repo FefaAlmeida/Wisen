@@ -73,7 +73,7 @@ export function InterestsCard({
                   : `h-11 rounded-xl border pl-9 text-sm focus-visible:ring-wisen-destaque ${
                       systemColors
                         ? "border-wisen-borda bg-wisen-superficie text-wisen-titulo"
-                        : "border-slate-200 bg-slate-50 text-[#2B333F]"
+                        : "border-slate-200 dark:border-wisen-borda bg-slate-50 dark:bg-muted text-wisen-texto-forte"
                     }`
               }
             />
@@ -91,12 +91,12 @@ export function InterestsCard({
                   aria-pressed={selected}
                   disabled={saving}
                   onClick={() => onToggle(tag)}
-                  className={`flex min-h-12 min-w-0 items-center justify-between gap-2 rounded-xl border px-3 py-3 text-left text-[13px] leading-5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D7BF4D] disabled:opacity-60 ${selected ? "border-[#DCCA70] bg-[#FBF5D9] text-wisen-titulo" : "border-[#E0E6EF] bg-white text-[#526584] hover:border-[#DCCA70] hover:bg-wisen-hover"}`}
+                  className={`flex min-h-12 min-w-0 items-center justify-between gap-2 rounded-xl border px-3 py-3 text-left text-[13px] leading-5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60 ${selected ? "border-wisen-destaque bg-accent text-accent-foreground" : "border-wisen-borda bg-card text-wisen-link hover:border-wisen-destaque hover:bg-wisen-hover"}`}
                 >
                   <span className="min-w-0 break-words font-medium">{tag}</span>
                   <span
                     aria-hidden="true"
-                    className={`flex size-5 shrink-0 items-center justify-center rounded-full border ${selected ? "border-[#101A40] bg-[#101A40] text-[#F3E69A]" : "border-[#DCE3ED] bg-[#FAFBFD] text-[#90A0BA]"}`}
+                    className={`flex size-5 shrink-0 items-center justify-center rounded-full border ${selected ? "border-wisen-acao bg-wisen-acao text-primary" : "border-wisen-borda bg-wisen-superficie text-wisen-texto-suave"}`}
                   >
                     {selected ? (
                       <Check className="size-3" strokeWidth={2.5} />
@@ -122,14 +122,12 @@ export function InterestsCard({
                   aria-pressed={true}
                   className={`${embedded ? "min-h-11 px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wisen-titulo" : "min-h-10 px-3 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wisen-titulo"} inline-flex cursor-pointer items-center gap-1.5 rounded-xl border-none py-1.5 font-semibold transition-colors ${
                     systemColors
-                      ? "bg-[#F3E69A] text-wisen-titulo hover:bg-wisen-hover"
-                      : "bg-[#F3E69A] text-[#2B333F] hover:bg-wisen-hover"
+                      ? "bg-wisen-destaque-suave text-wisen-titulo dark:text-primary-foreground hover:bg-wisen-destaque"
+                      : "bg-wisen-destaque-suave text-[#2B333F] hover:bg-wisen-destaque"
                   }`}
                 >
                   {tag}
-                  <X
-                    className={`h-3 w-3 ${systemColors ? "text-wisen-titulo" : "text-[#2B333F]"}`}
-                  />
+                  <X className="h-3 w-3 text-primary-foreground" />
                 </button>
               ))}
 
@@ -145,8 +143,8 @@ export function InterestsCard({
                   aria-pressed={false}
                   className={`${embedded ? "min-h-11 px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wisen-titulo" : "min-h-10 px-3 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wisen-titulo"} inline-flex cursor-pointer items-center gap-1.5 rounded-xl border py-1.5 font-normal transition-colors ${
                     systemColors
-                      ? `border-wisen-borda bg-wisen-superficie ${embedded ? "text-wisen-titulo" : "text-wisen-texto-suave"} hover:bg-[#E6ECF4]`
-                      : "border-slate-200 bg-slate-50/80 text-[#2B333F]/80 hover:bg-slate-100"
+                      ? `border-wisen-borda bg-wisen-superficie ${embedded ? "text-wisen-titulo" : "text-wisen-texto-suave"} hover:bg-muted`
+                      : "border-slate-200 dark:border-wisen-borda bg-slate-50/80 dark:bg-muted/80 text-[#2B333F]/80 dark:text-wisen-texto-forte hover:bg-slate-100 dark:hover:bg-accent"
                   }`}
                 >
                   {tag}

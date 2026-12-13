@@ -6,12 +6,12 @@ import { toastManager } from "@/lib/toast";
 
 const toastStyles = {
   success: {
-    surface: "border-emerald-300 border-s-emerald-700 bg-emerald-100 text-emerald-950",
+    surface: "border-emerald-300 dark:border-emerald-800 border-s-emerald-700 bg-emerald-100 dark:bg-emerald-950/70 text-emerald-950 dark:text-emerald-300",
     icon: "bg-emerald-700",
     close: "hover:bg-emerald-200",
   },
   error: {
-    surface: "border-red-300 border-s-red-700 bg-red-100 text-red-950",
+    surface: "border-red-300 dark:border-red-800 border-s-red-700 bg-red-100 dark:bg-red-950/70 text-red-950 dark:text-red-300",
     icon: "bg-red-700",
     close: "hover:bg-red-200",
   },

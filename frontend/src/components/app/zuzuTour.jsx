@@ -2,16 +2,155 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import Image from "next/image";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
+import { ZuzuChat, zuzuPortrait } from "./zuzuChat";
+
+const arrowMovement = new Map([
+  ["ArrowLeft", [-16, 0]],
+  ["ArrowRight", [16, 0]],
+  ["ArrowUp", [0, -16]],
+  ["ArrowDown", [0, 16]],
+]);
+
+function limitPosition(x, y, button) {
+  return {
+    x: Math.max(0, Math.min(x, document.documentElement.clientWidth - button.offsetWidth)),
+    y: Math.max(0, Math.min(y, document.documentElement.clientHeight - button.offsetHeight)),
+  };
+}
+
+function ZuzuLauncher({ storageKey, portrait, onOpen, chat = false }) {
+  const anchorRef = useRef(null);
+  const gesture = useRef(null);
+  const suppressClick = useRef(false);
+  const [anchorPosition, setAnchorPosition] = useState(null);
+  const [savedPosition, setSavedPosition] = useState(null);
+  const [dragPosition, setDragPosition] = useState(null);
+
+  useLayoutEffect(() => {
+    const anchor = anchorRef.current;
+    function measure() {
+      const { left, top } = anchor.getBoundingClientRect();
+      setAnchorPosition({ x: left, y: top });
+    }
+
+    measure();
+    window.addEventListener("resize", measure);
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(storageKey));
+      if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y)) setSavedPosition(saved);
+    } catch {
+      // The launcher can still move if browser storage is unavailable.
+    }
+    return () => window.removeEventListener("resize", measure);
+  }, [storageKey]);
+
+  function savePosition(position) {
+    setSavedPosition(position);
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(position));
+    } catch {
+      // Keep the chosen position for this visit.
+    }
+  }
+
+  function startDrag(event) {
+    if (event.button !== 0 || gesture.current) return;
+    const button = event.currentTarget;
+    const { left, top } = button.getBoundingClientRect();
+    suppressClick.current = false;
+    gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, left, top };
+    button.setPointerCapture(event.pointerId);
+  }
+
+  function moveDrag(event) {
+    const start = gesture.current;
+    if (!start || start.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (!suppressClick.current && Math.hypot(dx, dy) < 5) return;
+    suppressClick.current = true;
+    setDragPosition(limitPosition(start.left + dx, start.top + dy, event.currentTarget));
+  }
+
+  function endDrag(event) {
+    const start = gesture.current;
+    if (!start || start.id !== event.pointerId) return;
+    gesture.current = null;
+    setDragPosition(null);
+    if (event.type === "pointerup" && suppressClick.current) {
+      savePosition(
+        limitPosition(
+          start.left + event.clientX - start.x,
+          start.top + event.clientY - start.y,
+          event.currentTarget,
+        ),
+      );
+    } else if (event.type === "pointerup" && event.pointerType === "touch") {
+      suppressClick.current = true;
+      onOpen();
+    }
+  }
+
+  function moveWithKeyboard(event) {
+    const movement = arrowMovement.get(event.key);
+    if (!movement || gesture.current || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    const { left, top } = event.currentTarget.getBoundingClientRect();
+    const [dx, dy] = movement;
+    savePosition(limitPosition(left + dx, top + dy, event.currentTarget));
+  }
+
+  const position = dragPosition ?? savedPosition ?? anchorPosition;
+  return (
+    <>
+      <span ref={anchorRef} aria-hidden="true" className="block size-10" />
+      {position &&
+        createPortal(
+          <button
+            type="button"
+            aria-label={chat ? "Converse com a Zuzu" : "Rever guia com a Zuzu"}
+            aria-haspopup="dialog"
+            aria-description="Use as setas para mover o ícone."
+            title={
+              chat
+                ? "Converse com a Zuzu ou arraste para movê-la"
+                : "Clique para rever o guia ou arraste a Zuzu para movê-la"
+            }
+            onClick={(event) => {
+              if (event.detail === 0 || !suppressClick.current) onOpen();
+            }}
+            onKeyDown={moveWithKeyboard}
+            onPointerDown={startDrag}
+            onPointerMove={moveDrag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onLostPointerCapture={endDrag}
+            className="fixed z-[45] grid size-10 touch-none cursor-grab select-none place-items-center rounded-full border border-wisen-borda bg-wisen-superficie shadow-sm transition-colors hover:bg-wisen-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wisen-titulo active:cursor-grabbing"
+            style={{
+              left: `clamp(0px, ${position.x}px, calc(100% - 2.5rem))`,
+              top: `clamp(0px, ${position.y}px, calc(100% - 2.5rem))`,
+            }}
+          >
+            <Image src={portrait} alt="" width={30} height={30} draggable={false} unoptimized />
+          </button>,
+          document.body,
+        )}
+    </>
+  );
+}
 
 function TourSpotlight({ target }) {
   const [geometry, setGeometry] = useState(null);
 
   useLayoutEffect(() => {
+    const desktop = document.querySelector(`[data-zuzu-tour-target="${target}"]`);
+    const mobile = document.querySelector('[data-zuzu-tour-target="mobile-menu"]');
+    desktop?.scrollIntoView?.({ block: "nearest" });
+
     function measure() {
-      const desktop = document.querySelector(`[data-zuzu-tour-target="${target}"]`);
-      const mobile = document.querySelector('[data-zuzu-tour-target="mobile-menu"]');
       const onDesktop = Boolean(desktop?.getClientRects().length);
       const visible = onDesktop ? desktop : mobile;
       setGeometry(
@@ -40,7 +179,7 @@ function TourSpotlight({ target }) {
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[60]">
       <div
-        className="absolute rounded-xl border-2 border-[#EBDD80] shadow-[0_0_0_150vmax_rgba(16,26,64,0.66)]"
+        className="absolute rounded-xl border-2 border-primary shadow-[0_0_0_150vmax_rgba(16,26,64,0.66)]"
         style={{
           top: bounds.top - 3,
           left: bounds.left - 3,
@@ -51,11 +190,11 @@ function TourSpotlight({ target }) {
       {onDesktop ? (
         <>
           <div
-            className="absolute h-0.5 w-2 bg-[#EBDD80]"
+            className="absolute h-0.5 w-2 bg-primary"
             style={{ top: targetCenter, left: bounds.right + 3 }}
           />
           <div
-            className="absolute w-0.5 bg-[#EBDD80]"
+            className="absolute w-0.5 bg-primary"
             style={{
               top: Math.min(targetCenter, cardCenter),
               left: elbow,
@@ -63,13 +202,13 @@ function TourSpotlight({ target }) {
             }}
           />
           <div
-            className="absolute h-0.5 w-10 bg-[#EBDD80]"
+            className="absolute h-0.5 w-10 bg-primary"
             style={{ top: cardCenter, left: elbow }}
           />
         </>
       ) : (
         <div
-          className="absolute w-0.5 bg-[#EBDD80]"
+          className="absolute w-0.5 bg-primary"
           style={{
             top: bounds.bottom + 3,
             left: bounds.left + bounds.width / 2,
@@ -81,8 +220,24 @@ function TourSpotlight({ target }) {
   );
 }
 
-export function ZuzuTour({ steps, storageKey, portrait, autoStart = true }) {
+export function ClientZuzu({ activity }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <ZuzuLauncher
+        storageKey="wisen:client-zuzu:position"
+        portrait={zuzuPortrait}
+        chat
+        onOpen={() => setOpen(true)}
+      />
+      <ZuzuChat key={activity?.id} open={open} onOpenChange={setOpen} activity={activity} />
+    </>
+  );
+}
+
+export function ZuzuTour({ steps, storageKey, portrait, autoStart = true, chat = false }) {
   const [stepIndex, setStepIndex] = useState(null);
+  const [chatOpen, setChatOpen] = useState(false);
   const step = steps[stepIndex];
   const isLast = stepIndex === steps.length - 1;
   const owlOnRight = stepIndex % 2 === 1;
@@ -110,15 +265,24 @@ export function ZuzuTour({ steps, storageKey, portrait, autoStart = true }) {
 
   return (
     <>
-      <button
-        type="button"
-        aria-label="Rever guia com a Zuzu"
-        title="Rever guia com a Zuzu"
-        onClick={() => setStepIndex(0)}
-        className="grid size-10 shrink-0 place-items-center rounded-full border border-wisen-borda bg-wisen-superficie shadow-sm transition-colors hover:bg-wisen-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wisen-titulo"
-      >
-        <Image src={portrait} alt="" width={30} height={30} unoptimized />
-      </button>
+      <ZuzuLauncher
+        key={storageKey}
+        storageKey={`${storageKey}:position`}
+        portrait={portrait}
+        chat={chat}
+        onOpen={() => (chat ? setChatOpen(true) : setStepIndex(0))}
+      />
+      {chat && (
+        <ZuzuChat
+          open={chatOpen}
+          onOpenChange={setChatOpen}
+          portrait={portrait}
+          onTour={() => {
+            setChatOpen(false);
+            setStepIndex(0);
+          }}
+        />
+      )}
       <Dialog.Root
         open={Boolean(step)}
         onOpenChange={(open) => {
@@ -129,7 +293,7 @@ export function ZuzuTour({ steps, storageKey, portrait, autoStart = true }) {
         <Dialog.Portal>
           <Dialog.Backdrop className="fixed inset-0 z-[60]" />
           {step && <TourSpotlight target={step.href} />}
-          <Dialog.Popup className="fixed top-1/2 left-4 z-[61] max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[26rem] -translate-y-1/2 overflow-y-auto overscroll-contain rounded-2xl border border-wisen-borda bg-white p-5 text-wisen-titulo shadow-xl outline-none sm:left-[92px] sm:p-6 lg:left-[256px]">
+          <Dialog.Popup className="fixed top-1/2 left-4 z-[61] max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[26rem] -translate-y-1/2 overflow-y-auto overscroll-contain rounded-2xl border border-wisen-borda bg-card p-5 text-wisen-titulo shadow-xl outline-none sm:left-[92px] sm:p-6 lg:left-[256px]">
             {step && (
               <>
                 <div className={`flex items-start gap-3 ${owlOnRight ? "flex-row-reverse" : ""}`}>
@@ -164,7 +328,7 @@ export function ZuzuTour({ steps, storageKey, portrait, autoStart = true }) {
                   {steps.map(({ href }, index) => (
                     <span
                       key={href}
-                      className={`h-1 flex-1 rounded-full ${index <= stepIndex ? "bg-[#D6B92F]" : "bg-wisen-borda"}`}
+                      className={`h-1 flex-1 rounded-full ${index <= stepIndex ? "bg-wisen-destaque" : "bg-wisen-borda"}`}
                     />
                   ))}
                 </div>

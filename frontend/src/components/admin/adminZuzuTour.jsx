@@ -7,23 +7,23 @@ import { requisitar } from "@/services/api";
 const steps = [
   {
     href: "/paginaInicioAdm",
-    portrait: "/tour-cliente/boas-vindas.png",
+    portrait: "/tour-admin/boas-vindas.png",
     owlPosition: "-mt-2",
     title: "Boas-vindas à administração do Wisen",
     description:
-      "Olá, eu sou a Zuzu! Vou apresentar as ferramentas do painel. A Visão geral é um bom ponto de partida para conferir indicadores como o total de usuários e de conteúdos publicados.",
+      "Olá, eu sou a Zuzu! Na Visão geral, acompanhe usuários ativos, conteúdos publicados e engajamento. Em Integrações, confira se a geração por IA e o envio de e-mails estão configurados.",
   },
   {
     href: "/paginaCuradoriaEventosAdm",
-    portrait: "/tour-cliente/noticias.png",
+    portrait: "/tour-admin/revisao-eventos.png",
     owlPosition: "self-end",
     title: "Revisão de eventos",
     description:
-      "Na fila de Revisão de eventos, abra um evento pendente e confira se os artigos tratam do mesmo acontecimento. Se um artigo estiver fora de contexto, você pode movê-lo para outro evento ou devolvê-lo à fila de artigos sem evento.",
+      "Abra um evento para conferir os artigos associados e corrigir o agrupamento. Em Publicação da matéria, busque e aprove as fontes, gere um rascunho e revise o texto antes de publicar.",
   },
   {
     href: "/paginaGestaoUsuariosAdm",
-    portrait: "/tour-cliente/conceitos.png",
+    portrait: "/tour-admin/gestao-usuarios.png",
     owlPosition: "self-center",
     title: "Gestão de usuários",
     description:
@@ -31,15 +31,15 @@ const steps = [
   },
   {
     href: "/paginaGestaoFonteAdm",
-    portrait: "/tour-cliente/revisoes.png",
+    portrait: "/tour-admin/gestao-fontes.png",
     owlPosition: "-mt-2",
     title: "Gestão de fontes",
     description:
-      "Em Fontes cadastradas, você pode ver quando cada fonte foi consultada, pausar coletas ou solicitar uma coleta manual. Se precisar investigar uma falha, abra Registros de coleta.",
+      "Use Adicionar fonte para cadastrar um feed RSS. Em Fontes cadastradas, você pode pausar uma fonte ou solicitar uma coleta manual. Abra Registros de coleta para conferir os resultados e investigar falhas.",
   },
   {
     href: "/paginaGestaoCategoriasAdm",
-    portrait: "/tour-cliente/aprendizado.png",
+    portrait: "/tour-admin/gestao-categorias.png",
     owlPosition: "self-center -translate-y-2",
     title: "Gestão de categorias",
     description:
@@ -47,11 +47,27 @@ const steps = [
   },
   {
     href: "/paginaMonitorIa",
-    portrait: "/tour-cliente/salvos.png",
+    portrait: "/tour-admin/monitor-ia.png",
     owlPosition: "self-end",
     title: "Monitor de IA",
     description:
-      "No Monitor de IA, você pode conferir o orçamento mensal e os custos estimados das chamadas. Se uma tarefa falhar ou for pausada, consulte os detalhes em Processamento e tente executá-la novamente quando fizer sentido.",
+      "Confira o orçamento mensal e a última geração confirmada. Em Consumo de IA, veja as reservas e os custos estimados. Em Processamento, acompanhe as tarefas e tente executar novamente as que falharam ou foram pausadas.",
+  },
+  {
+    href: "/paginaInicioAdm/catalogo",
+    portrait: "/tour-admin/gestao-usuarios.png",
+    owlPosition: "self-center",
+    title: "Catálogo e histórico",
+    description:
+      "Consulte artigos, eventos, conceitos e entidades nas seções do catálogo. Abra Histórico de alterações para conferir as ações registradas no painel.",
+  },
+  {
+    href: "/paginaInicioAdm/exportacoes",
+    portrait: "/tour-admin/monitor-ia.png",
+    owlPosition: "self-end",
+    title: "Exportações do TCC",
+    description:
+      "Escolha o conjunto de dados e clique em Baixar CSV. Há arquivos de interações, revisões, conhecimento, feedback e consumo de IA.",
   },
 ];
 

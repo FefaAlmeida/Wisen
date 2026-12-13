@@ -25,7 +25,7 @@
   overflow: hidden;
   border: 1px solid #667da3;
   border-radius: 14px;
-  background: linear-gradient(144deg, #193158 0%, #203d69 53%, #17253e 100%);
+  background: linear-gradient(144deg, var(--wisen-banner-middle) 0%, var(--wisen-banner-end) 53%, var(--wisen-banner-start) 100%);
   color: #f5f7fb;
   backface-visibility: hidden;
 }
@@ -113,7 +113,7 @@
 
 .stripe {
   min-height: 23%;
-  background: #101a2d;
+  background: var(--wisen-banner-start);
 }
 
 .details {
@@ -130,7 +130,7 @@
   padding: 3px 8px;
   border: 1px solid #8093b3;
   border-radius: 6px;
-  background: rgb(12 25 46 / 45%);
+  background: color-mix(in srgb, var(--wisen-banner-start) 45%, transparent);
   color: #f5f7fb;
   font-size: 0.6875rem;
 }
@@ -141,9 +141,9 @@
 }
 
 .detail[data-active="true"] {
-  border-color: #f3dc7d;
-  background: #f4e5a6;
-  color: #182945;
+  border-color: var(--wisen-destaque);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .backBrand {

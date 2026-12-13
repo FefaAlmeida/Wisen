@@ -133,7 +133,7 @@ export function SecurityCard({ admin = false, showDeleteAccount = false }) {
               Alterar senha
             </span>
           </div>
-          <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#2B333F] transition-colors" />
+          <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-wisen-texto-forte transition-colors" />
         </button>
 
         {/* Opção 2 */}
@@ -151,7 +151,7 @@ export function SecurityCard({ admin = false, showDeleteAccount = false }) {
               {signingOut ? "Encerrando…" : "Encerrar sessão"}
             </span>
           </div>
-          <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#2B333F] transition-colors" />
+          <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-wisen-texto-forte transition-colors" />
         </button>
 
         {admin && canDeleteAccount === false && (
@@ -163,16 +163,16 @@ export function SecurityCard({ admin = false, showDeleteAccount = false }) {
           <button
             type="button"
             onClick={() => window.location.assign("/conta?action=delete")}
-            className={`${securityAction} cursor-pointer border-transparent bg-red-100 text-wisen-titulo hover:border-red-700 hover:bg-card hover:text-red-700 focus-visible:outline-red-700`}
+            className={`${securityAction} cursor-pointer border-transparent bg-red-100 dark:bg-red-950/70 text-wisen-titulo hover:border-red-700 hover:bg-card hover:text-red-700 dark:hover:text-red-300 focus-visible:outline-red-700`}
           >
             <div className="flex items-center gap-3">
               <div className="flex size-10 shrink-0 items-center justify-center">
                 <Trash2
                   aria-hidden="true"
-                  className="size-4 transition-colors group-hover:text-red-700"
+                  className="size-4 transition-colors group-hover:text-red-700 dark:group-hover:text-red-300"
                 />
               </div>
-              <span className="text-sm font-medium transition-colors group-hover:text-red-700">
+              <span className="text-sm font-medium transition-colors group-hover:text-red-700 dark:group-hover:text-red-300">
                 Excluir minha conta
               </span>
             </div>
@@ -238,7 +238,7 @@ export function SecurityCard({ admin = false, showDeleteAccount = false }) {
                         aria-pressed={visible}
                         disabled={saving}
                         onClick={() => setVisiblePassword(visible ? null : id)}
-                        className="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[#B0BED1] hover:text-white focus-visible:outline-2 focus-visible:outline-[#F2DF73]"
+                        className="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[#B0BED1] hover:text-white focus-visible:outline-2 focus-visible:outline-primary"
                       >
                         <VisibilityIcon aria-hidden="true" className="size-4" />
                       </button>

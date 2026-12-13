@@ -6,6 +6,8 @@ import {
   Bot,
   CalendarDays,
   Clock3,
+  Download,
+  Files,
   Gauge,
   Globe,
   GraduationCap,
@@ -16,7 +18,7 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import Image from "next/image";
+import { WisenLogo } from "@/components/app/wisenLogo";
 import Link from "@/components/demo/link";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
@@ -36,6 +38,8 @@ const adminNavigation = [
   { label: "Gestão de fontes", href: "/paginaGestaoFonteAdm", icon: Globe },
   { label: "Gestão de categorias", href: "/paginaGestaoCategoriasAdm", icon: Tags },
   { label: "Monitor de IA", href: "/paginaMonitorIa", icon: Bot },
+  { label: "Catálogo e histórico", href: "/paginaInicioAdm/catalogo", icon: Files },
+  { label: "Exportações do TCC", href: "/paginaInicioAdm/exportacoes", icon: Download },
 ];
 
 function WisenBrand({ className = "", large = false, admin = false }) {
@@ -44,8 +48,7 @@ function WisenBrand({ className = "", large = false, admin = false }) {
       href={admin ? "/paginaInicioAdm" : "/paginaInicialCliente"}
       className={`inline-flex items-center gap-2.5 text-white ${className}`}
     >
-      <Image
-        src="/logoWisen-simbolo-transparente.png"
+      <WisenLogo
         alt="Logo Wisen"
         width={44}
         height={44}
@@ -73,12 +76,12 @@ function NavigationItems({ activeItem, mobile = false, admin = false }) {
           (activeItem === "Guardados" && label === "Salvos") ||
           (activeItem === "Meu conhecimento" && label === "Conceitos");
         const className = mobile
-          ? `flex h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EBDD80] ${
+          ? `flex h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
               isActive
                 ? "bg-wisen-destaque-suave font-semibold text-[#202D3A] shadow-sm"
                 : "text-white hover:bg-white/10"
             }`
-          : `flex min-h-11 items-center justify-center gap-2.5 rounded-xl px-2.5 text-[11px] lg:justify-start transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EBDD80] lg:gap-3 lg:px-2.5 lg:text-[13px] ${
+          : `flex min-h-11 items-center justify-center gap-2.5 rounded-xl px-2.5 text-[11px] lg:justify-start transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:gap-3 lg:px-2.5 lg:text-[13px] ${
               isActive
                 ? "bg-wisen-destaque-suave font-semibold text-[#202D3A] shadow-sm"
                 : "text-white hover:bg-white/10"
@@ -145,7 +148,7 @@ export function AppSidebar({ activeItem, admin = false }) {
           data-wisen-hover="preserve"
           side="left"
           showCloseButton={false}
-          className="w-[min(85vw,300px)] gap-0 border-r-0 bg-wisen-sidebar p-5 text-white"
+          className="w-[min(85vw,300px)] gap-0 overflow-y-auto border-r-0 bg-wisen-sidebar p-5 text-white"
         >
           <div className="mb-8 flex items-center justify-between">
             <SheetTitle className="text-xl font-bold text-white">Navegação</SheetTitle>
@@ -167,7 +170,7 @@ export function AppSidebar({ activeItem, admin = false }) {
 
       <aside
         data-wisen-hover="preserve"
-        className="fixed top-0 bottom-0 left-0 z-20 hidden w-[76px] flex-col bg-wisen-sidebar px-2.5 py-6 text-white sm:flex lg:w-[240px] lg:px-4"
+        className="fixed top-0 bottom-0 left-0 z-20 hidden w-[76px] flex-col overflow-y-auto bg-wisen-sidebar px-2.5 py-6 text-white sm:flex lg:w-[240px] lg:px-4"
       >
         <div className="mb-6 flex justify-center border-b border-white/15 pb-4">
           <WisenBrand admin={admin} className="px-1" large />

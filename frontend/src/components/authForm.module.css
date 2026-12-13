@@ -6,7 +6,7 @@
 .darkInput:-webkit-autofill:hover,
 .darkInput:-webkit-autofill:focus {
   -webkit-text-fill-color: #f4f6fa;
-  box-shadow: 0 0 0 1000px #25354e inset;
+  box-shadow: 0 0 0 1000px var(--wisen-banner-middle) inset;
   caret-color: #f4f6fa;
 }
 
@@ -19,7 +19,7 @@
   padding: 110px 44px 44px;
   border: 1px solid rgb(255 255 255 / 18%);
   border-radius: 24px;
-  background: rgb(13 25 45 / 50%);
+  background: color-mix(in srgb, var(--wisen-banner-start) 50%, transparent);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 10%),
     0 32px 100px rgb(3 12 28 / 30%);
@@ -78,7 +78,7 @@
 
 .brand:focus-visible,
 .close:focus-visible {
-  outline: 2px solid #f2df73;
+  outline: 2px solid var(--primary);
   outline-offset: 5px;
 }
 
@@ -99,7 +99,7 @@
 }
 
 .headline span {
-  color: #f2df73;
+  color: var(--primary);
 }
 
 .headline.stepHeadline {
@@ -137,7 +137,7 @@
 .changeEmail {
   position: absolute;
   inset: 0 20px 0 auto;
-  color: #f2df73;
+  color: var(--primary);
   font-size: 14px;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -161,7 +161,7 @@
 
 .forgotPassword,
 .backToLogin {
-  color: #f2df73;
+  color: var(--primary);
   cursor: pointer;
 }
 
@@ -173,7 +173,7 @@
 .changeEmail:focus-visible,
 .forgotPassword:focus-visible,
 .backToLogin:focus-visible {
-  outline: 2px solid #f2df73;
+  outline: 2px solid var(--primary);
   outline-offset: 4px;
   border-radius: 3px;
 }
@@ -215,16 +215,16 @@
 }
 
 .glass input:focus-visible {
-  border-color: #f2df73;
+  border-color: var(--primary);
   outline: none;
-  box-shadow: 0 0 0 3px rgb(242 223 115 / 15%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent);
 }
 
 .glass input:-webkit-autofill,
 .glass input:-webkit-autofill:hover,
 .glass input:-webkit-autofill:focus {
   -webkit-text-fill-color: #f5f7fb;
-  box-shadow: 0 0 0 1000px #25354e inset;
+  box-shadow: 0 0 0 1000px var(--wisen-banner-middle) inset;
   caret-color: #f5f7fb;
 }
 
@@ -257,9 +257,9 @@
   padding-inline: 20px;
   border-radius: 10px;
   border: 1px solid transparent;
-  background: #f2df73;
+  background: var(--primary);
   box-shadow: none;
-  color: #172542;
+  color: var(--primary-foreground);
   font-size: 16px;
   font-weight: 800;
 }
@@ -269,7 +269,7 @@
 }
 
 .glass button[type="submit"] span {
-  color: #172542;
+  color: var(--primary-foreground);
   font-size: 21px;
   font-weight: 400;
 }
@@ -329,13 +329,13 @@
   aspect-ratio: 1;
   place-items: center;
   border-radius: 50%;
-  background: radial-gradient(circle, rgb(242 223 115 / 18%), rgb(242 223 115 / 4%));
-  color: #8a690c;
+  background: radial-gradient(circle, color-mix(in srgb, var(--primary) 18%, transparent), color-mix(in srgb, var(--primary) 4%, transparent));
+  color: var(--wisen-destaque-texto);
 }
 
 .glass .onboardingLoadingIcon {
-  color: #f2df73;
-  box-shadow: 0 0 40px rgb(242 223 115 / 12%);
+  color: var(--primary);
+  box-shadow: 0 0 40px color-mix(in srgb, var(--primary) 12%, transparent);
 }
 
 .onboardingLoadingIcon::before {
@@ -375,7 +375,7 @@
 .onboarding.onboardingDialog,
 .authDialog {
   border-color: rgb(255 255 255 / 14%);
-  background: #101b2c;
+  background: var(--wisen-banner-start);
 }
 
 .authDialog {
@@ -391,14 +391,14 @@
 }
 
 .authDialog[data-wisen-area="admin"] [data-slot="dialog-header"] {
-  border-bottom: 1px solid #334359;
-  background: #192a43;
+  border-bottom: 1px solid rgb(255 255 255 / 14%);
+  background: var(--wisen-banner-middle);
   padding-bottom: 1rem;
 }
 
 .authDialog[data-wisen-area="admin"] [data-slot="dialog-footer"] {
-  border-top: 1px solid #334359;
-  background: #152238;
+  border-top: 1px solid rgb(255 255 255 / 14%);
+  background: var(--wisen-banner-start);
 }
 
 .authDialog [data-slot="dialog-title"] {
@@ -578,8 +578,8 @@
 
 .onboarding .onboardingNameForm input:focus-visible,
 .authDialog .dialogInput:focus-visible {
-  border-color: #f2df73;
-  outline: 2px solid rgb(242 223 115 / 15%);
+  border-color: var(--primary);
+  outline: 2px solid color-mix(in srgb, var(--primary) 15%, transparent);
   outline-offset: 2px;
 }
 
@@ -626,7 +626,7 @@
 }
 
 .onboardingSelection p[data-ready] {
-  color: #f2df73;
+  color: var(--primary);
 }
 
 .onboarding [data-slot="card"] {
@@ -654,14 +654,14 @@
 }
 
 .onboarding button[aria-pressed]:hover {
-  border-color: rgb(242 223 115 / 50%);
+  border-color: color-mix(in srgb, var(--primary) 50%, transparent);
   background: rgb(255 255 255 / 3%);
 }
 
 .onboarding button[aria-pressed="true"] {
-  border-color: rgb(242 223 115 / 65%);
-  background: rgb(242 223 115 / 8%);
-  color: #f2df73;
+  border-color: color-mix(in srgb, var(--primary) 65%, transparent);
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+  color: var(--primary);
 }
 
 .onboarding button[aria-pressed] > span[aria-hidden="true"] {
@@ -673,7 +673,7 @@
   height: 16px;
   border: 0;
   background: transparent;
-  color: #f2df73;
+  color: var(--primary);
 }
 
 .onboarding button[aria-pressed="false"] > span[aria-hidden="true"] {
@@ -725,16 +725,16 @@
 }
 
 .onboardingOption:hover {
-  border-color: rgb(242 223 115 / 50%);
+  border-color: color-mix(in srgb, var(--primary) 50%, transparent);
 }
 
 .onboardingOption:has(:checked) {
-  border-color: rgb(242 223 115 / 65%);
-  background: rgb(242 223 115 / 8%);
+  border-color: color-mix(in srgb, var(--primary) 65%, transparent);
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
 }
 
 .onboardingOption:has(:focus-visible) {
-  outline: 2px solid #f2df73;
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -744,7 +744,7 @@
   padding: 0;
   margin: 0;
   flex-shrink: 0;
-  accent-color: #f2df73;
+  accent-color: var(--primary);
   color-scheme: dark;
 }
 
@@ -803,8 +803,8 @@
 .onboarding .onboardingPrimaryAction,
 .authDialog .dialogPrimaryAction {
   border: 1px solid transparent;
-  background: #f2df73;
-  color: #172542;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-weight: 600;
 }
 
@@ -815,7 +815,7 @@
 
 .onboarding .onboardingPrimaryAction:disabled,
 .authDialog .dialogPrimaryAction:disabled {
-  background: rgb(242 223 115 / 20%);
+  background: color-mix(in srgb, var(--primary) 20%, transparent);
   color: #a7a68a;
   opacity: 1;
 }
@@ -864,8 +864,8 @@
 }
 
 .recovery > [data-slot="button"] {
-  background: #f2df73;
-  color: #172542;
+  background: var(--primary);
+  color: var(--primary-foreground);
   height: 56px;
 }
 
@@ -1034,7 +1034,7 @@
   max-width: 1140px;
   min-height: 0;
   padding: 20px;
-  background: rgb(13 25 45 / 86%);
+  background: color-mix(in srgb, var(--wisen-banner-start) 86%, transparent);
 }
 
 .glass.flowStep .topbar {
@@ -1107,9 +1107,9 @@
   width: var(--checkout-preview-width);
   margin-inline: auto;
   padding: 13px 16px;
-  border: 1px solid #dec66f;
+  border: 1px solid var(--wisen-destaque);
   border-radius: 12px;
-  background: #faf8f0;
+  background: var(--accent);
   color: var(--color-wisen-titulo);
 }
 
@@ -1145,7 +1145,7 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 50%;
-  background: #f1d665;
+  background: var(--primary);
 }
 
 .checkoutActions {
@@ -1165,14 +1165,14 @@
   min-height: 44px;
   padding-inline: 8px;
   border-radius: 8px;
-  color: #f2df73;
+  color: var(--primary);
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .backToPlans:hover {
-  background: rgb(242 223 115 / 8%);
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
 }
 
 .backToPlans:focus-visible {
@@ -1320,7 +1320,7 @@
 .glass.flowStep .cardPaymentForm input:focus-visible,
 .cardPaymentForm select:focus-visible,
 .secureCardField:focus-within {
-  outline: 2px solid #f2df73;
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -1369,18 +1369,18 @@
   min-height: 44px;
   padding-inline: 16px;
   border-radius: 8px;
-  background: #f1d665;
+  background: var(--primary);
   color: var(--color-wisen-titulo);
   font-size: 0.875rem;
   font-weight: 700;
 }
 
 .glass.flowStep .paymentAction:hover:not(:disabled) {
-  background: #f7e58b;
+  background: var(--wisen-destaque);
 }
 
 .paymentAction:focus-visible {
-  outline: 2px solid #f2df73;
+  outline: 2px solid var(--primary);
   outline-offset: 3px;
 }
 
@@ -1393,6 +1393,23 @@
 .glass.checkoutStep .checkoutContinue {
   width: auto;
   min-width: clamp(136px, 24vw, 212px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .planContinue:hover .planContinueArrow {
+    animation: plan-continue-arrow 1.25s ease-in-out infinite;
+  }
+}
+
+@keyframes plan-continue-arrow {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  50% {
+    transform: translateX(0.75rem);
+  }
 }
 
 .planOffer {
@@ -1491,8 +1508,8 @@
   padding: 14px 16px;
   border: 2px solid #a8b5c8;
   border-radius: 12px;
-  background: #f5f7fb;
-  color: #152342;
+  background: var(--muted);
+  color: var(--foreground);
   cursor: pointer;
 }
 
@@ -1501,12 +1518,12 @@
 }
 
 .paymentMethod:has(:checked) {
-  border-color: #f1d665;
-  background: #fff8de;
+  border-color: var(--primary);
+  background: var(--accent);
 }
 
 .paymentMethod:has(:focus-visible) {
-  outline: 2px solid #f1d665;
+  outline: 2px solid var(--primary);
   outline-offset: 3px;
 }
 
@@ -1515,7 +1532,7 @@
 }
 
 .methodDescription {
-  color: #354764;
+  color: var(--secondary-foreground);
   font-size: 0.875rem;
   line-height: 1.35;
 }
@@ -1538,7 +1555,7 @@
 
 .paymentMethod:has(:checked) .methodMark {
   border-color: #b48c25;
-  background: #f1d665;
+  background: var(--primary);
 }
 
 .pixLayout {
@@ -1554,7 +1571,7 @@
   width: min(100%, 240px);
   margin-inline: auto;
   padding: 10px;
-  border: 4px solid #f1d665;
+  border: 4px solid var(--primary);
   border-radius: 12px;
   background: white;
 }
@@ -1572,7 +1589,7 @@
 }
 
 .glass .pixStatus {
-  color: #f1d665;
+  color: var(--primary);
   font-size: 0.8125rem;
   font-weight: 650;
 }
@@ -1591,7 +1608,7 @@
   padding: 9px 12px;
   border: 1px solid #a2afc3;
   border-radius: 8px;
-  background: #1b2b44;
+  background: var(--wisen-banner-start);
   color: #f5f7fb;
   overflow-wrap: anywhere;
 }

@@ -6,9 +6,9 @@ import { XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const dialogPrimaryAction =
-  "h-auto min-h-11 rounded-xl bg-[#101A40] px-5 py-2.5 text-sm font-medium whitespace-normal text-white hover:bg-[#30466E] disabled:bg-[#E8ECF3] disabled:text-[#93A3BE] disabled:opacity-100";
+  "h-auto min-h-11 rounded-xl bg-wisen-acao px-5 py-2.5 text-sm font-medium whitespace-normal text-white hover:bg-wisen-admin-primary-hover disabled:bg-muted disabled:text-wisen-texto-suave disabled:opacity-100";
 export const dialogSecondaryAction =
-  "h-auto min-h-11 rounded-xl border-wisen-borda bg-white px-4 py-2.5 text-sm font-medium whitespace-normal text-[#7182A1] hover:bg-[var(--button-hover,var(--color-wisen-superficie))]";
+  "h-auto min-h-11 rounded-xl border-wisen-borda bg-card px-4 py-2.5 text-sm font-medium whitespace-normal text-wisen-texto-suave hover:bg-[var(--button-hover,var(--color-wisen-superficie))]";
 
 function Dialog(props) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />;
@@ -27,7 +27,7 @@ function DialogOverlay({ className, ...props }) {
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-[#101A40]/20 duration-100 supports-backdrop-filter:backdrop-blur-[2px] data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-wisen-banner-start/20 duration-100 supports-backdrop-filter:backdrop-blur-[2px] data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
         className,
       )}
       {...props}
@@ -55,13 +55,13 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-0 overflow-hidden rounded-2xl border border-[#DCE3ED] bg-white p-0 text-sm text-wisen-titulo shadow-[0_24px_80px_-24px_rgba(16,26,64,0.3)] outline-none transition-[opacity,transform] duration-100 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-0 overflow-hidden rounded-2xl border border-wisen-borda bg-card p-0 text-sm text-wisen-titulo shadow-[0_24px_80px_-24px_rgba(16,26,64,0.3)] outline-none transition-[opacity,transform] duration-100 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           widths[size],
           className,
         )}
         {...props}
       >
-        <div data-slot="dialog-accent" aria-hidden="true" className="h-1 shrink-0 bg-[#E8E191]" />
+        <div data-slot="dialog-accent" aria-hidden="true" className="h-1 shrink-0 bg-primary" />
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close
@@ -69,7 +69,7 @@ function DialogContent({
             render={
               <Button
                 variant="ghost"
-                className="absolute top-4 right-4 size-8 rounded-lg text-[#7182A1] hover:bg-[var(--button-hover,var(--color-wisen-superficie))]"
+                className="absolute top-4 right-4 size-8 rounded-lg text-wisen-texto-suave hover:bg-[var(--button-hover,var(--color-wisen-superficie))]"
                 size="icon-sm"
               />
             }
@@ -87,13 +87,13 @@ function DialogHeader({ className, eyebrow = "Wisen", children, ...props }) {
     <div
       data-slot="dialog-header"
       className={cn(
-        "flex shrink-0 flex-col gap-0 border-b border-[#E8EDF4] px-5 pt-5 pb-5 sm:px-8 sm:pt-6 [@media(max-height:600px)]:pt-3 [@media(max-height:600px)]:pb-3",
+        "flex shrink-0 flex-col gap-0 border-b border-wisen-borda px-5 pt-5 pb-5 sm:px-8 sm:pt-6 [@media(max-height:600px)]:pt-3 [@media(max-height:600px)]:pb-3",
         className,
       )}
       {...props}
     >
       {eyebrow && (
-        <p className="mb-4 pr-8 text-[10px] font-semibold tracking-[0.12em] text-[#93A3BE] uppercase [@media(max-height:600px)]:mb-2">
+        <p className="mb-4 pr-8 text-[10px] font-semibold tracking-[0.12em] text-wisen-texto-suave uppercase [@media(max-height:600px)]:mb-2">
           {eyebrow}
         </p>
       )}
@@ -106,7 +106,7 @@ function DialogBody({ className, ...props }) {
     <div
       data-slot="dialog-body"
       className={cn(
-        "min-h-0 min-w-0 flex-auto overflow-y-auto overscroll-contain bg-[#F8FAFD] px-5 py-5 [scrollbar-color:#BDC7D6_transparent] [scrollbar-width:thin] sm:px-8 [@media(max-height:600px)]:py-3",
+        "min-h-0 min-w-0 flex-auto overflow-y-auto overscroll-contain bg-muted px-5 py-5 [scrollbar-color:#BDC7D6_transparent] [scrollbar-width:thin] sm:px-8 [@media(max-height:600px)]:py-3",
         className,
       )}
       {...props}
@@ -127,7 +127,7 @@ function DialogFooter({ className, showCloseButton = false, children, ...props }
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex shrink-0 flex-col-reverse flex-wrap gap-3 border-t border-[#E8EDF4] bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-8 [@media(max-height:600px)]:py-3",
+        "flex shrink-0 flex-col-reverse flex-wrap gap-3 border-t border-wisen-borda bg-card px-5 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-8 [@media(max-height:600px)]:py-3",
         className,
       )}
       {...props}
@@ -160,7 +160,7 @@ function DialogDescription({ className, ...props }) {
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn(
-        "mt-3 max-w-prose text-[13px] leading-6 text-[#7182A1] *:[a]:underline *:[a]:underline-offset-3 [@media(max-height:600px)]:mt-2 [@media(max-height:600px)]:leading-5",
+        "mt-3 max-w-prose text-[13px] leading-6 text-wisen-texto-suave *:[a]:underline *:[a]:underline-offset-3 [@media(max-height:600px)]:mt-2 [@media(max-height:600px)]:leading-5",
         className,
       )}
       {...props}

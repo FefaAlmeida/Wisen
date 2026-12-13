@@ -116,7 +116,7 @@ export function SubscriptionCard() {
             </div>
           )}
           {error && (
-            <p role="alert" className="w-full text-sm text-red-700">
+            <p role="alert" className="w-full text-sm text-red-700 dark:text-red-300">
               {error}
             </p>
           )}

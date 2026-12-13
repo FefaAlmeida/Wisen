@@ -13,7 +13,7 @@ export function PremiumPreview({ title, description, children }) {
         {children}
       </div>
       <section className="wisen-panel z-10 col-start-1 row-start-1 mx-2 mt-20 w-[calc(100%-1rem)] max-w-md self-start justify-self-center p-5 text-center shadow-[0_12px_32px_-14px_rgb(16_26_64/32%)] sm:mt-24 sm:p-7">
-        <span className="mx-auto grid size-11 place-items-center rounded-xl bg-wisen-destaque-suave text-wisen-titulo">
+        <span className="mx-auto grid size-11 place-items-center rounded-xl bg-wisen-destaque-suave text-wisen-titulo dark:text-primary-foreground">
           <LockKeyhole aria-hidden="true" size={19} />
         </span>
         <h2 className="mt-4 text-xl font-semibold tracking-tight text-wisen-titulo">{title}</h2>

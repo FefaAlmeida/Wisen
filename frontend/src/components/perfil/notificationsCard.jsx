@@ -20,7 +20,7 @@ export function NotificationsCard({ notifications, onChange, onSave, saving, has
             <div className="space-y-1">
               <h4 className="text-sm font-medium text-wisen-titulo">Lembretes de revisão</h4>
               <p className="text-xs text-wisen-texto-suave leading-relaxed">
-                Receba lembretes para revisar conteúdos com base no seu progresso.
+                Receba um e-mail quando tiver revisões pendentes.
               </p>
             </div>
           </div>
@@ -43,7 +43,7 @@ export function NotificationsCard({ notifications, onChange, onSave, saving, has
             <div className="space-y-1">
               <h4 className="text-sm font-medium text-wisen-titulo">Resumo semanal</h4>
               <p className="text-xs text-wisen-texto-suave leading-relaxed">
-                Receba um resumo do seu aprendizado e temas mais lidos.
+                Receba por e-mail um resumo das suas revisões e dos temas mais lidos na semana.
               </p>
             </div>
           </div>

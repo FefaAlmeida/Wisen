@@ -1,4 +1,5 @@
 "use client";
+import { Bookmark } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AdminSidebar } from "@/components/admin/adminSidebar";
@@ -29,6 +30,7 @@ const generationError = (error) =>
     PROVIDER_REFUSAL: "Não foi possível gerar uma resposta para este conteúdo.",
     PROVIDER_INCOMPLETE: "A resposta ficou incompleta. Tente novamente mais tarde.",
     PROVIDER_INVALID_OUTPUT: "Não foi possível validar a resposta gerada.",
+    AI_PROVIDER_CHANGED: "O modo de geração mudou. Solicite uma nova explicação.",
     BACKGROUND_DISABLED: "A geração automática está desativada.",
     BUDGET_EXHAUSTED:
       "O limite mensal de IA foi atingido. Conteúdos já disponíveis continuam acessíveis.",
@@ -36,13 +38,18 @@ const generationError = (error) =>
     EMAIL_UNVERIFIED: "Confirme seu e-mail para gerar explicações.",
   })[error] ?? error;
 export const statusText = { gap: "Lacuna", review: "Em revisão", mastered: "Dominado" };
-export function useResource(path, revision) {
+export function useResource(path, revision, { keepPreviousData = false } = {}) {
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [version, reload] = useState(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: version and revision trigger a refresh.
   useEffect(() => {
+    if (!path) return;
     const controller = new AbortController();
-    setState({ data: null, error: "", loading: true });
+    setState((previous) => ({
+      data: keepPreviousData ? previous.data : null,
+      error: "",
+      loading: true,
+    }));
     requisitar(path, { signal: controller.signal })
       .then((data) => {
         if (!controller.signal.aborted) setState({ data, error: "", loading: false });
@@ -52,7 +59,7 @@ export function useResource(path, revision) {
           setState({ data: null, error: error.message, code: error.code, loading: false });
       });
     return () => controller.abort();
-  }, [path, version, revision]);
+  }, [path, version, revision, keepPreviousData]);
   return { ...state, reload: () => reload((v) => v + 1) };
 }
 export function Frame({
@@ -60,6 +67,7 @@ export function Frame({
   description,
   active = "Início",
   admin = false,
+  showConnections = true,
   pageSearch,
   onPageSearchChange,
   children,
@@ -71,7 +79,7 @@ export function Frame({
     >
       {admin ? <AdminSidebar activeItem={active} /> : <Sidebar activeItem={active} />}
       <main className="relative isolate min-h-screen min-w-0 pt-[76px] sm:ml-[76px] lg:ml-[240px]">
-        <ConnectionsBackground fadeTop={false} />
+        {showConnections && <ConnectionsBackground fadeTop={false} />}
         <AppTopBar admin={admin} value={pageSearch} onQueryChange={onPageSearchChange} />
         <div className="wisen-container relative z-10 pt-7 pb-12">
           {title && <PageHeader title={title} description={description} className="mb-7" />}
@@ -129,16 +137,16 @@ export function Panel({ title, children }) {
 export function EventList({ items = [] }) {
   const [hidden, setHidden] = useState([]);
   return items.length ? (
-    <div className="divide-y divide-[#DEE5ED]">
+    <div className="divide-y divide-wisen-borda">
       {items
         .filter((item) => !hidden.includes(item.id))
         .map((item) => (
           <article key={item.id} className="py-5 first:pt-0">
-            <p className="mb-2 text-xs text-[#65748B]">
+            <p className="mb-2 text-xs text-wisen-texto-suave">
               {new Date(item.updated_at).toLocaleDateString("pt-BR")}
               {item.source_count ? ` · ${item.source_count} fonte(s)` : ""}
             </p>
-            <p className="mb-2 flex flex-wrap gap-2 text-xs text-[#65748B]">
+            <p className="mb-2 flex flex-wrap gap-2 text-xs text-wisen-texto-suave">
               {item.recommendation_reason && <span>{item.recommendation_reason}</span>}
               {item.reading_status === "read" && <span>Lido</span>}
               {item.reading_status === "reading" && <span>Continuar lendo</span>}
@@ -149,7 +157,7 @@ export function EventList({ items = [] }) {
                 {item.title}
               </Link>
             </h2>
-            <p className="mt-2 max-w-prose text-sm leading-7 text-[#65748B]">{item.summary}</p>
+            <p className="mt-2 max-w-prose text-sm leading-7 text-wisen-texto-suave">{item.summary}</p>
             <button
               type="button"
               className="mt-3 text-xs underline"
@@ -177,13 +185,21 @@ export function EventList({ items = [] }) {
     />
   );
 }
-export function SaveButton({ type, id }) {
+export function SaveButton({ type, id, initialSavedId = null }) {
   const [busy, setBusy] = useState(false);
+  const [savedId, setSavedId] = useState(initialSavedId);
   async function save() {
     setBusy(true);
     try {
-      await requisitar("/saved", { method: "POST", body: { type, id } });
-      toast.success("Salvo na sua biblioteca");
+      if (savedId) {
+        await requisitar(`/saved/${savedId}`, { method: "DELETE" });
+        setSavedId(null);
+        toast.success("Removido dos salvos");
+      } else {
+        const saved = await requisitar("/saved", { method: "POST", body: { type, id } });
+        setSavedId(saved.id);
+        toast.success("Salvo na sua biblioteca");
+      }
     } catch (e) {
       toast.error(e.message);
     } finally {
@@ -191,8 +207,17 @@ export function SaveButton({ type, id }) {
     }
   }
   return (
-    <Button variant="outline" disabled={busy} onClick={save}>
-      Salvar
+    <Button
+      type="button"
+      variant="outline"
+      data-wisen-hover="preserve"
+      className="aria-pressed:bg-wisen-hover aria-pressed:text-wisen-titulo enabled:hover:border-wisen-link-hover enabled:hover:bg-transparent enabled:hover:text-wisen-link-hover focus-visible:border-wisen-link-hover focus-visible:text-wisen-link-hover"
+      aria-pressed={!!savedId}
+      disabled={busy}
+      onClick={save}
+    >
+      <Bookmark size={16} aria-hidden="true" fill={savedId ? "currentColor" : "none"} />
+      {savedId ? "Salvo" : "Salvar"}
     </Button>
   );
 }
@@ -216,7 +241,7 @@ export function Familiarity() {
   }
   return (
     <Panel title="Seu ponto de partida">
-      <label htmlFor="familiaridade" className="mb-3 block text-sm text-[#65748B]">
+      <label htmlFor="familiaridade" className="mb-3 block text-sm text-wisen-texto-suave">
         Como você se sente ao ler sobre economia? Isso ajusta a linguagem, sem testar seu
         conhecimento.
       </label>
@@ -225,7 +250,7 @@ export function Familiarity() {
         disabled={busy || resource.loading}
         value={resource.data?.familiarity ?? ""}
         onChange={(e) => select(e.target.value)}
-        className="max-w-full rounded-lg border bg-white p-3"
+        className="max-w-full rounded-lg border bg-card p-3"
       >
         <option value="">Prefiro responder depois</option>
         <option value="beginner">Estou começando</option>
@@ -306,6 +331,7 @@ export function Generation({ target, operation = "explanation", passage, onCompl
         body: { ...target, operation: op, ...(passage ? { passage } : {}) },
       });
       setTask(result);
+      if (result.status === "completed") onCompleted?.();
     } catch (e) {
       setError(e);
     } finally {
@@ -313,16 +339,19 @@ export function Generation({ target, operation = "explanation", passage, onCompl
     }
   }
   const pending = task && ["pending", "processing"].includes(task.status);
+  const preparing = operation === "questions" ? "Preparando questões…" : "Preparando explicação…";
   return (
     <div className="space-y-4">
       <Button disabled={busy || pending} onClick={() => generate(operation)}>
         {busy || pending
-          ? "Preparando explicação…"
-          : operation === "passage"
-            ? "Explicar trecho"
-            : operation === "concept"
-              ? "Explicar conceito"
-              : "Explicar para mim"}
+          ? preparing
+          : operation === "questions"
+            ? "Preparar questões de revisão"
+            : operation === "passage"
+              ? "Explicar trecho"
+              : operation === "concept"
+                ? "Explicar conceito"
+                : "Explicar para mim"}
       </Button>
       {error?.code === "PLAN_REQUIRED" ? (
         <PlanRequired message={error.message} />

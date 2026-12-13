@@ -44,6 +44,7 @@ function Button({ className, variant = "default", size = "default", ...props }) 
   return (
     <ButtonPrimitive
       data-slot="button"
+      data-variant={variant}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />

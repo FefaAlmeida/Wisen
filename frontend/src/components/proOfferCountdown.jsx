@@ -14,7 +14,7 @@ export function ProOfferCountdown({ seconds, compact = true }) {
     <div
       className={
         compact
-          ? "mt-2 flex w-fit flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-wisen-destaque-suave px-2 py-1 text-xs font-semibold text-wisen-titulo"
+          ? "mt-2 flex w-fit flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-wisen-destaque-suave px-2 py-1 text-xs font-semibold text-wisen-titulo dark:text-primary-foreground"
           : styles.planOfferClock
       }
     >

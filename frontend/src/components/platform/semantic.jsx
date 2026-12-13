@@ -64,7 +64,7 @@ export default function SemanticResults({ query }) {
             >
               {item.title}
             </Link>
-            <p className="mt-1 text-sm text-[#65748B]">{item.excerpt}</p>
+            <p className="mt-1 text-sm text-wisen-texto-suave">{item.excerpt}</p>
           </li>
         ))}
       </ul>

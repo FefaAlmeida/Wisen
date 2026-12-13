@@ -90,7 +90,7 @@ export function PersonalDataCard({
           <div className="relative shrink-0">
             <Avatar className="size-16 border-4 border-white shadow-sm sm:size-20">
               <AvatarImage src={avatarDataUrl || undefined} alt={name || "Foto de perfil"} />
-              <AvatarFallback className="bg-[#E8EFFA] text-xl font-semibold text-wisen-titulo">
+              <AvatarFallback className="bg-muted text-xl font-semibold text-wisen-titulo">
                 {initials}
               </AvatarFallback>
             </Avatar>
@@ -99,7 +99,7 @@ export function PersonalDataCard({
               onClick={() => photoInput.current?.click()}
               disabled={loading || saving}
               aria-label="Escolher foto de perfil"
-              className="absolute bottom-0 right-0 flex size-8 items-center justify-center rounded-full border-2 border-white bg-wisen-destaque-suave text-wisen-titulo shadow-xs transition-colors hover:bg-wisen-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wisen-titulo disabled:opacity-50"
+              className="absolute bottom-0 right-0 flex size-8 items-center justify-center rounded-full border-2 border-white bg-wisen-destaque-suave text-wisen-titulo dark:text-primary-foreground shadow-xs transition-colors enabled:hover:bg-wisen-destaque focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wisen-titulo disabled:opacity-50"
               title="Alterar foto"
             >
               <Camera className="w-3.5 h-3.5" />
@@ -170,7 +170,7 @@ export function PersonalDataCard({
         </div>
 
         {photoError && (
-          <p role="alert" className="text-xs text-red-600">
+          <p role="alert" className="text-xs text-red-600 dark:text-red-300">
             {photoError}
           </p>
         )}

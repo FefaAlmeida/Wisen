@@ -27,7 +27,7 @@ export default function Account() {
     }
   }
   return (
-    <main className="grid min-h-screen place-items-center bg-wisen-superficie px-5 text-[#101A40]">
+    <main className="grid min-h-screen place-items-center bg-wisen-superficie px-5 text-wisen-titulo">
       <section className="w-full max-w-md rounded-2xl bg-card p-8">
         <Link href="/" className="text-sm font-semibold">
           Wisen

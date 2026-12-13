@@ -1,5 +1,5 @@
 import { Nfc } from "lucide-react";
-import Image from "next/image";
+import { WisenLogo } from "@/components/app/wisenLogo";
 import styles from "./checkoutCardPreview.module.css";
 
 export function CheckoutCardPreview({ focusedField }) {
@@ -9,7 +9,7 @@ export function CheckoutCardPreview({ focusedField }) {
       <div className={styles.card}>
         <div className={`${styles.face} ${styles.front}`}>
           <div className={styles.brand}>
-            <Image src="/logoWisen-simbolo-transparente.png" alt="" width={28} height={28} />
+            <WisenLogo alt="" width={28} height={28} />
             <span>Wisen</span>
           </div>
           <div className={styles.chipRow}>

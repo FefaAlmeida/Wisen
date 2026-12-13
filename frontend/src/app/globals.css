@@ -2,54 +2,61 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 [data-wisen-area="admin"] {
   --button-hover: var(--color-wisen-admin-control-hover);
-  --button-primary: var(--color-wisen-titulo);
+  --button-primary: var(--color-wisen-acao);
   --button-primary-foreground: #fff;
   --button-primary-hover: var(--color-wisen-admin-primary-hover);
 }
 
 @utility admin-dialog-panel {
-  @apply min-w-0 rounded-xl border border-wisen-borda bg-white p-4;
+  @apply min-w-0 rounded-xl border border-wisen-borda bg-card p-4;
 }
 
 [data-wisen-area="admin"]:where([data-slot="dialog-content"]) :where([data-slot="dialog-header"]) {
-  border-color: #e8dfba;
-  background-color: #fbf7e5;
+  border-color: var(--admin-dialog-header-border);
+  background-color: var(--accent);
 }
 
 [data-wisen-area="admin"]:where([data-slot="dialog-content"]) :where([data-slot="dialog-body"]) {
-  background-color: #eff3f8;
+  background-color: var(--admin-dialog-body);
 }
 
 [data-wisen-area="admin"]:where([data-slot="dialog-content"]) :where([data-slot="dialog-footer"]) {
-  border-color: #dce3ed;
+  border-color: var(--border);
 }
 
 [data-wisen-area="admin"]:where([data-slot="dialog-content"])
   :where([data-slot="dialog-description"]) {
-  color: #526584;
+  color: var(--color-wisen-link);
 }
 
 @theme inline {
-  --color-wisen-titulo: #101a40;
-  --color-wisen-texto-forte: #253452;
-  --color-wisen-superficie: #f0f4f9;
-  --color-wisen-sidebar: #172542;
-  --color-wisen-texto-suave: #607092;
-  --color-wisen-destaque: #d7bf4d;
-  --color-wisen-link-hover: #b5a300;
-  --color-wisen-hover: #fffae8;
+  --color-wisen-titulo: var(--foreground);
+  --color-wisen-texto-forte: var(--secondary-foreground);
+  --color-wisen-superficie: var(--muted);
+  --color-wisen-sidebar: var(--wisen-sidebar);
+  --color-wisen-banner-start: var(--wisen-banner-start);
+  --color-wisen-banner-middle: var(--wisen-banner-middle);
+  --color-wisen-banner-end: var(--wisen-banner-end);
+  --color-wisen-landing: var(--wisen-landing);
+  --color-wisen-texto-suave: var(--muted-foreground);
+  --color-wisen-destaque: var(--wisen-destaque);
+  --color-wisen-destaque-texto: var(--wisen-destaque-texto);
+  --color-wisen-link: var(--wisen-link);
+  --color-wisen-link-hover: var(--wisen-link-hover);
+  --color-wisen-hover: var(--wisen-hover);
   --color-wisen-admin-hover: var(--color-wisen-hover);
   --color-wisen-admin-control-hover: var(--color-wisen-hover);
-  --color-wisen-admin-primary-hover: #30466e;
+  --color-wisen-acao: var(--wisen-acao);
+  --color-wisen-admin-primary-hover: var(--wisen-acao-hover);
   --color-wisen-cliente-hover: var(--color-wisen-hover);
-  --color-wisen-borda: #dce3ed;
-  --color-wisen-destaque-suave: #f3e69a;
-  --color-wisen-texto: #192344;
-  --color-wisen-selecao: #fff2bc;
+  --color-wisen-borda: var(--border);
+  --color-wisen-destaque-suave: var(--primary);
+  --color-wisen-texto: var(--accent-foreground);
+  --color-wisen-selecao: var(--wisen-selecao);
   --color-wisen-texto-selecao: #25303c;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -95,6 +102,23 @@
 }
 
 :root {
+  color-scheme: light;
+  --wisen-sidebar: #172542;
+  --wisen-banner-start: #101a40;
+  --wisen-banner-middle: #172b54;
+  --wisen-banner-end: #234573;
+  --wisen-landing: light-dark(#eef5fb, var(--muted));
+  --wisen-table-heading: #fff5d6;
+  --wisen-destaque: #d7bf4d;
+  --wisen-destaque-texto: light-dark(#795c0f, var(--primary));
+  --wisen-selecao: #fff2bc;
+  --wisen-link: #30466e;
+  --wisen-link-hover: #b5a300;
+  --wisen-hover: #fffae8;
+  --wisen-acao: #101a40;
+  --wisen-acao-hover: #30466e;
+  --admin-dialog-header-border: #e8dfba;
+  --admin-dialog-body: #eff3f8;
   --background: oklch(1 0 0);
   --foreground: #101a40;
   --card: oklch(1 0 0);
@@ -130,29 +154,37 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  color-scheme: dark;
+  --wisen-link: #b3caf2;
+  --wisen-link-hover: #f3d975;
+  --wisen-hover: #343042;
+  --wisen-acao: #30466e;
+  --wisen-acao-hover: #405a85;
+  --admin-dialog-header-border: #504638;
+  --admin-dialog-body: #172235;
+  --background: #101827;
+  --foreground: #eef3fc;
+  --card: #1a263a;
+  --card-foreground: var(--foreground);
+  --popover: #202e45;
+  --popover-foreground: var(--foreground);
+  --primary: #f3e69a;
+  --primary-foreground: #192344;
+  --secondary: #25344c;
+  --secondary-foreground: #d9e4f5;
+  --muted: #152136;
+  --muted-foreground: #aebed6;
+  --accent: #393243;
+  --accent-foreground: #f5ebca;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  --border: #35445e;
+  --input: #4a5b77;
+  --ring: #dfc561;
+  --chart-1: #9ab9ee;
+  --chart-2: #e8cf69;
+  --chart-3: #79b9c7;
+  --chart-4: #afa7df;
+  --chart-5: #e8ae83;
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);
@@ -161,6 +193,90 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+}
+
+[data-palette="wisen"] {
+  --palette-base: #172542;
+  --palette-highlight: #f3e69a;
+}
+
+[data-palette="blue"] {
+  --palette-base: #174254;
+  --palette-highlight: #f6aa96;
+}
+
+[data-palette="violet"] {
+  --palette-base: #3c2855;
+  --palette-highlight: #d8c3f6;
+}
+
+[data-palette="green"] {
+  --palette-base: #23483a;
+  --palette-highlight: #ecd29e;
+}
+
+:root[data-palette]:not([data-palette="wisen"]) {
+  --wisen-sidebar: var(--palette-base);
+  --wisen-banner-start: color-mix(in srgb, var(--palette-base), black 26%);
+  --wisen-banner-middle: var(--palette-base);
+  --wisen-banner-end: color-mix(in srgb, var(--palette-base), white 13%);
+  --wisen-landing: var(--muted);
+  --wisen-table-heading: var(--accent);
+  --background: light-dark(white, color-mix(in srgb, var(--palette-base) 40%, #0a101a));
+  --card: light-dark(white, color-mix(in srgb, var(--palette-base) 52%, #131927));
+  --popover: light-dark(white, color-mix(in srgb, var(--palette-base) 60%, #1b2333));
+  --foreground: light-dark(var(--wisen-banner-start), #eef3fc);
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --muted: light-dark(
+    color-mix(in srgb, var(--palette-base) 6%, white),
+    color-mix(in srgb, var(--palette-base) 45%, #0d1421)
+  );
+  --secondary: color-mix(in srgb, var(--palette-base) 14%, var(--muted));
+  --secondary-foreground: light-dark(var(--palette-base), #d9e4f5);
+  --muted-foreground: light-dark(
+    color-mix(in srgb, var(--palette-base), white 22%),
+    color-mix(in srgb, var(--palette-base), white 68%)
+  );
+  --border: color-mix(in srgb, var(--palette-base) 17%, light-dark(white, #495163));
+  --input: color-mix(in srgb, var(--palette-base) 29%, light-dark(white, #697083));
+  --primary: var(--palette-highlight);
+  --accent: light-dark(
+    color-mix(in srgb, var(--palette-highlight) 30%, white),
+    color-mix(in srgb, var(--palette-highlight) 17%, var(--card))
+  );
+  --accent-foreground: var(--foreground);
+  --ring: light-dark(var(--palette-base), var(--primary));
+  --chart-1: light-dark(var(--palette-base), color-mix(in srgb, var(--palette-base), white 59%));
+  --chart-2: light-dark(color-mix(in srgb, var(--palette-highlight), var(--palette-base) 34%), var(--primary));
+  --chart-3: color-mix(in srgb, var(--chart-1) 74%, var(--chart-2));
+  --chart-4: color-mix(in srgb, var(--chart-1) 49%, var(--chart-2));
+  --chart-5: color-mix(in srgb, var(--chart-1) 25%, var(--chart-2));
+  --admin-dialog-header-border: color-mix(in srgb, var(--palette-highlight) 23%, var(--border));
+  --admin-dialog-body: var(--muted);
+  --wisen-destaque: color-mix(in srgb, var(--palette-highlight), var(--palette-base) 14%);
+  --wisen-destaque-texto: light-dark(
+    color-mix(in srgb, var(--foreground), var(--primary) 24%),
+    var(--primary)
+  );
+  --wisen-selecao: color-mix(in srgb, var(--palette-highlight), white 30%);
+  --wisen-acao: var(--palette-base);
+  --wisen-acao-hover: var(--wisen-banner-end);
+  --wisen-link: light-dark(var(--palette-base), color-mix(in srgb, var(--palette-base), white 72%));
+  --wisen-link-hover: light-dark(var(--wisen-banner-start), var(--primary));
+  --wisen-hover: var(--accent);
+  --wisen-logo-surface-accent: light-dark(
+    color-mix(in srgb, var(--primary), var(--foreground) 40%),
+    var(--primary)
+  );
+}
+
+:root[data-palette]:not([data-palette="wisen"]) .wisen-logo {
+  filter: url("#wisen-logo-palette");
+}
+
+:root[data-palette]:not([data-palette="wisen"]) .wisen-logo-on-surface {
+  filter: url("#wisen-logo-surface-palette");
 }
 
 @layer base {
@@ -174,7 +290,7 @@
     @apply font-sans;
   }
   thead {
-    @apply bg-[#fff5d6] dark:bg-secondary;
+    @apply bg-[var(--wisen-table-heading)] dark:bg-secondary;
   }
 }
 
@@ -308,7 +424,7 @@
   min-height: 2.5rem;
   border: 1px solid var(--color-wisen-borda);
   border-radius: 0.625rem;
-  background-color: #ffffff;
+  background-color: var(--card);
   padding-inline: 0.75rem;
   font-size: 0.8125rem;
   color: var(--color-wisen-texto-forte);
@@ -332,7 +448,15 @@
   }
 }
 
-/* Client hover also covers portals. Sidebar items and filled actions have their own styles. */
+body:has([data-wisen-area="cliente"]) [data-slot="button"][data-variant="default"] {
+  --wisen-control-hover: var(--color-wisen-destaque);
+}
+
+.dark body:has([data-wisen-area="cliente"]) [data-slot="button"][data-variant="default"]:hover:not(:disabled) {
+  color: var(--primary-foreground);
+}
+
+/* Client hover also covers portals. Sidebar items and custom actions have their own styles. */
 @media (hover: hover) and (pointer: fine) {
   body:has([data-wisen-area="cliente"])
     :is(
@@ -357,7 +481,7 @@
         [class~="bg-[#E8E191]"]
       )
     ):hover {
-    background-color: var(--color-wisen-cliente-hover);
+    background-color: var(--wisen-control-hover, var(--color-wisen-cliente-hover));
     color: var(--color-wisen-titulo);
   }
 }

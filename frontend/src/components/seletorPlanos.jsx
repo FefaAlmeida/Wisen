@@ -9,18 +9,26 @@ import { useProOffer } from "@/lib/pro-offer";
 import styles from "./authForm.module.css";
 
 const actionClass =
-  "relative z-10 flex min-h-11 items-center justify-between gap-2 rounded-lg bg-[#F1D665] px-4 text-left text-sm font-bold text-wisen-titulo hover:bg-[#F7E58B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current disabled:cursor-not-allowed disabled:opacity-50";
+  "relative z-10 flex min-h-11 items-center justify-between gap-2 rounded-lg px-4 text-left text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
+
+const goldAccent =
+  "bg-[#c49b50] bg-linear-[145deg,#f5e4b6_0%,#d8b775_29%,#b58b46_62%,#d9bb79_100%] text-[#221506]";
 
 export function SeletorPlanos({
   planoInicial,
+  planTitleClassName = "text-3xl leading-tight font-extrabold tracking-tight",
   planoSelecionado,
   onSelect,
   onContinue,
   onBack,
   busy = false,
   ofertaPro,
+  revealOnScroll = false,
 }) {
   const cadastro = Boolean(onContinue);
+  const selectedIndicatorClass = cadastro
+    ? "border-wisen-destaque bg-primary"
+    : `border-[#c49b50] ${goldAccent}`;
   const [local, setLocal] = useState(() => obterPlano(planoInicial)?.id);
   const selecionado = obterPlano(onSelect ? planoSelecionado : local);
   const grupo = useId();
@@ -40,11 +48,12 @@ export function SeletorPlanos({
           return (
             <article
               key={plano.id}
-              className={`relative flex min-w-0 flex-col gap-3 rounded-2xl border bg-white p-5 text-wisen-titulo has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-3 md:grid md:grid-rows-subgrid ${
+              data-scroll-reveal={revealOnScroll ? "plan" : undefined}
+              className={`relative flex min-w-0 flex-col gap-3 rounded-2xl border p-5 text-wisen-titulo has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-3 md:grid md:grid-rows-subgrid ${
                 cadastro
-                  ? "has-[:focus-visible]:outline-[#F2DF73] md:row-span-2"
-                  : "has-[:focus-visible]:outline-wisen-titulo md:row-span-3 lg:p-7"
-              } ${ativo ? "border-[#A38A26] ring-2 ring-inset ring-[#A38A26]" : "border-wisen-borda"}`}
+                  ? "bg-card has-[:focus-visible]:outline-primary md:row-span-2"
+                  : "bg-card/25 backdrop-blur-xl has-[:focus-visible]:outline-wisen-titulo md:row-span-3 lg:p-7"
+              } ${ativo ? "border-wisen-destaque ring-2 ring-inset ring-ring" : "border-wisen-borda"}`}
             >
               <input
                 id={id}
@@ -64,23 +73,22 @@ export function SeletorPlanos({
                   className={`${styles.planCardMeta} mb-2 flex items-center justify-between gap-2`}
                 >
                   {plano.destaque && (
-                    <span className="rounded-md bg-wisen-destaque-suave px-2.5 py-1 text-xs font-bold">
+                    <span
+                      className={`rounded-md px-2.5 py-1 text-xs font-bold ${cadastro ? "bg-wisen-destaque-suave" : goldAccent}`}
+                    >
                       Recomendado
                     </span>
                   )}
                   <span
                     aria-hidden="true"
                     className={`ml-auto grid size-7 shrink-0 place-items-center rounded-full border ${
-                      ativo ? "border-[#E8CB53] bg-[#F1D665]" : "border-[#A0ABC0] bg-white"
+                      ativo ? selectedIndicatorClass : "border-wisen-borda"
                     }`}
                   >
                     {ativo && <Check className="size-4" strokeWidth={3} />}
                   </span>
                 </div>
-                <h3
-                  id={`${id}-nome`}
-                  className="text-3xl leading-tight font-extrabold tracking-tight"
-                >
+                <h3 id={`${id}-nome`} className={planTitleClassName}>
                   {plano.nome}
                 </h3>
                 <p className="mt-1 grow text-sm leading-snug text-wisen-texto-forte">
@@ -141,9 +149,15 @@ export function SeletorPlanos({
               {!cadastro && (
                 <div className="min-h-11">
                   {ativo && (
-                    <Link href={`/auth?plan=${plano.id}`} className={`${actionClass} w-full`}>
+                    <Link
+                      href={`/auth?plan=${plano.id}`}
+                      className={`${actionClass} ${goldAccent} ${styles.planContinue} w-full hover:brightness-110 focus-visible:outline-wisen-destaque`}
+                    >
                       Continuar
-                      <ArrowRight aria-hidden="true" className="size-4" />
+                      <ArrowRight
+                        aria-hidden="true"
+                        className={`${styles.planContinueArrow} size-4`}
+                      />
                     </Link>
                   )}
                 </div>
@@ -160,7 +174,7 @@ export function SeletorPlanos({
           </button>
           <button
             type="button"
-            className={`${actionClass} min-w-37 sm:w-52`}
+            className={`${actionClass} min-w-37 bg-primary text-wisen-titulo hover:bg-wisen-destaque focus-visible:outline-current sm:w-52 dark:text-primary-foreground`}
             disabled={!selecionado || busy}
             aria-busy={busy}
             onClick={() => onContinue(selecionado)}

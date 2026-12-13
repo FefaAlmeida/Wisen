@@ -28,7 +28,7 @@ export function CheckoutPixForm({ id, busy, onSubmit, error }) {
         placeholder="11 dígitos"
         disabled={busy}
         required
-        className="h-12 min-w-0 rounded-lg border border-white/30 bg-white px-3 text-base text-wisen-titulo"
+        className="h-12 min-w-0 rounded-lg border border-white/30 bg-card px-3 text-base text-wisen-titulo"
       />
       <p className="text-sm leading-relaxed text-[#C2CCDA]">
         Depois de gerar o Pix, pague pelo app do seu banco.

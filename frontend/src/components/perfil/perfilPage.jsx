@@ -7,6 +7,7 @@ import { AppTopBar } from "@/components/app/appTopBar";
 import { usePublicDemo } from "@/components/demo/mode";
 import { Footer } from "@/components/footer";
 import { ConnectionsBackground } from "@/components/homeCliente/connectionsBackground";
+import { AppearanceCard } from "@/components/perfil/appearanceCard";
 import { InterestsCard } from "@/components/perfil/interestsCard";
 import { NotificationsCard } from "@/components/perfil/notificationsCard";
 import { PersonalDataCard } from "@/components/perfil/personalDataCard";
@@ -171,7 +172,7 @@ export default function PerfilPage({ admin = false } = {}) {
         <ProfileHeader />
       )}
       {loadError && (
-        <div role="alert" className="rounded-lg bg-red-50 p-4 text-sm text-red-700">
+        <div role="alert" className="rounded-lg bg-red-50 dark:bg-red-950/70 p-4 text-sm text-red-700 dark:text-red-300">
           <p>{loadError}</p>
           <Button
             type="button"
@@ -221,6 +222,7 @@ export default function PerfilPage({ admin = false } = {}) {
           hasChanges={notificationsChanged}
         />
       </div>
+      <AppearanceCard />
     </div>
   );
 

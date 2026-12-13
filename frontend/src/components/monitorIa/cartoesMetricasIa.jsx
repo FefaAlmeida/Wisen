@@ -6,7 +6,7 @@ function CartaoMetrica({ titulo, icone: Icone, valor, complemento, destaque = fa
       <header className="mb-3 flex items-center gap-2 text-wisen-texto-suave">
         <span
           aria-hidden="true"
-          className={`grid size-8 shrink-0 place-items-center rounded-lg ${destaque ? "bg-[#FBF5D9] text-[#795C0F]" : "bg-wisen-superficie text-[#30466E]"}`}
+          className={`grid size-8 shrink-0 place-items-center rounded-lg ${destaque ? "bg-accent text-wisen-destaque-texto" : "bg-wisen-superficie text-wisen-link"}`}
         >
           <Icone className="size-[18px]" />
         </span>
@@ -50,7 +50,7 @@ export function CartoesMetricasIa() {
 
         <CartaoMetrica titulo="Requisições" icone={Activity} valor="1.248">
           <p className="flex flex-wrap items-center gap-x-1.5">
-            <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+            <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-300">
               <TrendingUp aria-hidden="true" className="size-3.5" />
               +12%
             </span>

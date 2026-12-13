@@ -55,7 +55,7 @@ export default function HistoricoUsuarios({
             >
               <span
                 aria-hidden="true"
-                className="absolute top-4 left-0 size-[11px] rounded-full border-2 border-white bg-[#B29B31] ring-1 ring-wisen-borda"
+                className="absolute top-4 left-0 size-[11px] rounded-full border-2 border-white bg-wisen-destaque ring-1 ring-wisen-borda"
               />
               <article className="rounded-xl border border-wisen-borda bg-wisen-superficie/45 px-4 py-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">

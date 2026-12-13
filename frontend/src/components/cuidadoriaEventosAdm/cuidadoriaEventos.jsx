@@ -34,6 +34,7 @@ import { useEventCuration } from "@/hooks/use-event-curation";
 import { findDuplicatePairs } from "@/lib/event-curation";
 import { toast } from "@/lib/toast";
 import CardEvento from "./cardEvento";
+import EditorialNews from "./editorialNews";
 import PainelArtigos, { ArticleSource } from "./painelArtigos";
 
 const secondary =
@@ -99,7 +100,7 @@ const contains = (text, query) =>
     );
 
 export default function CuradoriaEventos({ demo = true }) {
-  const { events, unassociated, loading, loaded, error, busy, dispatch, reload } =
+  const { events, unassociated, loading, loaded, error, busy, dispatch, reload, markPublished } =
     useEventCuration(demo);
   const [queue, setQueue] = useState("pendentes");
   const [status, setStatus] = useState("pendentes");
@@ -117,10 +118,9 @@ export default function CuradoriaEventos({ demo = true }) {
   const pairs = useMemo(() => findDuplicatePairs(events), [events]);
   const pending = events.filter((event) => event.status !== "Revisado");
   const categories = [
-    ...new Set([
-      ...events.map((event) => event.categoria),
-      ...unassociated.map((article) => article.categoria).filter(Boolean),
-    ]),
+    ...new Set(
+      (queue === "artigos" ? unassociated : events).map((item) => item.categoria).filter(Boolean),
+    ),
   ].sort();
   const counts = {
     pendentes: pending.length,
@@ -249,29 +249,43 @@ export default function CuradoriaEventos({ demo = true }) {
           onRetry={() => reload()}
         />
       ) : opened ? (
-        <PainelArtigos
-          evento={opened}
-          busy={busy}
-          canMove={events.some((event) => event.id !== opened.id)}
-          buscaArtigo={articleQuery}
-          setBuscaArtigo={setArticleQuery}
-          aoFechar={closeReview}
-          aoEditar={(event) => {
-            setEditing({ titulo: event.titulo, resumo: event.resumo, categoria: event.categoria });
-            openModal({ type: "editar", event });
-          }}
-          aoMover={(article) => openModal({ type: "mover", article, sourceId: opened.id })}
-          aoRetirar={(article) => openModal({ type: "retirar", article, sourceId: opened.id })}
-          aoConfirmar={async () => {
-            if (
-              await saveAction(
-                { type: "approve", id: opened.id },
-                "Agrupamento confirmado. O evento foi movido para os revisados.",
+        <>
+          <PainelArtigos
+            evento={opened}
+            busy={busy}
+            canMove={events.some((event) => event.id !== opened.id)}
+            buscaArtigo={articleQuery}
+            setBuscaArtigo={setArticleQuery}
+            aoFechar={closeReview}
+            aoEditar={(event) => {
+              setEditing({
+                titulo: event.titulo,
+                resumo: event.resumo,
+                categoria: event.categoria,
+              });
+              openModal({ type: "editar", event });
+            }}
+            aoMover={(article) => openModal({ type: "mover", article, sourceId: opened.id })}
+            aoRetirar={(article) => openModal({ type: "retirar", article, sourceId: opened.id })}
+            aoConfirmar={async () => {
+              if (
+                await saveAction(
+                  { type: "approve", id: opened.id },
+                  "Agrupamento confirmado. O evento foi movido para os revisados.",
+                )
               )
-            )
-              closeReview();
-          }}
-        />
+                closeReview();
+            }}
+          />
+          {!demo && (
+            <EditorialNews
+              key={`${opened.id}:${opened.version}`}
+              eventId={opened.id}
+              onPublished={markPublished}
+              curationBusy={busy}
+            />
+          )}
+        </>
       ) : (
         <>
           <AdminSummary
@@ -282,7 +296,7 @@ export default function CuradoriaEventos({ demo = true }) {
               `${counts.artigos} ${counts.artigos === 1 ? "artigo" : "artigos"} sem evento`,
               `${counts.duplicados} ${counts.duplicados === 1 ? "possível duplicado" : "possíveis duplicados"}`,
             ]}
-            itemColors="border-transparent bg-[#FBF7E5]"
+            itemColors="border-transparent bg-accent"
           />
           <nav aria-label="Filas de revisão" className={segmentListStyle}>
             {Object.entries(queues).map(([key, item]) => (
@@ -319,19 +333,21 @@ export default function CuradoriaEventos({ demo = true }) {
                     className={`${adminFilterControl} pl-9`}
                   />
                 </div>
-                <AdminTableFilter
-                  label="Filtrar por categoria"
-                  width={queue === "pendentes" ? "flex-1 sm:w-48 sm:flex-none" : "sm:w-48"}
-                  options={[
-                    { value: "todas", label: "Todas as categorias" },
-                    ...categories.map((item) => ({ value: item, label: item })),
-                  ]}
-                  value={category}
-                  onChange={(value) => {
-                    setCategory(value);
-                    setPage(1);
-                  }}
-                />
+                {(queue !== "artigos" || demo) && (
+                  <AdminTableFilter
+                    label="Filtrar por categoria"
+                    width={queue === "pendentes" ? "flex-1 sm:w-48 sm:flex-none" : "sm:w-48"}
+                    options={[
+                      { value: "todas", label: "Todas as categorias" },
+                      ...categories.map((item) => ({ value: item, label: item })),
+                    ]}
+                    value={category}
+                    onChange={(value) => {
+                      setCategory(value);
+                      setPage(1);
+                    }}
+                  />
+                )}
                 {queue === "pendentes" && (
                   <AdminTableFilter
                     label="Mostrar eventos"
@@ -362,11 +378,11 @@ export default function CuradoriaEventos({ demo = true }) {
             </div>
             {visible.length ? (
               <>
-                <div className="flex items-center justify-between border-y border-[#E8EDF4] bg-[#E8EFFA] px-4 py-3 text-[10px] font-bold tracking-wider text-[#30466E] uppercase sm:px-5">
+                <div className="flex items-center justify-between border-y border-wisen-borda bg-muted px-4 py-3 text-[10px] font-bold tracking-wider text-wisen-link uppercase sm:px-5">
                   <span>{queues[queue].column}</span>
                   <span className="hidden @min-[38rem]/curadoria:inline">Ação</span>
                 </div>
-                <div className="divide-y divide-[#E8EDF4]">
+                <div className="divide-y divide-wisen-borda">
                   {queue === "pendentes" &&
                     visible.map((event) => (
                       <CardEvento
@@ -450,7 +466,7 @@ export default function CuradoriaEventos({ demo = true }) {
                 </div>
               </>
             ) : (
-              <div className="space-y-2 border-t border-[#E8EDF4] px-4 py-12 text-center">
+              <div className="space-y-2 border-t border-wisen-borda px-4 py-12 text-center">
                 <h3 className="text-sm font-semibold text-wisen-titulo">
                   {hasFilters ? "Nenhum resultado encontrado" : empty.title}
                 </h3>
@@ -521,7 +537,7 @@ export default function CuradoriaEventos({ demo = true }) {
             <DialogForm onSubmit={saveEdit}>
               <DialogBody className="space-y-4">
                 {formError && (
-                  <p role="alert" className="text-sm text-red-700">
+                  <p role="alert" className="text-sm text-red-700 dark:text-red-300">
                     {formError}
                   </p>
                 )}
@@ -529,7 +545,7 @@ export default function CuradoriaEventos({ demo = true }) {
                 <div className="admin-dialog-panel space-y-4">
                   <label
                     htmlFor="revisao-titulo"
-                    className="block space-y-2 text-sm text-[#526584]"
+                    className="block space-y-2 text-sm text-wisen-texto-suave"
                   >
                     <span>Título do evento</span>
                     <Input
@@ -541,7 +557,7 @@ export default function CuradoriaEventos({ demo = true }) {
                       className="wisen-control w-full"
                     />
                   </label>
-                  <label className="block space-y-2 text-sm text-[#526584]">
+                  <label className="block space-y-2 text-sm text-wisen-texto-suave">
                     <span>Resumo do acontecimento</span>
                     <textarea
                       required
@@ -554,7 +570,7 @@ export default function CuradoriaEventos({ demo = true }) {
                   </label>
                   <label
                     htmlFor="revisao-categoria"
-                    className="block space-y-2 text-sm text-[#526584]"
+                    className="block space-y-2 text-sm text-wisen-texto-suave"
                   >
                     <span>Categoria</span>
                     <Input
@@ -585,13 +601,13 @@ export default function CuradoriaEventos({ demo = true }) {
                       <h3 className="break-words font-medium leading-6 text-wisen-titulo">
                         {event.titulo}
                       </h3>
-                      <p className="mt-2 break-words text-sm leading-6 text-[#7182A1]">
+                      <p className="mt-2 break-words text-sm leading-6 text-wisen-texto-suave">
                         {event.resumo}
                       </p>
-                      <p className="mt-4 text-xs font-medium text-[#526584]">
+                      <p className="mt-4 text-xs font-medium text-wisen-texto-suave">
                         Artigos associados ({event.artigos.length})
                       </p>
-                      <ul className="mt-2 list-inside list-disc space-y-2 text-xs leading-5 text-[#7182A1]">
+                      <ul className="mt-2 list-inside list-disc space-y-2 text-xs leading-5 text-wisen-texto-suave">
                         {event.artigos.map((article) => (
                           <li key={article.id} className="break-words">
                             {article.titulo}
@@ -602,7 +618,7 @@ export default function CuradoriaEventos({ demo = true }) {
                     </section>
                   ))}
                 </div>
-                <label className="admin-dialog-panel block space-y-2 text-sm text-[#526584]">
+                <label className="admin-dialog-panel block space-y-2 text-sm text-wisen-texto-suave">
                   <span>Manter o título e resumo de</span>
                   <select
                     className={adminFilterControl}
@@ -643,7 +659,7 @@ export default function CuradoriaEventos({ demo = true }) {
                     {modal.article.titulo}
                   </p>
                   {modal.type === "mover" && (
-                    <label className="admin-dialog-panel grid gap-3 text-sm text-[#526584]">
+                    <label className="admin-dialog-panel grid gap-3 text-sm text-wisen-texto-suave">
                       <span>Evento de destino</span>
                       <select
                         className={adminFilterControl}

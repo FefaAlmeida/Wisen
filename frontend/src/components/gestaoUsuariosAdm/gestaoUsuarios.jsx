@@ -30,7 +30,7 @@ const normalize = (value) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLocaleLowerCase("pt-BR");
 
-export default function GestaoUsuarios({ demo = true }) {
+export default function GestaoUsuarios({ demo = false }) {
   const { users, history, loading, historyLoading, busy, error, historyError, reload, save } =
     useAdminUsers(demo);
   const [query, setQuery] = useState("");
@@ -102,7 +102,7 @@ export default function GestaoUsuarios({ demo = true }) {
         title="Contas cadastradas"
         description="Consulte as contas, bloqueie ou restabeleça o acesso e ajuste o limite diário de gerações por IA. Abra Histórico de alterações para conferir as mudanças registradas."
         loading={loading}
-        itemColors="border-transparent bg-[#FBF7E5]"
+        itemColors="border-transparent bg-accent"
         items={[
           `${users.length} contas`,
           `${users.filter((user) => user.status === "Ativo").length} ativas`,
@@ -135,7 +135,7 @@ export default function GestaoUsuarios({ demo = true }) {
                 <div className="relative col-span-2 w-full min-w-0 sm:w-[230px]">
                   <Search
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-[#8190A8]"
+                    className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-wisen-texto-suave"
                   />
                   <Input
                     aria-label="Buscar usuários por nome ou e-mail"
@@ -178,7 +178,7 @@ export default function GestaoUsuarios({ demo = true }) {
                 <Button
                   variant="outline"
                   onClick={clearFilters}
-                  className={`h-10 w-full gap-1.5 rounded-[10px] border-wisen-borda bg-white/85 px-2 text-xs font-normal text-[#607092] shadow-none sm:h-9 sm:w-auto sm:px-3 ${adminFilterHover}`}
+                  className={`h-10 w-full gap-1.5 rounded-[10px] border-wisen-borda bg-card/85 px-2 text-xs font-normal text-wisen-texto-suave shadow-none sm:h-9 sm:w-auto sm:px-3 ${adminFilterHover}`}
                 >
                   <X aria-hidden="true" className="size-3.5" />
                   Limpar filtros
@@ -188,7 +188,7 @@ export default function GestaoUsuarios({ demo = true }) {
             {loading ? (
               <p
                 role="status"
-                className="border-t border-[#E8EDF4] p-8 text-center text-sm text-[#7182A1]"
+                className="border-t border-wisen-borda p-8 text-center text-sm text-wisen-texto-suave"
               >
                 Carregando usuários...
               </p>

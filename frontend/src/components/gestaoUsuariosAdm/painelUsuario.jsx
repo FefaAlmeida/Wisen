@@ -18,7 +18,7 @@ import {
 import { UserStatus } from "./tabelaUsuarios";
 
 const control =
-  "mt-2 h-11 w-full min-w-0 rounded-lg border border-wisen-borda bg-white px-3 text-sm text-[#30466E] outline-none hover:bg-wisen-admin-control-hover focus-visible:ring-2 focus-visible:ring-[#D7BF4D]/40";
+  "mt-2 h-11 w-full min-w-0 rounded-lg border border-wisen-borda bg-card px-3 text-sm text-wisen-link outline-none hover:bg-wisen-admin-control-hover focus-visible:ring-2 focus-visible:ring-wisen-destaque/40";
 export default function PainelUsuario({
   usuario,
   aberto,
@@ -31,12 +31,12 @@ export default function PainelUsuario({
 }) {
   const [permissao, setPermissao] = useState("Usuário");
   const [status, setStatus] = useState("Ativo");
-  const [limite, setLimite] = useState(30);
+  const [limite, setLimite] = useState("");
   useEffect(() => {
     if (usuario && aberto) {
       setPermissao(usuario.permissao);
       setStatus(usuario.status);
-      setLimite(usuario.limite ?? 30);
+      setLimite(usuario.limite ?? "");
     }
   }, [usuario, aberto]);
   return (
@@ -61,7 +61,7 @@ export default function PainelUsuario({
             >
               <DialogBody className="space-y-5">
                 <div className="admin-dialog-panel flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-xs text-[#7182A1]">
+                  <span className="text-xs text-wisen-texto-suave">
                     Cadastrado em {usuario.dataCadastro}
                   </span>
                   <UserStatus status={usuario.status} />
@@ -73,7 +73,7 @@ export default function PainelUsuario({
                   <h3 className="text-sm font-medium text-wisen-titulo">Configurações de acesso</h3>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {demo || usuario.permissao !== "Admin" ? (
-                      <label className="text-xs font-medium text-[#7182A1]">
+                      <label className="text-xs font-medium text-wisen-texto-suave">
                         Perfil
                         <select
                           aria-label="Perfil da conta"
@@ -88,18 +88,19 @@ export default function PainelUsuario({
                       </label>
                     ) : (
                       <div>
-                        <p className="text-xs font-medium text-[#7182A1]">Perfil</p>
-                        <p className="mt-2 flex min-h-11 items-center text-sm text-[#30466E]">
+                        <p className="text-xs font-medium text-wisen-texto-suave">Perfil</p>
+                        <p className="mt-2 flex min-h-11 items-center text-sm text-wisen-link">
                           {permissao === "Admin" ? "Administrador" : "Usuário"}
                         </p>
                       </div>
                     )}
-                    <label className="text-xs font-medium text-[#7182A1]">
+                    <label className="text-xs font-medium text-wisen-texto-suave">
                       Acesso à plataforma
                       <select
                         aria-label="Acesso à plataforma"
                         value={status}
                         onChange={(event) => setStatus(event.target.value)}
+                        disabled={busy}
                         className={control}
                       >
                         <option>Ativo</option>
@@ -107,7 +108,7 @@ export default function PainelUsuario({
                       </select>
                     </label>
                   </div>
-                  <label className="block text-xs font-medium text-[#7182A1]">
+                  <label className="block text-xs font-medium text-wisen-texto-suave">
                     Limite diário de gerações
                     <input
                       aria-label="Limite diário de gerações"
@@ -115,6 +116,7 @@ export default function PainelUsuario({
                       min={1}
                       max={10000}
                       required
+                      disabled={busy}
                       value={limite}
                       onChange={(event) => setLimite(event.target.value)}
                       className={control}
@@ -122,7 +124,7 @@ export default function PainelUsuario({
                   </label>
                 </section>
                 {status === "Bloqueado" && (
-                  <p className="rounded-lg border border-[#E8DDA4] bg-[#FBF7E5] p-3 text-sm leading-6 text-[#866D16]">
+                  <p className="rounded-lg border border-wisen-destaque bg-accent p-3 text-sm leading-6 text-wisen-destaque-texto">
                     Bloquear impede o acesso à plataforma e encerra as sessões ativas desta conta.
                   </p>
                 )}
@@ -131,7 +133,7 @@ export default function PainelUsuario({
                   variant="ghost"
                   disabled={busy}
                   onClick={() => aoHistorico(usuario)}
-                  className={`px-0 text-xs text-[#526584] ${adminActionTextHover}`}
+                  className={`px-0 text-xs text-wisen-texto-suave ${adminActionTextHover}`}
                 >
                   <History className="size-4" />
                   Ver histórico desta conta

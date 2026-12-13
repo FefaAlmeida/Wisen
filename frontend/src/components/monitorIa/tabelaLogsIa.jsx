@@ -84,14 +84,14 @@ function LogModel({ log }) {
   return (
     <div className="min-w-0">
       <p className="text-sm font-medium break-words text-wisen-titulo">{log.modelo}</p>
-      <p className="mt-1 text-xs text-[#7182A1]">{log.tipo}</p>
+      <p className="mt-1 text-xs text-wisen-texto-suave">{log.tipo}</p>
     </div>
   );
 }
 
 function LogStatus({ status }) {
   return (
-    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">
+    <span className="rounded-full bg-emerald-100 dark:bg-emerald-950/70 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
       {status}
     </span>
   );
@@ -102,7 +102,7 @@ function LogMetrics({ log }) {
     <dl className="flex flex-wrap gap-x-6 gap-y-2 text-xs">
       {metrics.map(({ key, label }) => (
         <div key={key}>
-          <dt className="text-[#7182A1]">{label}</dt>
+          <dt className="text-wisen-texto-suave">{label}</dt>
           <dd className="mt-1 tabular-nums text-wisen-titulo">{log[key]}</dd>
         </div>
       ))}
@@ -119,8 +119,8 @@ function LogAction({ log, onOpen, mobile = false }) {
       onClick={() => onOpen(log)}
       className={
         mobile
-          ? "h-10 w-full border-wisen-borda text-xs text-[#526584] hover:bg-wisen-admin-control-hover active:bg-wisen-admin-control-hover"
-          : "text-xs text-[#526584] hover:bg-transparent hover:text-wisen-destaque dark:hover:bg-transparent"
+          ? "h-10 w-full border-wisen-borda text-xs text-wisen-texto-suave hover:bg-wisen-admin-control-hover active:bg-wisen-admin-control-hover"
+          : "text-xs text-wisen-texto-suave hover:bg-transparent hover:text-wisen-destaque dark:hover:bg-transparent"
       }
     >
       Ver detalhes
@@ -159,7 +159,7 @@ export function TabelaLogsIa() {
             aria-hidden="true"
             className="mt-1 block h-0.5 w-8 rounded-full bg-wisen-destaque"
           />
-          <p className="mt-1 text-sm text-[#7182A1]">
+          <p className="mt-1 text-sm text-wisen-texto-suave">
             Registros individuais de cada requisição, com detalhes de consumo, latência e custo.
           </p>
         </div>
@@ -167,7 +167,7 @@ export function TabelaLogsIa() {
           <div className="relative w-full min-w-0 sm:w-[230px]">
             <Search
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-[#8190A8]"
+              className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-wisen-texto-suave"
             />
             <Input
               aria-label="Buscar chamadas por modelo ou operação"
@@ -198,7 +198,7 @@ export function TabelaLogsIa() {
                 setType("all");
                 setPage(1);
               }}
-              className={`h-9 shrink-0 gap-1.5 rounded-[10px] border-wisen-borda bg-white/85 px-3 text-xs font-normal text-[#607092] shadow-none ${adminFilterHover}`}
+              className={`h-9 shrink-0 gap-1.5 rounded-[10px] border-wisen-borda bg-card/85 px-3 text-xs font-normal text-wisen-texto-suave shadow-none ${adminFilterHover}`}
             >
               <X aria-hidden="true" className="size-3.5" />
               Limpar filtros
@@ -211,7 +211,7 @@ export function TabelaLogsIa() {
           <div className="hidden @min-[54rem]/ai-logs:block">
             <table className="w-full text-left text-sm">
               <caption className="sr-only">Requisições de IA e métricas de consumo</caption>
-              <thead className="border-y border-[#E8EDF4] bg-[#E8EFFA]">
+              <thead className="border-y border-wisen-borda bg-secondary">
                 <tr className="text-[10px] font-semibold tracking-wider text-wisen-titulo uppercase">
                   <th scope="col" className="px-5 py-3">
                     Modelo
@@ -235,18 +235,18 @@ export function TabelaLogsIa() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EDF0F5]">
+              <tbody className="divide-y divide-wisen-borda">
                 {visibleLogs.map((log) => (
                   <tr key={log.dataHora} className="transition-colors hover:bg-wisen-admin-hover">
                     <td className="px-5 py-4">
                       <LogModel log={log} />
                     </td>
-                    <td className="px-3 py-4 text-xs tabular-nums text-[#7182A1]">
+                    <td className="px-3 py-4 text-xs tabular-nums text-wisen-texto-suave">
                       {log.dataHora}
                     </td>
-                    <td className="px-3 py-4 text-xs text-[#7182A1]">{log.operacao}</td>
+                    <td className="px-3 py-4 text-xs text-wisen-texto-suave">{log.operacao}</td>
                     {metrics.map(({ key }) => (
-                      <td key={key} className="px-3 py-4 text-xs tabular-nums text-[#7182A1]">
+                      <td key={key} className="px-3 py-4 text-xs tabular-nums text-wisen-texto-suave">
                         {log[key]}
                       </td>
                     ))}
@@ -261,11 +261,11 @@ export function TabelaLogsIa() {
               </tbody>
             </table>
           </div>
-          <div className="divide-y divide-[#E8EDF4] border-t border-[#E8EDF4] @min-[54rem]/ai-logs:hidden">
+          <div className="divide-y divide-wisen-borda border-t border-wisen-borda @min-[54rem]/ai-logs:hidden">
             {visibleLogs.map((log) => (
               <article key={log.dataHora} className="min-w-0 space-y-4 p-4 sm:p-5">
                 <LogModel log={log} />
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#7182A1]">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-wisen-texto-suave">
                   <LogStatus status={log.status} />
                   <span className="tabular-nums">{log.dataHora}</span>
                   <span>{log.operacao}</span>
@@ -277,9 +277,9 @@ export function TabelaLogsIa() {
           </div>
         </>
       ) : (
-        <div className="border-t border-[#E8EDF4] px-5 py-14 text-center">
+        <div className="border-t border-wisen-borda px-5 py-14 text-center">
           <h4 className="text-sm font-medium text-wisen-titulo">Nenhuma requisição encontrada</h4>
-          <p className="mt-2 text-sm text-[#7182A1]">Tente outro modelo, operação ou tipo.</p>
+          <p className="mt-2 text-sm text-wisen-texto-suave">Tente outro modelo, operação ou tipo.</p>
         </div>
       )}
       <AdminTableFooter
@@ -297,7 +297,7 @@ export function TabelaLogsIa() {
               <DialogDescription>{selectedLog.operacao}</DialogDescription>
             </DialogHeader>
             <DialogBody className="space-y-4">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#7182A1]">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-wisen-texto-suave">
                 <LogStatus status={selectedLog.status} />
                 <span>{selectedLog.tipo}</span>
                 <span className="tabular-nums">{selectedLog.dataHora}</span>

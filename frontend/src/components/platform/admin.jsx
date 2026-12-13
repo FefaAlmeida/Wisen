@@ -1,6 +1,5 @@
 "use client";
 import { Search } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 import { AdminSummary } from "@/components/admin/adminSummary";
 import { BannerInicioAdm } from "@/components/inicioAdm/bannerInicioAdm";
@@ -8,51 +7,177 @@ import { CartoesMetricasAdm } from "@/components/inicioAdm/cartoesMetricasAdm";
 import { GraficosAtividadeAdm } from "@/components/inicioAdm/graficosAtividadeAdm";
 import { TabelasDesempenhoAdm } from "@/components/inicioAdm/tabelasDesempenhoAdm";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { SegmentedButton, segmentListStyle } from "@/components/ui/segmented-control";
 import { Frame, Panel, requisitar, State, useResource } from "./shared";
 
-const sections = {
-  sources: "Fontes",
+const catalogSections = {
   articles: "Artigos",
   events: "Eventos",
   concepts: "Conceitos",
   entities: "Entidades",
-  users: "Usuários",
-  tasks: "Processamento",
-  charges: "Consumo de IA",
   audit: "Histórico de alterações",
 };
 
-function Dashboard({ version }) {
-  const dashboard = useResource("/admin/dashboard", version);
+const monitorSections = { charges: "Consumo de IA", tasks: "Processamento" };
+const reais = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
+export function AdminOverview() {
+  const dashboard = useResource("/admin/dashboard");
+  const overview = useResource("/admin/overview");
   return (
-    <div className="mb-7 space-y-7">
+    <Frame admin active="Visão geral">
       <BannerInicioAdm />
-      <State resource={dashboard}>
-        {dashboard.data && (
-          <>
-            <CartoesMetricasAdm dados={dashboard.data.metrics} />
-            <GraficosAtividadeAdm dados={dashboard.data} />
-            <TabelasDesempenhoAdm dados={dashboard.data} />
-          </>
-        )}
-      </State>
-    </div>
+      <div className="mt-7">
+        <Panel title="Integrações">
+          <State resource={overview}>
+            {overview.data && (
+              <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                <p>
+                  Geração de IA:{" "}
+                  {overview.data.integrations.ai ? "configurada" : "aguardando configuração"}.
+                </p>
+                <p>
+                  E-mails:{" "}
+                  {overview.data.integrations.email ? "configurados" : "aguardando configuração"}.
+                </p>
+              </div>
+            )}
+          </State>
+        </Panel>
+      </div>
+      <div className="space-y-7">
+        <State resource={dashboard}>
+          {dashboard.data && (
+            <>
+              <CartoesMetricasAdm dados={dashboard.data.metrics} />
+              <GraficosAtividadeAdm dados={dashboard.data} />
+              <TabelasDesempenhoAdm dados={dashboard.data} />
+            </>
+          )}
+        </State>
+      </div>
+    </Frame>
   );
 }
 
-export default function Admin({ initial = "sources", home = false }) {
-  const [section, setSection] = useState(initial);
-  const resource = useResource(`/admin/${section}`);
+export default function AdminMonitor() {
   const overview = useResource("/admin/overview");
+  const integrations = overview.data?.integrations;
+  const budget = overview.data?.budget;
+  return (
+    <Frame
+      admin
+      active="Monitor de IA"
+      title={
+        <>
+          Monitor de <span className="text-wisen-destaque">IA.</span>
+        </>
+      }
+    >
+      <div className="mb-7">
+        <AdminSummary
+          title="Consumo e orçamento de IA"
+          description="Acompanhe o orçamento mensal e compare os valores reservados com os custos estimados de cada chamada. Em Processamento, consulte as tarefas e tente novamente as que falharam ou foram pausadas."
+        />
+      </div>
+      <State resource={overview}>
+        {integrations && budget && (
+          <div className="grid gap-x-6 lg:grid-cols-2">
+            <Panel title="Validação da geração">
+              <p>
+                {integrations.aiLastSuccess
+                  ? `Última geração confirmada: ${new Date(integrations.aiLastSuccess).toLocaleString("pt-BR")}`
+                  : "Nenhuma geração real confirmada."}
+              </p>
+              <p>
+                {integrations.aiLastFailure
+                  ? `Última falha: ${integrations.aiLastFailure.error}`
+                  : "Nenhuma falha registrada."}
+              </p>
+            </Panel>
+            <Panel title="Orçamento mensal">
+              <p className="text-lg">
+                {reais.format(budget.committed)} comprometidos de {reais.format(budget.limit)}
+              </p>
+              <p className="mt-2 text-sm">
+                Saldo estimado: {reais.format(budget.remaining)}. Reservas de chamadas pendentes
+                estão incluídas.
+              </p>
+              {budget.alerts.length > 0 && (
+                <p role="status" className="mt-3">
+                  Atenção: consumo atingiu {Math.max(...budget.alerts)}% do teto.
+                </p>
+              )}
+            </Panel>
+          </div>
+        )}
+      </State>
+      <AdminSections sections={monitorSections} initial="charges" onChange={overview.reload} />
+    </Frame>
+  );
+}
+
+export function AdminCatalog() {
+  return (
+    <Frame admin active="Catálogo e histórico" title="Catálogo e histórico">
+      <AdminSections sections={catalogSections} initial="articles" />
+    </Frame>
+  );
+}
+
+function AdminSections({ sections, initial, onChange }) {
+  const [section, setSection] = useState(initial);
+  return (
+    <>
+      <nav aria-label="Seções desta página" className={`${segmentListStyle} mb-5`}>
+        {Object.entries(sections).map(([key, label]) => (
+          <SegmentedButton key={key} aria-pressed={section === key} onClick={() => setSection(key)}>
+            {label}
+          </SegmentedButton>
+        ))}
+      </nav>
+      <AdminRecords key={section} section={section} title={sections[section]} onChange={onChange} />
+    </>
+  );
+}
+
+function ArticlePreview({ article }) {
+  const resource = useResource(`/admin/articles/${article.id}`);
+  return (
+    <DialogBody>
+      <State resource={resource}>
+        {resource.data && (
+          <>
+            <p className="mb-4 text-wisen-texto-suave">{resource.data.source}</p>
+            <a href={resource.data.url} target="_blank" rel="noreferrer" className="underline">
+              Ver publicação original
+            </a>
+            <p className="mt-4 whitespace-pre-wrap wrap-anywhere leading-relaxed">
+              {resource.data.content || "O texto ainda não foi extraído."}
+            </p>
+          </>
+        )}
+      </State>
+    </DialogBody>
+  );
+}
+
+function AdminRecords({ section, title, onChange }) {
+  const resource = useResource(`/admin/${section}`);
   const [editing, setEditing] = useState(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [dashboardVersion, setDashboardVersion] = useState(0);
   const [eventSearch, setEventSearch] = useState("");
   const isCuration = section === "events";
-  const isMonitor = initial === "charges" && !home;
   const eventQuery = eventSearch
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -75,8 +200,7 @@ export default function Admin({ initial = "sources", home = false }) {
       setMessage("Alteração salva");
       setEditing(null);
       resource.reload();
-      overview.reload();
-      if (home) setDashboardVersion((version) => version + 1);
+      onChange?.();
     } catch (e) {
       setMessage(e.message);
     } finally {
@@ -84,124 +208,24 @@ export default function Admin({ initial = "sources", home = false }) {
     }
   }
   return (
-    <Frame
-      title={
-        home ? undefined : isMonitor ? (
-          <>
-            Monitor de <span className="text-wisen-destaque">IA.</span>
-          </>
-        ) : isCuration ? (
-          <>
-            Revisão de <span className="text-[#D7BF4D]">eventos</span>
-          </>
-        ) : (
-          "Administração"
-        )
-      }
-      description={
-        isCuration && !isMonitor && !home
-          ? "Revise e organize os acontecimentos identificados automaticamente pela inteligência artificial."
-          : undefined
-      }
-      admin
-      active={
-        home
-          ? "Visão geral"
-          : ({
-              sources: "Gestão de fontes",
-              events: "Revisão de eventos",
-              users: "Gestão de usuários",
-              charges: "Monitor de IA",
-              tasks: "Monitor de IA",
-            }[section] ?? "Visão geral")
-      }
-    >
-      {home && <Dashboard version={dashboardVersion} />}
-      {isMonitor && (
-        <div className="mb-7">
-          <AdminSummary
-            title="Consumo e orçamento de IA"
-            description="Acompanhe o orçamento mensal e compare os valores reservados com os custos estimados de cada chamada. Em Processamento, consulte as tarefas e tente novamente as que falharam ou foram pausadas."
-          />
-        </div>
-      )}
-      {!isCuration && (
-        <>
-          {!home && overview.data?.counts && (
-            <div className="mb-6">
-              <CartoesMetricasAdm counts={overview.data.counts} />
-            </div>
-          )}
-          <Panel title="Integrações">
-            <p className="text-sm">
-              Geração de IA:{" "}
-              {overview.data?.integrations?.ai ? "configurada" : "aguardando configuração"}.
-              E-mails:{" "}
-              {overview.data?.integrations?.email ? "configurados" : "aguardando configuração"}.
-            </p>
-          </Panel>
-          <Panel title="Validação da geração">
-            <p>
-              {overview.data?.integrations?.aiLastSuccess
-                ? `Última geração confirmada: ${new Date(overview.data.integrations.aiLastSuccess).toLocaleString("pt-BR")}`
-                : "Nenhuma geração real confirmada."}
-            </p>
-            <p>
-              {overview.data?.integrations?.aiLastFailure
-                ? `Última falha: ${overview.data.integrations.aiLastFailure.error}`
-                : "Nenhuma falha registrada."}
-            </p>
-          </Panel>
-          <Panel title="Orçamento mensal">
-            <State resource={overview}>
-              <p className="text-lg">
-                R$ {overview.data?.budget.committed.toFixed(2)} comprometidos de R${" "}
-                {overview.data?.budget.limit.toFixed(2)}
-              </p>
-              <p className="mt-2 text-sm">
-                Saldo estimado: R$ {overview.data?.budget.remaining.toFixed(2)}. Reservas de
-                chamadas pendentes estão incluídas.
-              </p>
-              {overview.data?.budget.alerts.length > 0 && (
-                <p role="status" className="mt-3">
-                  Atenção: consumo atingiu {Math.max(...overview.data.budget.alerts)}% do teto.
-                </p>
-              )}
-            </State>
-          </Panel>
-        </>
-      )}
-      <nav aria-label="Áreas administrativas" className={`${segmentListStyle} mb-5`}>
-        {Object.entries(sections).map(([key, label]) => (
-          <SegmentedButton
-            key={key}
-            aria-pressed={section === key}
-            onClick={() => {
-              setSection(key);
-              setEditing(null);
-            }}
-          >
-            {label}
-          </SegmentedButton>
-        ))}
-      </nav>
+    <>
       <p role="status" className="mb-4">
         {message}
       </p>
-      <Panel title={isCuration ? "Eventos recentes" : sections[section]}>
+      <Panel title={isCuration ? "Eventos recentes" : title}>
         <State resource={resource}>
           {isCuration && (
             <div className="relative mb-4 block w-full sm:max-w-[360px]">
               <Search
                 aria-hidden="true"
-                className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#607092]"
+                className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-wisen-texto-suave"
               />
               <Input
                 aria-label="Buscar eventos"
                 value={eventSearch}
                 onChange={(event) => setEventSearch(event.target.value)}
                 placeholder="Buscar eventos..."
-                className="h-10 rounded-[10px] border-wisen-borda bg-white/85 pl-9 text-sm"
+                className="h-10 rounded-[10px] border-wisen-borda bg-card/85 pl-9 text-sm"
               />
             </div>
           )}
@@ -216,12 +240,8 @@ export default function Admin({ initial = "sources", home = false }) {
                     item.model ??
                     item.id}
                 </p>
-                <p className="mt-1 break-words text-sm text-[#65748B]">
-                  {item.email ??
-                    item.feed_url ??
-                    item.status ??
-                    item.processing_status ??
-                    item.type}
+                <p className="mt-1 break-words text-sm text-wisen-texto-suave">
+                  {item.status ?? item.processing_status ?? item.type}
                 </p>
                 {item.error && <p className="mt-2 text-sm">{item.error}</p>}
                 {section === "charges" && (
@@ -233,31 +253,17 @@ export default function Admin({ initial = "sources", home = false }) {
                   </p>
                 )}
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {section === "sources" && (
-                    <>
-                      <Button
-                        disabled={busy}
-                        variant="outline"
-                        onClick={() =>
-                          act({ action: "source", id: item.id, enabled: !item.enabled })
-                        }
-                      >
-                        {item.enabled ? "Desativar" : "Ativar"}
-                      </Button>
-                      <Button
-                        disabled={busy}
-                        variant="outline"
-                        onClick={() => act({ action: "collect", id: item.id })}
-                      >
-                        Coletar agora
-                      </Button>
-                    </>
-                  )}
                   {section === "articles" && (
                     <>
-                      <Link href={`/artigo?id=${item.id}`} className="px-2 py-2 text-sm underline">
-                        Abrir artigo
-                      </Link>
+                      <Dialog>
+                        <DialogTrigger render={<Button variant="outline">Abrir artigo</Button>} />
+                        <DialogContent size="lg">
+                          <DialogHeader>
+                            <DialogTitle>{item.title}</DialogTitle>
+                          </DialogHeader>
+                          <ArticlePreview article={item} />
+                        </DialogContent>
+                      </Dialog>
                       <Button
                         disabled={busy}
                         variant="outline"
@@ -282,7 +288,7 @@ export default function Admin({ initial = "sources", home = false }) {
                       </Button>
                     </>
                   )}
-                  {["concepts", "events", "users"].includes(section) && (
+                  {(section === "concepts" || section === "events") && (
                     <Button variant="outline" onClick={() => setEditing(item)}>
                       Editar
                     </Button>
@@ -334,7 +340,7 @@ export default function Admin({ initial = "sources", home = false }) {
             ))}
           </ul>
           {visibleItems.length === 0 && (
-            <p className="py-2 text-sm text-[#65748B]">
+            <p className="py-2 text-sm text-wisen-texto-suave">
               {isCuration && items.length > 0
                 ? "Nenhum evento corresponde à busca."
                 : isCuration
@@ -344,24 +350,7 @@ export default function Admin({ initial = "sources", home = false }) {
           )}
         </State>
       </Panel>
-      <nav aria-label="Exportações do TCC" className="flex flex-wrap gap-4">
-        {[
-          ["interactions", "Interações"],
-          ["reviews", "Revisões"],
-          ["knowledge", "Conhecimento"],
-          ["feedback", "Feedback"],
-          ["generation", "Consumo de IA"],
-        ].map(([dataset, label]) => (
-          <a
-            key={dataset}
-            className="underline"
-            href={`/api/admin/export/results?dataset=${dataset}`}
-          >
-            {label} (CSV)
-          </a>
-        ))}
-      </nav>
-    </Frame>
+    </>
   );
 }
 function Editor({ item, section, onSave, busy }) {
@@ -375,8 +364,6 @@ function Editor({ item, section, onSave, busy }) {
   const [inputTokens, setInputTokens] = useState(0);
   const [outputTokens, setOutputTokens] = useState(0);
   const [confirmed, setConfirmed] = useState(false);
-  const [active, setActive] = useState(item.active ?? true);
-  const [limit, setLimit] = useState(item.generation_limit ?? 30);
   function submit(e) {
     e.preventDefault();
     let body;
@@ -392,8 +379,6 @@ function Editor({ item, section, onSave, busy }) {
     else if (item.mode === "merge") body = { action: "merge", id: item.id, targetId: target };
     else if (item.mode === "relation")
       body = { action: "relation", id: item.id, targetId: target, relation, remove };
-    else if (section === "users")
-      body = { action: "user", id: item.id, active, generationLimit: Number(limit) };
     else if (section === "concepts")
       body = {
         action: "concept",
@@ -424,7 +409,7 @@ function Editor({ item, section, onSave, busy }) {
               required
               value={inputTokens}
               onChange={(e) => setInputTokens(e.target.value)}
-              className="ml-3 rounded border bg-white p-2"
+              className="ml-3 rounded border bg-card p-2"
             />
           </label>
           <label className="block">
@@ -435,7 +420,7 @@ function Editor({ item, section, onSave, busy }) {
               required
               value={outputTokens}
               onChange={(e) => setOutputTokens(e.target.value)}
-              className="ml-3 rounded border bg-white p-2"
+              className="ml-3 rounded border bg-card p-2"
             />
           </label>
           <label className="flex gap-2">
@@ -456,7 +441,7 @@ function Editor({ item, section, onSave, busy }) {
               value={target}
               required={item.mode !== "move"}
               onChange={(e) => setTarget(e.target.value)}
-              className="mt-2 w-full rounded border bg-white p-3"
+              className="mt-2 w-full rounded border bg-card p-3"
             >
               <option value="">{item.mode === "move" ? "Criar novo evento" : "Selecione"}</option>
               {targets.data?.items
@@ -477,7 +462,7 @@ function Editor({ item, section, onSave, busy }) {
                 aria-label="Tipo de relação"
                 value={relation}
                 onChange={(e) => setRelation(e.target.value)}
-                className="rounded border bg-white p-3"
+                className="rounded border bg-card p-3"
               >
                 <option value="RELATED_TO">Relacionado</option>
                 <option value="REQUIRES">Pré-requisito</option>
@@ -494,25 +479,6 @@ function Editor({ item, section, onSave, busy }) {
             </>
           )}
         </>
-      ) : section === "users" ? (
-        <>
-          <label className="flex gap-2">
-            <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
-            Conta ativa
-          </label>
-          <label className="block">
-            Gerações por dia
-            <input
-              type="number"
-              min={1}
-              max={10000}
-              required
-              value={limit}
-              onChange={(e) => setLimit(e.target.value)}
-              className="ml-3 rounded border bg-white p-2"
-            />
-          </label>
-        </>
       ) : (
         <>
           <label className="block">
@@ -522,7 +488,7 @@ function Editor({ item, section, onSave, busy }) {
               value={name}
               maxLength={section === "concepts" ? 150 : 300}
               onChange={(e) => setName(e.target.value)}
-              className="mt-2 w-full rounded border bg-white p-3"
+              className="mt-2 w-full rounded border bg-card p-3"
             />
           </label>
           <label className="block">
@@ -532,7 +498,7 @@ function Editor({ item, section, onSave, busy }) {
               maxLength={section === "concepts" ? 5000 : 10000}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="mt-2 min-h-28 w-full rounded border bg-white p-3"
+              className="mt-2 min-h-28 w-full rounded border bg-card p-3"
             />
           </label>
           {section === "concepts" && (
@@ -541,7 +507,7 @@ function Editor({ item, section, onSave, busy }) {
               <input
                 value={aliases}
                 onChange={(e) => setAliases(e.target.value)}
-                className="mt-2 w-full rounded border bg-white p-3"
+                className="mt-2 w-full rounded border bg-card p-3"
               />
             </label>
           )}

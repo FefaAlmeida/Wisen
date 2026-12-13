@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const paginationButton =
-  "size-8 text-gray-600 hover:bg-transparent hover:text-wisen-link-hover dark:hover:bg-transparent";
+  "size-8 text-wisen-texto-suave hover:bg-transparent hover:text-wisen-link-hover dark:hover:bg-transparent";
 
 export function AdminTableFooter({
   countLabel,
@@ -13,7 +13,7 @@ export function AdminTableFooter({
   onPageChange,
 }) {
   return (
-    <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[#E8EDF4] bg-[#FAFBFD] px-4 py-4 sm:px-5">
+    <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-wisen-borda bg-muted px-4 py-4 sm:px-5">
       <p aria-live="polite" className="text-xs tabular-nums text-wisen-texto-suave">
         {!loading && countLabel}
       </p>
@@ -28,7 +28,7 @@ export function AdminTableFooter({
         >
           <ChevronLeft className="size-4" />
         </Button>
-        <span className="px-2 text-xs tabular-nums text-gray-600">
+        <span className="px-2 text-xs tabular-nums text-wisen-texto-suave">
           {page} de {pages}
         </span>
         <Button

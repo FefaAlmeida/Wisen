@@ -5,7 +5,14 @@ import { useState } from "react";
 import { ExploradorGrafico } from "../ui/exploradorGrafico";
 import { TituloCartaoAdm } from "./tituloCartaoAdm";
 
-const coresTemas = ["#D7BF4D", "#30466E", "#7182A1", "#A9B8CB", "#EBDD80", "#E3E9F1"];
+const coresTemas = [
+  "var(--chart-2)",
+  "var(--chart-1)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--muted-foreground)",
+];
 const iconesAtividade = {
   user: [UserPlus, "Novo usuário cadastrado"],
   article: [FileText, "Conteúdo publicado"],
@@ -44,8 +51,8 @@ export function GraficosAtividadeAdm({ dados } = {}) {
   const pontos = meses.map(({ nome, ativos, novos }) => ({
     titulo: nome,
     linhas: [
-      { rotulo: "Usuários ativos", valor: ativos, cor: "#D7BF4D" },
-      { rotulo: "Usuários novos", valor: novos, cor: "#A9B8CB" },
+      { rotulo: "Usuários ativos", valor: ativos, cor: "var(--chart-2)" },
+      { rotulo: "Usuários novos", valor: novos, cor: "var(--chart-4)" },
     ],
   }));
   const maximo = dados
@@ -95,7 +102,7 @@ export function GraficosAtividadeAdm({ dados } = {}) {
     <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-2">
       {/* Evolucao de usuarios */}
       <section className="admin-chart-card flex min-w-0 flex-col overflow-hidden rounded-2xl border border-wisen-borda bg-card shadow-2xs">
-        <header className="flex min-h-24 items-center border-b border-[#E8EDF4] px-5 py-5 sm:px-6">
+        <header className="flex min-h-24 items-center border-b border-wisen-borda px-5 py-5 sm:px-6">
           <TituloCartaoAdm
             titulo="Evolução dos usuários"
             descricao="Ativos e novos nos últimos 6 meses"
@@ -103,7 +110,7 @@ export function GraficosAtividadeAdm({ dados } = {}) {
         </header>
 
         <div className="flex flex-1 flex-col p-4 sm:p-5">
-          <div className="flex min-h-64 flex-1 flex-col rounded-xl border border-[#E8EDF4] bg-[#F8FAFD] px-4 pt-5 pb-3 sm:min-h-72 sm:px-5">
+          <div className="flex min-h-64 flex-1 flex-col rounded-xl border border-wisen-borda bg-muted px-4 pt-5 pb-3 sm:min-h-72 sm:px-5">
             <div className="flex-1">
               <ExploradorGrafico
                 pontos={pontos}
@@ -126,7 +133,7 @@ export function GraficosAtividadeAdm({ dados } = {}) {
                           y1={y}
                           x2="400"
                           y2={y}
-                          stroke="#E3E9F1"
+                          stroke="var(--border)"
                           strokeWidth="1"
                           vectorEffect="non-scaling-stroke"
                         />
@@ -136,7 +143,7 @@ export function GraficosAtividadeAdm({ dados } = {}) {
                         pathLength={1}
                         points={coordenadas("novos").join(" ")}
                         fill="none"
-                        stroke="#A9B8CB"
+                        stroke="var(--chart-4)"
                         strokeWidth="2.5"
                         vectorEffect="non-scaling-stroke"
                       />
@@ -145,7 +152,7 @@ export function GraficosAtividadeAdm({ dados } = {}) {
                         pathLength={1}
                         points={coordenadas("ativos").join(" ")}
                         fill="none"
-                        stroke="#D7BF4D"
+                        stroke="var(--chart-2)"
                         strokeWidth="3"
                         vectorEffect="non-scaling-stroke"
                       />
@@ -156,7 +163,7 @@ export function GraficosAtividadeAdm({ dados } = {}) {
                             x2={ativo * 80}
                             y1="0"
                             y2="120"
-                            stroke="#7182A1"
+                            stroke="var(--chart-3)"
                             strokeDasharray="3 4"
                             vectorEffect="non-scaling-stroke"
                           />
@@ -164,15 +171,15 @@ export function GraficosAtividadeAdm({ dados } = {}) {
                             cx={ativo * 80}
                             cy={altura(meses[ativo].ativos)}
                             r="3"
-                            fill="#D7BF4D"
-                            stroke="#30466E"
+                            fill="var(--chart-2)"
+                            stroke="var(--chart-1)"
                           />
                           <circle
                             cx={ativo * 80}
                             cy={altura(meses[ativo].novos)}
                             r="3"
-                            fill="#A9B8CB"
-                            stroke="#30466E"
+                            fill="var(--chart-4)"
+                            stroke="var(--chart-1)"
                           />
                         </g>
                       )}
@@ -181,22 +188,22 @@ export function GraficosAtividadeAdm({ dados } = {}) {
                 )}
               </ExploradorGrafico>
             </div>
-            <div className="mt-4 flex justify-between border-t border-[#E3E9F1] pt-3 text-[11px] text-[#7182A1] sm:text-xs">
+            <div className="mt-4 flex justify-between border-t border-wisen-borda pt-3 text-[11px] text-wisen-texto-suave sm:text-xs">
               {meses.map(({ nome }) => (
                 <span key={nome}>{abreviarMes(nome)}</span>
               ))}
             </div>
           </div>
         </div>
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8EDF4] bg-[#FCFDFF] px-5 py-3 sm:px-6">
-          <span className="text-xs text-[#7182A1]">Usuários por mês</span>
-          <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[#526584]">
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-wisen-borda bg-muted px-5 py-3 sm:px-6">
+          <span className="text-xs text-wisen-texto-suave">Usuários por mês</span>
+          <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-wisen-texto-suave">
             <span className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-[#D7BF4D]" />
+              <span className="h-2 w-2 rounded-full bg-chart-2" />
               Ativos
             </span>
             <span className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-[#A9B8CB]" />
+              <span className="h-2 w-2 rounded-full bg-chart-4" />
               Novos
             </span>
           </div>
@@ -205,7 +212,7 @@ export function GraficosAtividadeAdm({ dados } = {}) {
 
       {/* Distribuicao dos temas */}
       <section className="admin-chart-card admin-chart-card-delayed @container/chart flex min-w-0 flex-col overflow-hidden rounded-2xl border border-wisen-borda bg-card shadow-2xs">
-        <header className="flex min-h-24 items-center border-b border-[#E8EDF4] px-5 py-5 sm:px-6">
+        <header className="flex min-h-24 items-center border-b border-wisen-borda px-5 py-5 sm:px-6">
           <TituloCartaoAdm
             titulo="Temas mais acessados"
             descricao={
@@ -217,7 +224,7 @@ export function GraficosAtividadeAdm({ dados } = {}) {
         </header>
 
         <div className="grid flex-1 grid-cols-1 gap-5 p-4 sm:p-5 @min-[28rem]/chart:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-          <div className="flex min-w-0 items-center justify-center rounded-xl border border-[#E8EDF4] bg-[#F8FAFD] px-3 py-6">
+          <div className="flex min-w-0 items-center justify-center rounded-xl border border-wisen-borda bg-muted px-3 py-6">
             <div className="relative flex size-40 shrink-0 items-center justify-center @min-[36rem]/chart:size-44">
               <svg aria-hidden="true" className="h-full w-full -rotate-90" viewBox="0 0 36 36">
                 {!temas.length && (
@@ -226,7 +233,7 @@ export function GraficosAtividadeAdm({ dados } = {}) {
                     cy="18"
                     r="15.9155"
                     fill="none"
-                    stroke="#E3E9F1"
+                    stroke="var(--border)"
                     strokeWidth="3.5"
                   />
                 )}
@@ -256,7 +263,7 @@ export function GraficosAtividadeAdm({ dados } = {}) {
                 <span className="block text-2xl font-semibold tracking-tight text-wisen-titulo">
                   {temaAtivo ? percentual.format(temaAtivo.parte) : numero.format(total)}
                 </span>
-                <span className="mt-1 block text-xs text-[#7182A1]">
+                <span className="mt-1 block text-xs text-wisen-texto-suave">
                   {temaAtivo?.nome ?? "acessos no total"}
                 </span>
               </div>
@@ -264,11 +271,11 @@ export function GraficosAtividadeAdm({ dados } = {}) {
           </div>
 
           <div className="min-w-0 self-center">
-            <div className="mb-1 flex items-center justify-between gap-2 px-2 pb-2 text-[10px] font-semibold tracking-wider text-[#7182A1] uppercase">
+            <div className="mb-1 flex items-center justify-between gap-2 px-2 pb-2 text-[10px] font-semibold tracking-wider text-wisen-texto-suave uppercase">
               <span>Tema</span>
               <span>Participação</span>
             </div>
-            <div className="divide-y divide-[#E8EDF4]">
+            <div className="divide-y divide-wisen-borda">
               {!temas.length && (
                 <p className="px-2 py-2.5 text-sm text-wisen-texto-suave">
                   Nenhuma leitura registrada.
@@ -284,7 +291,7 @@ export function GraficosAtividadeAdm({ dados } = {}) {
                       className="h-2 w-2 shrink-0 rounded-full"
                       style={{ backgroundColor: item.cor }}
                     />
-                    <span className="min-w-0 break-words font-medium text-[#526584]">
+                    <span className="min-w-0 break-words font-medium text-wisen-texto-suave">
                       {item.nome}
                     </span>
                   </div>
@@ -298,7 +305,7 @@ export function GraficosAtividadeAdm({ dados } = {}) {
         </div>
       </section>
 
-      <section className="@container/atividade col-span-full min-w-0 rounded-2xl border border-[#526584] bg-[#E3EDFA] px-4 pt-4 pb-2 shadow-2xs sm:px-5">
+      <section className="@container/atividade col-span-full min-w-0 rounded-2xl border border-wisen-borda bg-secondary px-4 pt-4 pb-2 shadow-2xs sm:px-5">
         <header className="mb-1.5">
           <TituloCartaoAdm titulo="Atividade recente" />
         </header>
@@ -312,9 +319,9 @@ export function GraficosAtividadeAdm({ dados } = {}) {
             return (
               <li
                 key={item.id ?? item.texto}
-                className="relative flex min-h-11 items-center gap-3 py-1 before:absolute before:start-[calc(1rem-0.5px)] before:top-0 before:bottom-[calc(50%+0.75rem)] before:w-px before:bg-[#30466E]/20 after:absolute after:start-[calc(1rem-0.5px)] after:top-[calc(50%+0.75rem)] after:bottom-0 after:w-px after:bg-[#30466E]/20 first:before:hidden last:after:hidden"
+                className="relative flex min-h-11 items-center gap-3 py-1 before:absolute before:start-[calc(1rem-0.5px)] before:top-0 before:bottom-[calc(50%+0.75rem)] before:w-px before:bg-wisen-link/20 after:absolute after:start-[calc(1rem-0.5px)] after:top-[calc(50%+0.75rem)] after:bottom-0 after:w-px after:bg-wisen-link/20 first:before:hidden last:after:hidden"
               >
-                <span className="grid size-8 shrink-0 place-items-center text-[#A67C00]">
+                <span className="grid size-8 shrink-0 place-items-center text-wisen-destaque-texto">
                   <Icone aria-hidden="true" className="size-4" />
                 </span>
                 <div className="grid min-w-0 flex-1 items-baseline gap-x-4 gap-y-0.5 @min-[24rem]/atividade:grid-cols-[minmax(0,1fr)_6.5rem]">

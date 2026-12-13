@@ -19,26 +19,27 @@ describe("gestão de contas", () => {
       email: "pessoa@example.test",
       role: "user",
       active: true,
-      generation_limit: 30,
+      generation_limit: null,
     };
     const history = [];
     const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (url, options) => {
-      if (url === "/api/admin/users") return Response.json({ items: [account] });
-      if (url === "/api/admin/audit") return Response.json({ items: history });
+      if (url === "/api/admin/users")
+        return Response.json({ items: [account], defaultGenerationLimit: 57 });
+      if (url === "/api/admin/users/audit") return Response.json({ items: history });
       const after = JSON.parse(options.body);
       history.push({
         id: "promotion",
-        action: "user",
         target_id: account.id,
         before_data: { ...account },
-        after_data: after,
+        after_data: { role: after.role, active: true, generationLimit: null },
       });
       account.role = after.role;
       return Response.json({ saved: true });
     });
 
-    renderWithToasts(<GestaoUsuarios demo={false} />);
+    renderWithToasts(<GestaoUsuarios />);
     await openUser(user, account.name);
+    expect(screen.getByLabelText("Limite diário de gerações")).toHaveValue(57);
     await user.selectOptions(screen.getByLabelText("Perfil da conta"), "Admin");
     await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -50,8 +51,6 @@ describe("gestão de contas", () => {
         body: JSON.stringify({
           action: "user",
           id: account.id,
-          active: true,
-          generationLimit: 30,
           role: "admin",
         }),
       }),
@@ -72,7 +71,7 @@ describe("gestão de contas", () => {
     }));
     vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
       url === "/api/admin/users"
-        ? Response.json({ items: accounts })
+        ? Response.json({ items: accounts, defaultGenerationLimit: 57 })
         : Response.json({ message: "Histórico indisponível" }, { status: 503 }),
     );
 
@@ -91,7 +90,7 @@ describe("gestão de contas", () => {
 
   it("seleciona a data pelo teclado no calendário e limpa o filtro", async () => {
     const user = userEvent.setup();
-    renderWithToasts(<GestaoUsuarios />);
+    renderWithToasts(<GestaoUsuarios demo />);
     const date = screen.getByLabelText("Filtrar por data de cadastro");
     const trigger = screen.getByRole("button", { name: "Abrir calendário de data de cadastro" });
     fireEvent.change(date, { target: { value: "2026-08-09" } });
@@ -117,7 +116,7 @@ describe("gestão de contas", () => {
 
   it("alterna entre a lista e o histórico na página e preserva os filtros", async () => {
     const user = userEvent.setup();
-    renderWithToasts(<GestaoUsuarios />);
+    renderWithToasts(<GestaoUsuarios demo />);
     const summary = await screen.findByRole("region", { name: "Contas cadastradas" });
     expect(summary.compareDocumentPosition(screen.getByRole("tablist"))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
@@ -145,7 +144,7 @@ describe("gestão de contas", () => {
 
   it("salva a conta e registra apenas alterações realizadas, preservando ao recarregar", async () => {
     const user = userEvent.setup();
-    const view = renderWithToasts(<GestaoUsuarios />);
+    const view = renderWithToasts(<GestaoUsuarios demo />);
     await openUser(user, "João Silva");
     await user.selectOptions(screen.getByLabelText("Acesso à plataforma"), "Bloqueado");
     await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
@@ -156,7 +155,7 @@ describe("gestão de contas", () => {
     ).toHaveTextContent("Acesso: Ativo → Bloqueado");
     expect(screen.queryByText("Login realizado")).not.toBeInTheDocument();
     view.unmount();
-    renderWithToasts(<GestaoUsuarios />);
+    renderWithToasts(<GestaoUsuarios demo />);
     await openUser(user, "João Silva");
     expect(screen.getByLabelText("Acesso à plataforma")).toHaveValue("Bloqueado");
     await user.click(screen.getByRole("button", { name: "Ver histórico desta conta" }));
@@ -172,7 +171,7 @@ describe("gestão de contas", () => {
 
   it("descarta alterações canceladas ao reabrir a mesma conta", async () => {
     const user = userEvent.setup();
-    renderWithToasts(<GestaoUsuarios />);
+    renderWithToasts(<GestaoUsuarios demo />);
     await openUser(user, "Mariana Costa");
     await user.selectOptions(screen.getByLabelText("Acesso à plataforma"), "Bloqueado");
     await user.click(screen.getByRole("button", { name: "Fechar" }));
@@ -183,7 +182,7 @@ describe("gestão de contas", () => {
 
   it("o histórico de uma conta não mostra alterações de outra conta", async () => {
     const user = userEvent.setup();
-    renderWithToasts(<GestaoUsuarios />);
+    renderWithToasts(<GestaoUsuarios demo />);
     for (const name of ["Mariana Costa", "João Silva"]) {
       await openUser(user, name);
       await user.selectOptions(screen.getByLabelText("Acesso à plataforma"), "Bloqueado");

@@ -26,6 +26,7 @@ function normalize(data) {
       resumo: item.summary || "",
       categoria: item.topics?.[0] || "Sem categoria",
       status: item.curated ? "Revisado" : "Pendente",
+      version: item.version,
       data: date(item.started_at),
       artigos: item.articles.map(article),
     })),
@@ -79,28 +80,45 @@ export function useEventCuration(demo) {
     reload(controller.signal);
     return () => controller.abort();
   }, [reload]);
+  function markPublished({ id, title, summary, version }) {
+    setData((previous) => ({
+      ...previous,
+      events: previous.events.map((event) =>
+        event.id === id
+          ? {
+              ...event,
+              titulo: title,
+              resumo: summary,
+              descricao: summary,
+              status: "Revisado",
+              version,
+            }
+          : event,
+      ),
+    }));
+  }
   async function dispatch(action) {
     if (lock.current) return false;
     lock.current = true;
     setBusy(true);
     setError("");
     try {
-      const next = applyCurationAction(data, action);
       if (demo) {
+        const next = applyCurationAction(data, action);
         localStorage.setItem(storageKey, JSON.stringify(next));
         setData(next);
       } else {
         let body;
-        if (action.type === "approve" || action.type === "edit") {
-          const event = data.events.find((item) => item.id === action.id);
-          const values = action.type === "edit" ? action.values : event;
+        if (action.type === "approve") body = { action: "confirm-event", id: action.id };
+        else if (action.type === "edit") {
+          const values = action.values;
           body = {
             action: "event",
             id: action.id,
             title: values.titulo,
             summary: values.resumo,
             category: values.categoria,
-            reviewed: action.type === "approve",
+            reviewed: false,
           };
         } else if (action.type === "move")
           body = { action: "move", id: action.article.id, targetId: action.targetId };
@@ -108,7 +126,7 @@ export function useEventCuration(demo) {
         else if (action.type === "merge")
           body = { action: "merge", id: action.sourceId, targetId: action.targetId };
         await requisitar("/admin/actions", { method: "POST", body });
-        setData(next);
+        setData((previous) => applyCurationAction(previous, action));
         try {
           setData(normalize(await requisitar("/admin/curation")));
         } catch {
@@ -130,5 +148,5 @@ export function useEventCuration(demo) {
       setBusy(false);
     }
   }
-  return { ...data, loading, loaded, error, busy, reload, dispatch };
+  return { ...data, loading, loaded, error, busy, reload, dispatch, markPublished };
 }

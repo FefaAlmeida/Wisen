@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 const calendarControl =
-  "grid size-8 place-items-center rounded-md border border-wisen-destaque bg-wisen-destaque-suave text-wisen-titulo hover:bg-wisen-hover focus-visible:outline-2 focus-visible:outline-wisen-titulo disabled:opacity-40";
+  "grid size-8 place-items-center rounded-md border border-wisen-destaque bg-wisen-destaque-suave dark:bg-accent text-wisen-titulo hover:bg-wisen-hover focus-visible:outline-2 focus-visible:outline-wisen-titulo disabled:opacity-40";
 const calendarAction =
-  "h-8 border-wisen-destaque bg-wisen-destaque-suave text-wisen-titulo hover:bg-wisen-hover";
+  "h-8 border-wisen-destaque bg-wisen-destaque-suave dark:bg-accent text-wisen-titulo hover:bg-wisen-hover";
 
 function parseDate(value) {
   if (!value) return undefined;
@@ -58,7 +58,7 @@ export default function FiltroDataCadastro({ value, onChange }) {
         <Popover.Trigger
           ref={trigger}
           aria-label="Abrir calendário de data de cadastro"
-          className="absolute inset-y-0 right-0.5 my-auto grid size-7 place-items-center rounded-md text-wisen-titulo hover:bg-wisen-admin-control-hover focus-visible:outline-2 focus-visible:outline-wisen-titulo data-open:bg-wisen-destaque-suave sm:right-1 sm:size-8"
+          className="absolute inset-y-0 right-0.5 my-auto grid size-7 place-items-center rounded-md text-wisen-titulo hover:bg-wisen-admin-control-hover focus-visible:outline-2 focus-visible:outline-wisen-titulo data-open:bg-wisen-destaque-suave dark:data-open:bg-accent sm:right-1 sm:size-8"
         >
           <CalendarDays aria-hidden="true" className="size-4" />
         </Popover.Trigger>
@@ -68,7 +68,7 @@ export default function FiltroDataCadastro({ value, onChange }) {
           <Popover.Popup
             aria-label="Calendário de data de cadastro"
             initialFocus={false}
-            className="max-h-(--available-height) overflow-auto rounded-xl border border-wisen-borda bg-white p-2 text-sm text-wisen-titulo shadow-lg"
+            className="max-h-(--available-height) overflow-auto rounded-xl border border-wisen-borda bg-card p-2 text-sm text-wisen-titulo shadow-lg"
           >
             <DayPicker
               mode="single"
@@ -84,7 +84,7 @@ export default function FiltroDataCadastro({ value, onChange }) {
               classNames={{
                 months: "relative",
                 month_caption:
-                  "mb-1 flex h-10 items-center justify-center rounded-lg bg-[#FBF7E5] px-10 font-semibold capitalize",
+                  "mb-1 flex h-10 items-center justify-center rounded-lg bg-accent px-10 font-semibold capitalize",
                 nav: "pointer-events-none absolute inset-x-1 top-1 flex justify-between",
                 button_previous: `${calendarControl} pointer-events-auto`,
                 button_next: `${calendarControl} pointer-events-auto`,
@@ -97,7 +97,7 @@ export default function FiltroDataCadastro({ value, onChange }) {
                 outside: "text-wisen-texto-suave",
                 today: "[&>button]:ring-1 [&>button]:ring-inset [&>button]:ring-wisen-destaque",
                 selected:
-                  "[&>button]:bg-wisen-destaque-suave [&>button]:font-semibold [&>button]:text-wisen-titulo [&>button:hover]:bg-wisen-hover",
+                  "[&>button]:bg-wisen-destaque-suave dark:[&>button]:bg-accent [&>button]:font-semibold [&>button]:text-wisen-titulo [&>button:hover]:bg-wisen-hover",
               }}
             />
             <div className="mt-2 flex justify-between rounded-lg border border-wisen-borda bg-wisen-superficie p-2">

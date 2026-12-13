@@ -26,7 +26,7 @@ export const frequenciasFonte = [
 ];
 const vazio = { nome: "", url: "", categoria: "", frequencia: "A cada 15 min", ativo: true };
 const control =
-  "mt-2 h-11 w-full min-w-0 rounded-lg border border-wisen-borda bg-white px-3 text-sm text-[#30466E] outline-none hover:bg-wisen-admin-control-hover focus-visible:ring-2 focus-visible:ring-[#D7BF4D]/40";
+  "mt-2 h-11 w-full min-w-0 rounded-lg border border-wisen-borda bg-card px-3 text-sm text-wisen-link outline-none hover:bg-wisen-admin-control-hover focus-visible:ring-2 focus-visible:ring-wisen-destaque/40";
 export default function FormularioFonte({
   aberto,
   aoFechar,
@@ -70,13 +70,13 @@ export default function FormularioFonte({
             <fieldset disabled={busy} className="min-w-0 space-y-5">
               <div className="admin-dialog-panel space-y-4">
                 <div>
-                  <label htmlFor="nomeFonte" className="text-xs font-medium text-[#7182A1]">
+                  <label htmlFor="nomeFonte" className="text-xs font-medium text-wisen-texto-suave">
                     Nome do veículo
                   </label>
                   <Input
                     id="nomeFonte"
                     required
-                    readOnly={!demo}
+                    readOnly={!demo && !!fonte}
                     maxLength={150}
                     value={dados.nome}
                     onChange={(event) => update("nome", event.target.value)}
@@ -85,28 +85,31 @@ export default function FormularioFonte({
                   />
                 </div>
                 <div>
-                  <label htmlFor="urlFonte" className="text-xs font-medium text-[#7182A1]">
+                  <label htmlFor="urlFonte" className="text-xs font-medium text-wisen-texto-suave">
                     URL do feed RSS
                   </label>
                   <Input
                     id="urlFonte"
                     required
                     type="url"
-                    readOnly={!demo}
+                    readOnly={!demo && !!fonte}
+                    maxLength={2048}
                     value={dados.url}
                     onChange={(event) => update("url", event.target.value)}
                     placeholder="https://exemplo.com/feed.xml"
                     className={control}
                   />
                   <p className="mt-2 text-xs leading-5 text-wisen-texto-suave">
-                    Endereço que disponibiliza as notícias em formato RSS ou Atom.
+                    {demo
+                      ? "Endereço que disponibiliza as notícias em formato RSS ou Atom."
+                      : "Use o endereço HTTPS direto de um feed público em formato RSS ou Atom."}
                   </p>
                 </div>
               </div>
               {demo ? (
                 <div className="admin-dialog-panel grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="categoriaFonte" className="text-xs font-medium text-[#7182A1]">
+                    <label htmlFor="categoriaFonte" className="text-xs font-medium text-wisen-texto-suave">
                       Categoria principal
                     </label>
                     <select
@@ -129,7 +132,7 @@ export default function FormularioFonte({
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="frequenciaFonte" className="text-xs font-medium text-[#7182A1]">
+                    <label htmlFor="frequenciaFonte" className="text-xs font-medium text-wisen-texto-suave">
                       Frequência de coleta
                     </label>
                     <select
@@ -146,10 +149,14 @@ export default function FormularioFonte({
                 </div>
               ) : (
                 <div className="admin-dialog-panel">
-                  <p className="text-xs leading-5 text-[#7182A1]">
-                    Frequência: {dados.frequencia}
-                    <br />
-                    Última coleta: {fonte?.ultimaColeta}
+                  <p className="text-xs leading-5 text-wisen-texto-suave">
+                    Frequência: Automática
+                    {fonte && (
+                      <>
+                        <br />
+                        Última coleta: {fonte.ultimaColeta}
+                      </>
+                    )}
                   </p>
                 </div>
               )}
@@ -158,7 +165,7 @@ export default function FormularioFonte({
                   <label htmlFor="statusFonte" className="text-sm font-medium text-wisen-titulo">
                     Fonte ativa
                   </label>
-                  <p className="mt-1 text-xs leading-5 text-[#7182A1]">
+                  <p className="mt-1 text-xs leading-5 text-wisen-texto-suave">
                     {dados.ativo
                       ? "Disponível para as próximas coletas."
                       : "Coletas pausadas até a fonte ser ativada."}
@@ -168,11 +175,11 @@ export default function FormularioFonte({
                   id="statusFonte"
                   checked={dados.ativo}
                   onCheckedChange={(value) => update("ativo", value)}
-                  className="shrink-0 data-checked:bg-[#EBDD80]"
+                  className="shrink-0 data-checked:bg-primary"
                 />
               </div>
               {demo && (
-                <p className="rounded-lg border border-[#E8DFBA] bg-[#FBF7E5] px-3 py-2 text-xs leading-5 text-[#526584]">
+                <p className="rounded-lg border border-wisen-destaque bg-accent px-3 py-2 text-xs leading-5 text-wisen-texto-suave">
                   Configurações de demonstração, salvas neste navegador.
                 </p>
               )}
@@ -182,7 +189,7 @@ export default function FormularioFonte({
                   variant="outline"
                   disabled={busy || !fonte.ativo || !dados.ativo}
                   onClick={() => aoColetar(fonte)}
-                  className="h-10 w-full border-wisen-borda text-[#526584] hover:bg-wisen-admin-control-hover"
+                  className="h-10 w-full border-wisen-borda text-wisen-texto-suave hover:bg-wisen-admin-control-hover"
                 >
                   Coletar agora
                 </Button>

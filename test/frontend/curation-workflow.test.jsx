@@ -22,7 +22,7 @@ describe("fila de revisão de eventos", () => {
     let approved = false;
     const fetchMock = vi.fn(async (url, options) => {
       if (url === "/api/admin/actions") {
-        approved = JSON.parse(options.body).reviewed;
+        approved = JSON.parse(options.body).action === "confirm-event";
         return { ok: true, status: 200, json: async () => ({ saved: true }) };
       }
       return {
@@ -60,7 +60,10 @@ describe("fila de revisão de eventos", () => {
     await screen.findByText("Agrupamento confirmado. O evento foi movido para os revisados.");
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/admin/actions",
-      expect.objectContaining({ method: "POST", body: expect.stringContaining('"reviewed":true') }),
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ action: "confirm-event", id: "event-real" }),
+      }),
     );
     expect(screen.queryByRole("heading", { name: "Evento real" })).not.toBeInTheDocument();
     expect(localStorage.getItem("wisen:curadoria:v2")).toBeNull();
@@ -74,6 +77,71 @@ describe("fila de revisão de eventos", () => {
       screen.queryByRole("heading", { name: "Tudo revisado por aqui" }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Filas de revisão" })).not.toBeInTheDocument();
+  });
+
+  it("atualiza o agrupamento após publicar e mantém a busca na fila de artigos avulsos", async () => {
+    const article = { id: "article-1", title: "Fonte da feira", source: "Jornal local" };
+    let published = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url, options) => {
+        let body;
+        if (url === "/api/admin/curation") {
+          body = {
+            events: [
+              {
+                id: "event-1",
+                title: "Título anterior",
+                summary: "Resumo anterior",
+                topics: ["Economia"],
+                articles: [article],
+                version: 1,
+              },
+            ],
+            unassociated: [article],
+          };
+        } else if (options?.method === "POST") {
+          published = true;
+          body = {
+            event: {
+              id: "event-1",
+              title: "Título publicado",
+              summary: "Resumo publicado",
+              version: 2,
+            },
+          };
+        } else {
+          body = published
+            ? { published }
+            : {
+                published,
+                draft: {
+                  id: "draft-1",
+                  status: "completed",
+                  result: { title: "Título publicado", paragraphs: [] },
+                },
+              };
+        }
+        return { ok: true, json: async () => body };
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithToasts(<CuradoriaEventos demo={false} />);
+    await user.click(await screen.findByRole("button", { name: /Artigos sem evento/ }));
+    expect(
+      screen.queryByRole("combobox", { name: "Filtrar por categoria" }),
+    ).not.toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: "Buscar na fila" }), "Jornal local");
+    expect(screen.getByRole("heading", { name: "Fonte da feira" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /Revisar eventos/ }));
+    await openFirst(user);
+    await user.click(await screen.findByRole("button", { name: "Publicar matéria" }));
+    expect(await screen.findByText("Matéria publicada.")).toBeVisible();
+    const panel = within(screen.getByRole("region", { name: "Revisar agrupamento" }));
+    expect(panel.getByRole("heading", { name: "Título publicado" })).toBeVisible();
+    expect(panel.getByText("Resumo publicado")).toBeVisible();
+    expect(panel.getByText("Revisado")).toBeVisible();
+    expect(panel.queryByRole("button", { name: "Confirmar agrupamento" })).not.toBeInTheDocument();
   });
 
   it("começa pelas pendências e preserva a revisão ao recarregar", async () => {

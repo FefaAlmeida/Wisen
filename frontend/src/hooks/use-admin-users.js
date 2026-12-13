@@ -6,6 +6,7 @@ import { toast } from "@/lib/toast";
 import { requisitar } from "@/services/api";
 
 const storageKey = "wisen:usuarios:v1";
+const demoLimit = 30;
 const formatDate = (value, time = false) =>
   value
     ? new Date(value)[time ? "toLocaleString" : "toLocaleDateString"]("pt-BR")
@@ -17,8 +18,10 @@ function describe(before, after) {
       `Perfil: ${before.permissao === "Admin" ? "Administrador" : "Usuário"} → ${after.permissao === "Admin" ? "Administrador" : "Usuário"}`,
     );
   if (before.status !== after.status) changes.push(`Acesso: ${before.status} → ${after.status}`);
-  if ((before.limite ?? 30) !== (after.limite ?? 30))
-    changes.push(`Limite diário: ${before.limite ?? 30} → ${after.limite}`);
+  if (before.limite !== after.limite)
+    changes.push(
+      `Limite diário: ${before.limite ?? "Padrão da plataforma"} → ${after.limite ?? "Padrão da plataforma"}`,
+    );
   return changes.join(" · ");
 }
 export function useAdminUsers(demo) {
@@ -42,7 +45,7 @@ export function useAdminUsers(demo) {
           const parsed = stored ? JSON.parse(stored) : { users: usuariosIniciais, history: [] };
           if (!Array.isArray(parsed.users) || !Array.isArray(parsed.history))
             throw new Error("Não foi possível ler os dados salvos da demonstração.");
-          setUsers(parsed.users);
+          setUsers(parsed.users.map((user) => ({ ...user, limite: user.limite ?? demoLimit })));
           setHistory(parsed.history);
         } else {
           const accountsRequest = requisitar("/admin/users", { signal })
@@ -63,7 +66,7 @@ export function useAdminUsers(demo) {
                   permissao: user.role === "admin" ? "Admin" : "Usuário",
                   status: user.active ? "Ativo" : "Bloqueado",
                   dataCadastro: formatDate(user.created_at),
-                  limite: user.generation_limit,
+                  limite: user.generation_limit ?? accounts.defaultGenerationLimit,
                 };
               }),
             )
@@ -78,7 +81,7 @@ export function useAdminUsers(demo) {
             .finally(() => {
               if (!signal?.aborted) setLoading(false);
             });
-          const auditRequest = requisitar("/admin/audit", { signal }).catch((failure) => {
+          const auditRequest = requisitar("/admin/users/audit", { signal }).catch((failure) => {
             if (!signal?.aborted) setHistoryError(failure.message);
             return null;
           });
@@ -86,31 +89,29 @@ export function useAdminUsers(demo) {
           if (signal?.aborted || !audit) return;
           const names = new Map(accounts.map((user) => [user.id, user.nome]));
           setHistory(
-            audit.items
-              .filter((entry) => entry.action === "user")
-              .map((entry) => {
-                const before = entry.before_data || {};
-                const after = entry.after_data || {};
-                return {
-                  id: entry.id,
-                  usuarioId: entry.target_id,
-                  usuario: names.get(entry.target_id) || "Conta indisponível",
-                  data: formatDate(entry.created_at, true),
-                  descricao:
-                    describe(
-                      {
-                        permissao: before.role === "admin" ? "Admin" : "Usuário",
-                        status: before.active ? "Ativo" : "Bloqueado",
-                        limite: before.generation_limit,
-                      },
-                      {
-                        permissao: (after.role ?? before.role) === "admin" ? "Admin" : "Usuário",
-                        status: after.active ? "Ativo" : "Bloqueado",
-                        limite: after.generationLimit,
-                      },
-                    ) || "Configurações da conta salvas.",
-                };
-              }),
+            audit.items.map((entry) => {
+              const before = entry.before_data || {};
+              const after = entry.after_data || {};
+              return {
+                id: entry.id,
+                usuarioId: entry.target_id,
+                usuario: names.get(entry.target_id) || "Conta indisponível",
+                data: formatDate(entry.created_at, true),
+                descricao:
+                  describe(
+                    {
+                      permissao: before.role === "admin" ? "Admin" : "Usuário",
+                      status: before.active ? "Ativo" : "Bloqueado",
+                      limite: before.generation_limit,
+                    },
+                    {
+                      permissao: (after.role ?? before.role) === "admin" ? "Admin" : "Usuário",
+                      status: (after.active ?? before.active) ? "Ativo" : "Bloqueado",
+                      limite: after.generationLimit,
+                    },
+                  ) || "Configurações da conta salvas.",
+              };
+            }),
           );
         }
       } catch (failure) {
@@ -166,8 +167,8 @@ export function useAdminUsers(demo) {
           body: {
             action: "user",
             id,
-            active: values.status === "Ativo",
-            generationLimit: Number(values.limite),
+            ...(current.status !== values.status && { active: values.status === "Ativo" }),
+            ...(current.limite !== values.limite && { generationLimit: values.limite }),
             ...(current.permissao !== "Admin" && values.permissao === "Admin" && { role: "admin" }),
           },
         });

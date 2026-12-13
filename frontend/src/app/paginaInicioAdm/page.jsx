@@ -1,5 +1,5 @@
-import Admin from "@/components/platform/admin";
+import { AdminOverview } from "@/components/platform/admin";
 
 export default function Page() {
-  return <Admin initial="sources" home />;
+  return <AdminOverview />;
 }

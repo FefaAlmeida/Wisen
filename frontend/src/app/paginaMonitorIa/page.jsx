@@ -1,11 +1,5 @@
-import Demo from "@/components/demo/deferred/paginaMonitorIa";
-import DemoPage from "@/components/demo/page";
-import Admin from "@/components/platform/admin";
-
-function LivePage() {
-  return <Admin initial="charges" />;
-}
+import AdminMonitor from "@/components/platform/admin";
 
 export default function Page() {
-  return <DemoPage demo={<Demo />} live={<LivePage />} />;
+  return <AdminMonitor />;
 }

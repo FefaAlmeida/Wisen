@@ -116,6 +116,41 @@ describe("gestão de fontes", () => {
     await user.click(await screen.findByRole("option", { name: "Pausadas" }));
     expect(screen.getAllByRole("button", { name: "Ativar G1" }).length).toBeGreaterThan(0);
   });
+  it("cadastra uma fonte real e atualiza a lista após salvar", async () => {
+    const created = {
+      id: "nova-fonte",
+      name: "Nova fonte",
+      feed_url: "https://example.test/feed.xml",
+      enabled: false,
+    };
+    const fetchMock = vi.fn(async (_url, options) => ({
+      ok: true,
+      status: options.method === "POST" ? 201 : 200,
+      json: async () => (options.method === "POST" ? created : { items: [] }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+    renderWithToasts(<GestaoFontes demo={false} />);
+    const add = screen.getByRole("button", { name: "Adicionar fonte" });
+    await waitFor(() => expect(add).toBeEnabled());
+    await user.click(add);
+    const dialog = within(screen.getByRole("dialog", { name: "Adicionar fonte" }));
+    await user.type(dialog.getByLabelText("Nome do veículo"), created.name);
+    await user.type(dialog.getByLabelText("URL do feed RSS"), created.feed_url);
+    await user.click(dialog.getByRole("switch", { name: "Fonte ativa" }));
+    await user.click(dialog.getByRole("button", { name: "Adicionar fonte" }));
+
+    await screen.findByText("Fonte adicionada.");
+    expect(await screen.findAllByRole("button", { name: "Ativar Nova fonte" })).not.toHaveLength(0);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/admin/sources",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ name: created.name, feedUrl: created.feed_url, enabled: false }),
+      }),
+    );
+    expect(localStorage.getItem("wisen:fontes:v1")).toBeNull();
+  });
   it("usa as ações existentes da API para fontes reais", async () => {
     let enabled = true;
     const fetchMock = vi.fn(async (url, options) => {

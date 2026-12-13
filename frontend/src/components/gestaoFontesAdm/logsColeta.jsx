@@ -32,7 +32,7 @@ export default function LogsColeta({ logs, demo, loading, error }) {
                   {log.fonte}
                 </h3>
                 <span
-                  className={`text-xs font-medium ${log.status === "Falha" ? "text-[#9B6266]" : "text-[#866D16]"}`}
+                  className={`text-xs font-medium ${log.status === "Falha" ? "text-[#9B6266]" : "text-wisen-destaque-texto"}`}
                 >
                   {log.status}
                 </span>

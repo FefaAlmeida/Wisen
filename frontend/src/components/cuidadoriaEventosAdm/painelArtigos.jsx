@@ -129,7 +129,7 @@ export default function PainelArtigos({
               </div>
             )}
           </div>
-          <div className="divide-y divide-[#E8EDF4] border-t border-[#E8EDF4]">
+          <div className="divide-y divide-wisen-borda border-t border-wisen-borda">
             {filtered.map((article) => (
               <article
                 key={article.id}

@@ -7,7 +7,7 @@ import { TabelasDesempenhoAdm } from "@/components/inicioAdm/tabelasDesempenhoAd
 export default function PaginaInicioAdm() {
   return (
     <AdminLayout activeItem="Visão geral">
-      <div className="wisen-container min-h-screen min-w-0 space-y-7 pt-7 pb-12 font-[family-name:var(--font-geist-sans)] text-wisen-titulo selection:bg-[#EBDD80]">
+      <div className="wisen-container min-h-screen min-w-0 space-y-7 pt-7 pb-12 font-[family-name:var(--font-geist-sans)] text-wisen-titulo selection:bg-wisen-selecao">
         {/* Etapa 1: Banner do Topo */}
         <BannerInicioAdm />
 

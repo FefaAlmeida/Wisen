@@ -88,6 +88,17 @@ export function useAdminSources(demo) {
         };
         localStorage.setItem(storageKey, JSON.stringify(next));
         setData(next);
+      } else if (type === "save" && source.id == null) {
+        const created = await requisitar("/admin/sources", {
+          method: "POST",
+          body: { name: source.nome, feedUrl: source.url, enabled: source.ativo },
+        });
+        setData((current) => ({
+          ...current,
+          sources: [...current.sources, ...normalize([created]).sources].sort((a, b) =>
+            a.nome.localeCompare(b.nome, "pt-BR"),
+          ),
+        }));
       } else {
         await requisitar("/admin/actions", {
           method: "POST",

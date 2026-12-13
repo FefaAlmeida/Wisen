@@ -43,6 +43,7 @@ export default function GestaoFontes({ demo = true }) {
   const [status, setStatus] = useState("todos");
   const [frequency, setFrequency] = useState("todas");
   const [page, setPage] = useState(1);
+  const [tab, setTab] = useState("fontes");
   const [opened, setOpened] = useState(false);
   const [editing, setEditing] = useState(null);
   const filtered = sources.filter(
@@ -73,6 +74,10 @@ export default function GestaoFontes({ demo = true }) {
   async function save(values) {
     if (await perform("save", { ...values, id: editing?.id })) {
       toast.success(editing ? "Configurações da fonte salvas." : "Fonte adicionada.");
+      if (!editing) {
+        clear();
+        setTab("fontes");
+      }
       close();
     }
   }
@@ -101,17 +106,17 @@ export default function GestaoFontes({ demo = true }) {
         description={
           demo
             ? "Adicione fontes de notícias, ajuste a frequência de coleta e ative ou pause fontes. Abra Registros de coleta para consultar erros e avisos da demonstração."
-            : "Veja a última coleta de cada fonte, ative ou pause as coletas e solicite uma coleta manual nas configurações da fonte. Abra Registros de coleta para consultar falhas."
+            : "Cadastre feeds de notícias, ative ou pause as fontes e acompanhe as coletas."
         }
         loading={loading}
-        itemColors="border-transparent bg-[#FBF7E5]"
+        itemColors="border-transparent bg-accent"
         items={[
           `${sources.length} fontes`,
           `${sources.filter((source) => source.ativo).length} ativas`,
           `${sources.filter((source) => !source.ativo).length} pausadas`,
         ]}
       />
-      <Tabs defaultValue="fontes" className="w-full gap-3">
+      <Tabs value={tab} onValueChange={setTab} className="w-full gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <TabsList
             aria-label="Gestão de fontes"
@@ -128,17 +133,15 @@ export default function GestaoFontes({ demo = true }) {
               {!loading && <span className={segmentCountStyle}>{logs.length}</span>}
             </SegmentedTab>
           </TabsList>
-          {demo && (
-            <Button
-              aria-haspopup="dialog"
-              onClick={() => edit(null)}
-              disabled={loading || busy}
-              className="h-11 w-full gap-2.5 rounded-xl bg-[#101A40] px-2.5 text-xs font-semibold text-white shadow-2xs hover:bg-wisen-admin-primary-hover sm:w-auto"
-            >
-              <Plus aria-hidden="true" className="size-4" />
-              Adicionar fonte
-            </Button>
-          )}
+          <Button
+            aria-haspopup="dialog"
+            onClick={() => edit(null)}
+            disabled={loading || busy}
+            className="h-11 w-full gap-2.5 rounded-xl bg-wisen-acao px-2.5 text-xs font-semibold text-white shadow-2xs hover:bg-wisen-admin-primary-hover sm:w-auto"
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            Adicionar fonte
+          </Button>
         </div>
         <TabsContent value="fontes" className="min-w-0">
           <section
@@ -149,7 +152,7 @@ export default function GestaoFontes({ demo = true }) {
               <div className="relative col-span-2 w-full min-w-0 sm:w-[230px]">
                 <Search
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-[#8190A8]"
+                  className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-wisen-texto-suave"
                 />
                 <Input
                   aria-label="Buscar fontes por nome ou endereço"
@@ -185,7 +188,7 @@ export default function GestaoFontes({ demo = true }) {
               <Button
                 variant="outline"
                 onClick={clear}
-                className={`h-9 justify-self-end gap-1.5 rounded-[10px] border-wisen-borda bg-white/85 px-3 text-xs font-normal text-[#607092] shadow-none ${adminFilterHover}`}
+                className={`h-9 justify-self-end gap-1.5 rounded-[10px] border-wisen-borda bg-card/85 px-3 text-xs font-normal text-wisen-texto-suave shadow-none ${adminFilterHover}`}
               >
                 <X aria-hidden="true" className="size-3.5" />
                 Limpar filtros
@@ -194,7 +197,7 @@ export default function GestaoFontes({ demo = true }) {
             {loading ? (
               <p
                 role="status"
-                className="border-t border-[#E8EDF4] p-8 text-center text-sm text-[#7182A1]"
+                className="border-t border-wisen-borda p-8 text-center text-sm text-wisen-texto-suave"
               >
                 Carregando fontes...
               </p>

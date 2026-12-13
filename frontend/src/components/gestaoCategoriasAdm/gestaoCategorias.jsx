@@ -110,7 +110,7 @@ export default function GestaoCategorias() {
         title="Categorias de interesse"
         description={`Escolha os assuntos que os usuários podem selecionar nas preferências. Mantenha pelo menos ${MINIMUM_AVAILABLE_CATEGORIES} disponíveis e clique em Salvar disponibilidade para aplicar as mudanças.`}
         loading={loading}
-        itemColors="border-transparent bg-[#FBF7E5]"
+        itemColors="border-transparent bg-accent"
         items={
           loading || categories.length > 0
             ? [
@@ -126,7 +126,7 @@ export default function GestaoCategorias() {
             <div className="relative w-full min-w-0 sm:max-w-xs">
               <Search
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-[#8190A8]"
+                className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-wisen-texto-suave"
               />
               <Input
                 type="search"
@@ -141,7 +141,7 @@ export default function GestaoCategorias() {
               type="button"
               onClick={saveCategories}
               disabled={loading || saving || !hasChanges}
-              className="h-11 w-full rounded-xl bg-[#101A40] px-2.5 text-xs font-semibold text-white shadow-2xs hover:bg-wisen-admin-primary-hover sm:w-auto"
+              className="h-11 w-full rounded-xl bg-wisen-acao px-2.5 text-xs font-semibold text-white shadow-2xs hover:bg-wisen-admin-primary-hover sm:w-auto"
             >
               {saving ? "Salvando..." : "Salvar disponibilidade"}
             </Button>
@@ -150,7 +150,7 @@ export default function GestaoCategorias() {
           {error && (
             <div
               role="alert"
-              className="flex flex-wrap items-center justify-between gap-3 px-4 pb-4 text-sm text-red-700 sm:px-5"
+              className="flex flex-wrap items-center justify-between gap-3 px-4 pb-4 text-sm text-red-700 dark:text-red-300 sm:px-5"
             >
               <span>{error}</span>
               {categories.length === 0 && (
@@ -177,7 +177,7 @@ export default function GestaoCategorias() {
                 <caption className="sr-only">
                   Disponibilidade das categorias nas preferências
                 </caption>
-                <thead className="border-y border-[#E8EDF4] bg-[#E8EFFA]">
+                <thead className="border-y border-wisen-borda bg-secondary">
                   <tr className="text-[10px] font-semibold tracking-wider text-wisen-titulo uppercase">
                     <th scope="col" className="w-full px-4 py-3 sm:px-5">
                       Categoria
@@ -190,7 +190,7 @@ export default function GestaoCategorias() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EDF0F5]">
+                <tbody className="divide-y divide-wisen-borda">
                   {visibleCategories.length === 0 && (
                     <tr>
                       <td colSpan={3} className="p-8 text-center text-wisen-texto-suave">
@@ -212,8 +212,8 @@ export default function GestaoCategorias() {
                         <span
                           className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
                             category.available
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-red-100 text-red-800"
+                              ? "bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300"
+                              : "bg-red-100 dark:bg-red-950/70 text-red-800 dark:text-red-300"
                           }`}
                         >
                           {category.available ? "Disponível" : "Oculta"}
@@ -228,7 +228,7 @@ export default function GestaoCategorias() {
                           }
                           onCheckedChange={(available) => toggleCategory(category.id, available)}
                           aria-label={`Disponibilizar ${category.name}`}
-                          className="align-middle data-checked:bg-[#EBDD80] data-unchecked:bg-[#ABB8CC] focus-visible:ring-[#EBDD80]/50"
+                          className="align-middle data-checked:bg-primary data-unchecked:bg-input focus-visible:ring-primary/50"
                         />
                       </td>
                     </tr>

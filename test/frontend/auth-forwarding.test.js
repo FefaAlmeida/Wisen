@@ -1,6 +1,42 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET, POST } from "../../frontend/src/app/api/[...segments]/route.js";
 
+describe("encaminhamento das interações do feed", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("encaminha o desinteresse ao backend com a sessão do cliente", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ saved: true }));
+    vi.stubGlobal("fetch", fetchMock);
+    const body = JSON.stringify({
+      eventId: crypto.randomUUID(),
+      type: "dismiss",
+      requestId: crypto.randomUUID(),
+    });
+    const request = new Request("http://localhost/api/feed/interactions", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: "http://localhost",
+        cookie: "sid=client",
+      },
+      body,
+    });
+
+    const response = await POST(request, {
+      params: Promise.resolve({ segments: ["feed", "interactions"] }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ saved: true });
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const [[url, options]] = fetchMock.mock.calls;
+    expect(url).toMatch(/\/feed\/interactions$/);
+    expect(options.method).toBe("POST");
+    expect(options.headers.cookie).toBe("sid=client");
+    expect(new TextDecoder().decode(options.body)).toBe(body);
+  });
+});
+
 describe("encaminhamento do webhook de cobrança", () => {
   afterEach(() => vi.unstubAllGlobals());
 

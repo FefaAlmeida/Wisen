@@ -45,6 +45,64 @@ after(async () => {
 });
 const call = (url, method = "GET", payload) =>
   app.inject({ url, method, payload, headers: { cookie }, remoteAddress: "10.80.0.2" });
+test("admin cadastra fonte RSS, rejeita duplicatas e solicita coleta", async () => {
+  const url = "/api/admin/sources";
+  const feedUrl = `https://example.test/${randomUUID()}/rss`;
+  const payload = { name: " Fonte cadastrada ", feedUrl, enabled: false };
+  assert.equal((await app.inject({ url, method: "POST", payload })).statusCode, 401);
+  assert.equal((await call(url, "POST", payload)).statusCode, 403);
+
+  const registration = await app.inject({
+    method: "POST",
+    url: "/api/auth/register",
+    remoteAddress: "10.80.0.26",
+    payload: {
+      name: "Admin de fontes",
+      email: `admin-${randomUUID()}@example.test`,
+      password: "senha-de-admin-123",
+    },
+  });
+  assert.equal(registration.statusCode, 201, registration.body);
+  const adminId = registration.json().user.id;
+  await pool.query("UPDATE users SET role='admin' WHERE id=$1", [adminId]);
+  const headers = { cookie: registration.headers["set-cookie"].split(";")[0] };
+  const create = (payload) => app.inject({ url, method: "POST", payload, headers });
+
+  assert.equal((await create({ ...payload, feedUrl: "file:///feed.xml" })).statusCode, 400);
+  const response = await create({ ...payload, feedUrl: `${feedUrl}#topo` });
+  assert.equal(response.statusCode, 201, response.body);
+  const source = response.json();
+  assert.equal(source.name, "Fonte cadastrada");
+  assert.equal(source.feed_url, feedUrl);
+  assert.equal(source.enabled, false);
+  assert.equal(source.internal_reading, false);
+  assert.equal((await create(payload)).statusCode, 409);
+
+  await pool.query(
+    `INSERT INTO sources(slug,name,feed_url,enabled,attribution,internal_reading)
+     VALUES('wisen-demo','Wisen — Demonstração','https://demo.wisen.invalid/feed',false,'Conteúdo fictício para demonstração de interface',true)
+     ON CONFLICT(slug) DO NOTHING`,
+  );
+  const listed = await app.inject({ url, headers });
+  assert.equal(listed.statusCode, 200, listed.body);
+  assert.ok(!listed.json().items.some(({ slug }) => slug === "wisen-demo"));
+  assert.deepEqual(
+    listed.json().items.find(({ id }) => id === source.id),
+    source,
+  );
+  const audit = await pool.query(
+    "SELECT action FROM admin_audit WHERE actor_id=$1 AND target_id=$2",
+    [adminId, source.id],
+  );
+  assert.deepEqual(audit.rows, [{ action: "source-create" }]);
+  const mutate = (payload) =>
+    app.inject({ url: "/api/admin/actions", method: "POST", headers, payload });
+  assert.equal((await mutate({ action: "source", id: source.id, enabled: true })).statusCode, 200);
+  assert.equal((await mutate({ action: "collect", id: source.id })).statusCode, 200);
+  const job = await pool.query("SELECT 1 FROM pgboss.job WHERE data->>'sourceId'=$1", [source.id]);
+  assert.equal(job.rowCount, 1);
+  assert.equal((await mutate({ action: "source", id: source.id, enabled: false })).statusCode, 200);
+});
 test("verificação usa token único; geração exige e-mail verificado", async () => {
   const concept = (
     await pool.query(
@@ -161,12 +219,69 @@ test("reservas concorrentes não ultrapassam teto e consumo desconhecido permane
   // Free known unbilled reservations so subsequent scenarios are independent.
   for (const result of successful.slice(1)) await budget.settle(result.value.id, null, true);
 });
+test("revisões de hoje mostram somente pendências da conta até o fim do dia", async () => {
+  const concepts = (
+    await pool.query(
+      "INSERT INTO concepts(name) SELECT $1 || ' ' || n FROM generate_series(1,6) n RETURNING id,name",
+      [`Revisão diária ${randomUUID()}`],
+    )
+  ).rows;
+  await pool.query(
+    `INSERT INTO reviews(user_id,concept_id,due_at,completed_at,format,question)
+     SELECT $1, concept_id,
+       (((now() AT TIME ZONE 'America/Sao_Paulo')::date + day_offset)::timestamp
+         AT TIME ZONE 'America/Sao_Paulo'),
+       CASE WHEN position=6 THEN now() END,'recall','{}'::jsonb
+     FROM unnest($2::uuid[], ARRAY[-3,-2,-1,0,1,0]) WITH ORDINALITY
+       AS due(concept_id,day_offset,position)`,
+    [user.id, concepts.map(({ id }) => id)],
+  );
+
+  const url = "/api/reviews/today";
+  const response = await call(url);
+  assert.equal(response.statusCode, 200, response.body);
+  const today = response.json();
+  assert.deepEqual({ ...today, items: today.items.map(({ id, ...item }) => item) }, {
+    total: 4,
+    items: concepts.slice(0, 3).map(({ id, name }) => ({ concept_id: id, name, overdue: true })),
+  });
+  const scheduled = await call(`/api/reviews?today=true&id=${today.items[0].id}`);
+  assert.equal(scheduled.statusCode, 200, scheduled.body);
+  assert.deepEqual(scheduled.json().items.map(({ id }) => id), [today.items[0].id]);
+  assert.equal((await app.inject({ url })).statusCode, 401);
+
+  const other = await app.inject({
+    method: "POST",
+    url: "/api/auth/register",
+    remoteAddress: "10.80.0.3",
+    payload: {
+      name: "Outra conta",
+      email: `reviews-${randomUUID()}@example.test`,
+      password: "senha-muito-segura",
+    },
+  });
+  assert.equal(other.statusCode, 201, other.body);
+  const otherReviews = await app.inject({
+    url,
+    headers: { cookie: other.headers["set-cookie"].split(";")[0] },
+  });
+  assert.equal(otherReviews.statusCode, 200, otherReviews.body);
+  assert.deepEqual(otherReviews.json(), { total: 0, items: [] });
+  const otherScheduled = await app.inject({
+    url: `/api/reviews?today=true&id=${today.items[0].id}`,
+    headers: { cookie: other.headers["set-cookie"].split(";")[0] },
+  });
+  assert.deepEqual(otherScheduled.json(), { items: [] });
+});
 test("questões não expõem gabarito; respostas são idempotentes e salvos persistem", async () => {
-  const c = (
-    await pool.query("INSERT INTO concepts(name) VALUES($1) RETURNING id", [
-      `Juros ${randomUUID()}`,
-    ])
-  ).rows[0];
+  const name = `Juros ${randomUUID()}`;
+  const c = (await pool.query("INSERT INTO concepts(name) VALUES($1) RETURNING id", [name]))
+    .rows[0];
+  const catalogUrl = `/api/concepts?q=${encodeURIComponent(name)}`;
+  const unassessed = await call(catalogUrl);
+  assert.equal(unassessed.statusCode, 200, unassessed.body);
+  assert.equal(unassessed.json().items[0].mastery_score, null);
+  assert.equal(unassessed.json().items[0].last_review, null);
   const _q = (
     await pool.query(
       "INSERT INTO question_bank(concept_id,prompt,options,correct_index,explanation,rubric) VALUES($1,'O que são juros?','[\"Custo do crédito\",\"Imposto\",\"Salário\",\"Câmbio\"]',0,'Juros representam o custo do crédito.','Mencionar custo do crédito') RETURNING id",
@@ -211,6 +326,23 @@ test("questões não expõem gabarito; respostas são idempotentes e salvos pers
     ])
   ).rows[0].mastery_score;
   assert.equal(score, 0.25);
+  const knowledge = await call("/api/knowledge");
+  assert.equal(knowledge.statusCode, 200, knowledge.body);
+  const overview = knowledge.json();
+  assert.equal(overview.items.find((item) => item.id === c.id)?.mastery_score, score);
+  assert.equal(overview.evolution.at(-1)?.score, 25);
+  assert.ok(overview.activity.some((item) => item.kind === "correct" && item.target_id === c.id));
+  const catalog = await call(`${catalogUrl}&status=gap`);
+  assert.equal(catalog.statusCode, 200, catalog.body);
+  const { items, counts } = catalog.json();
+  assert.deepEqual(counts, { total: 1, gap: 1, review: 0, mastered: 0 });
+  assert.equal(items[0].id, c.id);
+  assert.equal(items[0].mastery_score, score);
+  assert.ok(Number.isFinite(Date.parse(items[0].last_review)));
+  const detail = await call(`/api/concepts/${c.id}`);
+  assert.equal(Date.parse(detail.json().last_review), Date.parse(items[0].last_review));
+  const filtered = await call(`${catalogUrl}&status=mastered`);
+  assert.deepEqual(filtered.json().items, []);
   assert.equal((await call("/api/saved", "POST", { type: "concept", id: c.id })).statusCode, 200);
   assert.ok((await call("/api/saved")).json().items.some((s) => s.concept_id === c.id));
   assert.equal((await call("/api/admin/overview")).statusCode, 403);
@@ -351,6 +483,85 @@ test("análise estruturada cria evento, conceitos, relações e proveniência; c
       )
     ).rowCount,
   );
+  const canonical = (await pool.query("SELECT id,description FROM concepts WHERE name=$1", [name]))
+    .rows[0];
+  const secondArticle = (
+    await pool.query(
+      "INSERT INTO articles(source_id,url,title,content,processing_status) VALUES($1,$2,'Outra notícia sobre juros','Outro contexto para juros.','processed') RETURNING id",
+      [source.id, `https://example.test/${randomUUID()}`],
+    )
+  ).rows[0];
+  const secondTask = await tasks.create(null, {
+    operation: "analysis",
+    articleId: secondArticle.id,
+  });
+  await generationWorker(
+    pool,
+    { ...config, AI_BACKGROUND_GENERATION_ENABLED: true },
+    async (_, input) => {
+      assert.ok(
+        input.context.knownConcepts.some(
+          (candidate) => candidate.id === canonical.id && candidate.has_definition,
+        ),
+      );
+      return {
+        data: {
+          title: "Outra notícia sobre juros",
+          summary: "O mesmo conceito em outro contexto.",
+          event_id: null,
+          topics: ["Juros"],
+          concepts: [
+            { name, description: "", alias_of: canonical.id, aliases: [] },
+            {
+              name: prerequisite,
+              description: "Texto duplicado da segunda análise.",
+              alias_of: null,
+              aliases: [],
+            },
+          ],
+          entities: [],
+          relations: [],
+        },
+        usage: { input_tokens: 800, output_tokens: 300 },
+      };
+    },
+  )(secondTask.id);
+  const reused = (
+    await pool.query(
+      "SELECT c.id,c.description FROM article_concepts ac JOIN concepts c ON c.id=ac.concept_id WHERE ac.article_id=$1 ORDER BY c.name",
+      [secondArticle.id],
+    )
+  ).rows;
+  assert.equal(reused.length, 2);
+  assert.deepEqual(
+    reused.find(({ id }) => id === canonical.id),
+    canonical,
+  );
+  assert.ok(reused.some(({ description }) => description === "Custo do crédito."));
+  for (const remoteAddress of ["10.80.0.27", "10.80.0.28"]) {
+    const readerAccount = await app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      remoteAddress,
+      payload: {
+        name: "Leitor de conceitos",
+        email: `concept-reader-${randomUUID()}@example.test`,
+        password: "senha-muito-segura",
+      },
+    });
+    assert.equal(readerAccount.statusCode, 201, readerAccount.body);
+    const detail = await app.inject({
+      url: `/api/concepts/${canonical.id}`,
+      headers: { cookie: readerAccount.headers["set-cookie"].split(";")[0] },
+    });
+    assert.equal(detail.statusCode, 200, detail.body);
+    assert.equal(detail.json().description, canonical.description);
+  }
+  assert.equal(
+    (await pool.query("SELECT 1 FROM generation_tasks WHERE concept_id=$1", [canonical.id]))
+      .rowCount,
+    0,
+  );
   // Authenticate a dedicated administrator rather than granting permissions via request data.
   const registered = await app.inject({
     method: "POST",
@@ -417,11 +628,30 @@ test("análise estruturada cria evento, conceitos, relações e proveniência; c
       .events.find((item) => item.id === event.event_id)
       .articles.some((item) => item.id === article.id),
   );
+  const target = (
+    await pool.query(
+      "INSERT INTO events(title,summary,status,curated) VALUES('Agrupamento de teste','Resumo de teste','processed',false) RETURNING id,version",
+    )
+  ).rows[0];
+  assert.equal((await mutate({ action: "confirm-event", id: target.id })).statusCode, 409);
+  assert.equal(
+    (
+      await mutate({
+        action: "event",
+        id: target.id,
+        title: "Sem artigos",
+        summary: "Resumo",
+        reviewed: true,
+      })
+    ).statusCode,
+    409,
+  );
   const detached = await mutate({ action: "unassign", id: article.id });
   assert.equal(detached.statusCode, 200, detached.body);
   queue = await curation();
   assert.ok(queue.json().unassociated.some((item) => item.id === article.id));
   assert.equal(queue.json().events.find((item) => item.id === event.event_id).curated, false);
+  assert.equal(queue.json().events.find((item) => item.id === target.id).version, target.version);
   const moved = await mutate({ action: "move", id: article.id, targetId: event.event_id });
   assert.equal(moved.statusCode, 200, moved.body);
   queue = await curation();
@@ -450,23 +680,12 @@ test("análise estruturada cria evento, conceitos, relações e proveniência; c
   ).rows[0];
   assert.equal(pending.curated, false);
   assert.deepEqual(pending.topics, ["Economia", "Política"]);
-  const approved = await mutate({
-    action: "event",
-    id: event.event_id,
-    title: "Título conferido",
-    summary: "Resumo conferido.",
-    reviewed: true,
-  });
+  const approved = await mutate({ action: "confirm-event", id: event.event_id });
   assert.equal(approved.statusCode, 200, approved.body);
   assert.equal(
     (await curation()).json().events.find((item) => item.id === event.event_id).curated,
     true,
   );
-  const target = (
-    await pool.query(
-      "INSERT INTO events(title,summary,status,curated) VALUES('Agrupamento de teste','Resumo de teste','processed',true) RETURNING id",
-    )
-  ).rows[0];
   const merged = await mutate({ action: "merge", id: event.event_id, targetId: target.id });
   assert.equal(merged.statusCode, 200, merged.body);
   queue = await curation();

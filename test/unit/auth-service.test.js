@@ -24,8 +24,11 @@ function createAuthHarness() {
       const user = [...users.values()].find(({ id }) => id === userId);
       if (user) user.password_hash = passwordHash;
     },
-    async createSession(userId, tokenHash, expiresAt) {
+    async createSession(userId, tokenHash, expiresAt, passwordHash) {
+      const user = [...users.values()].find(({ id }) => id === userId);
+      if (!user?.active || user.password_hash !== passwordHash) return false;
       sessions.set(tokenHash, { userId, expiresAt });
+      return true;
     },
     async findSession(tokenHash) {
       const session = sessions.get(tokenHash);

@@ -1,3 +1,5 @@
+import { managedAccountFilter } from "../accounts/admin-users.js";
+
 export async function adminDashboard(pool) {
   const { rows } = await pool.query(`
     WITH clock AS (
@@ -14,7 +16,7 @@ export async function adminDashboard(pool) {
         clock.month - interval '5 months', clock.month, interval '1 month'
       ) AS series(month)
     ), clients AS (
-      SELECT id, name, created_at FROM users WHERE role = 'user'
+      SELECT id, name, created_at FROM users WHERE role = 'user' AND ${managedAccountFilter}
     ), reads AS (
       SELECT f.user_id, f.event_id, f.seconds
       FROM feed_progress f JOIN clients u ON u.id = f.user_id

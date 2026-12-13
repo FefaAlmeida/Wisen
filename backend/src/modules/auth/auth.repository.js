@@ -45,11 +45,14 @@ export function authRepository(pool) {
       });
     },
 
-    async createSession(userId, tokenHash, expiresAt) {
-      await pool.query(
-        "INSERT INTO auth_sessions(token_hash, user_id, expires_at) VALUES($1, $2, $3)",
-        [tokenHash, userId, expiresAt],
+    async createSession(userId, tokenHash, expiresAt, passwordHash) {
+      const { rowCount } = await pool.query(
+        `INSERT INTO auth_sessions(token_hash, user_id, expires_at)
+         SELECT $1,id,$3 FROM users WHERE id=$2 AND active AND password_hash=$4
+         FOR UPDATE`,
+        [tokenHash, userId, expiresAt, passwordHash],
       );
+      return rowCount === 1;
     },
 
     async findSession(tokenHash) {

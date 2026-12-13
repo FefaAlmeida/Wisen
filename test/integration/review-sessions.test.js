@@ -42,7 +42,7 @@ before(async () => {
     ])
   ).rows[0].id;
   await pool.query(
-    "INSERT INTO question_bank(concept_id,prompt,options,correct_index,explanation,rubric) VALUES($1,'Qual alternativa?','[\"Certa\",\"Outra\",\"Terceira\",\"Quarta\"]',0,'Explicação privada','Rubrica')",
+    "INSERT INTO question_bank(concept_id,prompt,options,correct_index,explanation,rubric,hint) VALUES($1,'Qual alternativa?','[\"Certa\",\"Outra\",\"Terceira\",\"Quarta\"]',0,'Explicação privada','Rubrica','Pense num exemplo')",
     [conceptId],
   );
 });
@@ -59,12 +59,100 @@ const call = (url, method = "GET", payload, sessionCookie = cookie) =>
     headers: { cookie: sessionCookie },
     remoteAddress: "10.76.0.3",
   });
+
+test("catálogo retorna a área da notícia e indica conceitos que precisam de questões", async () => {
+  const name = `Ciência ${randomUUID()}`;
+  const pending = (
+    await pool.query(
+      "INSERT INTO concepts(name,description) VALUES($1,'Uma definição') RETURNING id",
+      [name],
+    )
+  ).rows[0].id;
+  const event = (
+    await pool.query(
+      "INSERT INTO events(title,status,topics,started_at) VALUES($1,'processed',ARRAY['Ciência'],now()) RETURNING id",
+      [name],
+    )
+  ).rows[0].id;
+  await pool.query(
+    `INSERT INTO event_concepts(event_id,concept_id,source_type,source_id,method,confidence)
+     VALUES($1,$2,'event',$1,'manual',1),($1,$3,'event',$1,'manual',1)`,
+    [event, conceptId, pending],
+  );
+  const catalog = await call("/api/reviews/catalog");
+  assert.equal(catalog.statusCode, 200, catalog.body);
+  const items = catalog.json().items;
+  assert.equal(items.find(({ id }) => id === conceptId).area, "Ciência");
+  assert.deepEqual(items.find(({ id }) => id === pending), {
+    id: pending, name, area: "Ciência", total: 0,
+  });
+  const detail = await call(`/api/concepts/${pending}`);
+  assert.equal(detail.statusCode, 200, detail.body);
+  assert.equal(detail.json().has_review_questions, false);
+});
+
+test("uma lacuna melhora com acertos espaçados mesmo com uma única questão", async () => {
+  const concept = (
+    await pool.query("INSERT INTO concepts(name) VALUES($1) RETURNING id", [`Lacuna ${randomUUID()}`])
+  ).rows[0].id;
+  await pool.query(
+    `INSERT INTO question_bank(concept_id,prompt,options,correct_index,explanation,rubric)
+     VALUES($1,'Qual é a correta?','["Certa","Outra","Terceira","Quarta"]',0,'Explicação','Rubrica')`,
+    [concept],
+  );
+  const gap = await call("/api/interactions", "POST", {
+    conceptId: concept, type: "gap", requestId: randomUUID(),
+  });
+  assert.equal(gap.statusCode, 200, gap.body);
+  assert.equal(gap.json().status, "gap");
+
+  const pendingReview = async () => (
+    await pool.query(
+      `SELECT r.id,r.due_at,uc.next_review FROM reviews r
+       JOIN user_concepts uc USING(user_id,concept_id)
+       WHERE r.user_id=$1 AND r.concept_id=$2 AND r.completed_at IS NULL`,
+      [userId, concept],
+    )
+  ).rows[0];
+  let review = await pendingReview();
+  assert.ok(review);
+  for (const [answer, status, days, score] of [
+    [0, "gap", 1, 0.25],
+    [0, "review", 3, 0.5],
+    [0, "mastered", 7, 0.75],
+    [1, "review", 1, 0.5],
+  ]) {
+    await pool.query(
+      `UPDATE review_attempts a SET created_at=now()-interval '2 days' FROM reviews r
+       WHERE a.review_id=r.id AND r.user_id=$1 AND r.concept_id=$2`,
+      [userId, concept],
+    );
+    await pool.query("UPDATE reviews SET due_at=now() WHERE id=$1", [review.id]);
+    const result = await call("/api/reviews/answer", "POST", {
+      reviewId: review.id, answer, requestId: randomUUID(),
+    });
+    assert.equal(result.statusCode, 200, result.body);
+    const knowledge = result.json().knowledge;
+    assert.deepEqual([knowledge.status, knowledge.days, knowledge.score], [status, days, score]);
+    const next = await pendingReview();
+    assert.ok(next);
+    assert.notEqual(next.id, review.id);
+    assert.equal(next.due_at.toISOString(), knowledge.nextReview);
+    assert.equal(next.next_review.toISOString(), knowledge.nextReview);
+    review = next;
+  }
+  const overview = await call("/api/knowledge");
+  assert.equal(overview.statusCode, 200, overview.body);
+  assert.equal(overview.json().items.find(({ id }) => id === concept).status, "review");
+});
+
 test("sessões privadas persistem, ocultam gabaritos e não duplicam evidências", async () => {
   const requestId = randomUUID();
   const input = { conceptIds: [conceptId], format: "quiz", requestId };
   const created = await call("/api/reviews/sessions", "POST", input);
   assert.equal(created.statusCode, 200, created.body);
   const s = created.json();
+  assert.equal(s.items[0].hint, "Pense num exemplo");
   assert.equal(s.items[0].correta, undefined);
   assert.equal(s.items[0].explicacao, undefined);
   assert.equal((await call("/api/reviews/sessions", "POST", input)).json().id, s.id);

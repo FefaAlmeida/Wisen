@@ -20,6 +20,7 @@ const allowedRoots = new Set([
   "articles",
   "auth",
   "health",
+  "public-preview",
   "search",
   "billing",
   ...Object.keys(platformMethods),
@@ -47,6 +48,7 @@ const billingMethods = {
 async function forward(request, context) {
   const { segments } = await context.params;
   const [root, action] = segments ?? [];
+  const publicPreview = root === "public-preview";
   const billingWebhook = root === "billing" && action === "webhook";
 
   if (
@@ -63,6 +65,7 @@ async function forward(request, context) {
             (segments.length === 4 && /^[A-Z]{2}$/.test(segments[2]) && segments[3] === "states")))
       )) ||
     (root === "health" && segments.length !== 1) ||
+    (publicPreview && (segments.length !== 2 || !["news", "concepts"].includes(action))) ||
     (root === "search" && segments.length > 2) ||
     (root === "articles" && segments.length > 2)
   ) {
@@ -72,6 +75,10 @@ async function forward(request, context) {
   // 2. Restringe os métodos aceitos por recurso.
   const isMethodAllowed =
     platformMethods[root]?.includes(request.method) ||
+    (root === "feed" &&
+      action === "interactions" &&
+      segments.length === 2 &&
+      request.method === "POST") ||
     (root === "billing" && (action ? billingMethods[action] : "GET") === request.method) ||
     (root === "auth" && action === "session" && request.method === "GET") ||
     (root === "auth" && action === "profile" && request.method === "GET") ||
@@ -83,6 +90,7 @@ async function forward(request, context) {
       request.method === "POST") ||
     (root === "categories" && request.method === "GET") ||
     (root === "locations" && request.method === "GET") ||
+    (publicPreview && request.method === "GET") ||
     (root === "admin" && action === "categories" && ["GET", "PUT"].includes(request.method)) ||
     ((root === "articles" || root === "health") && request.method === "GET") ||
     (root === "search" && request.method === "GET") ||
@@ -111,7 +119,7 @@ async function forward(request, context) {
         ...(request.headers.get("content-type")
           ? { "content-type": request.headers.get("content-type") }
           : {}),
-        ...(request.headers.get("authorization")
+        ...(!publicPreview && request.headers.get("authorization")
           ? { authorization: request.headers.get("authorization") }
           : {}),
         ...(request.headers.get("x-forwarded-for")
@@ -122,7 +130,9 @@ async function forward(request, context) {
               "x-request-id": request.headers.get("x-request-id") ?? "",
               "x-signature": request.headers.get("x-signature") ?? "",
             }
-          : { cookie: request.headers.get("cookie") ?? "" }),
+          : publicPreview
+            ? {}
+            : { cookie: request.headers.get("cookie") ?? "" }),
       },
       body: ["GET", "HEAD"].includes(request.method) ? undefined : await request.arrayBuffer(),
       cache: "no-store",

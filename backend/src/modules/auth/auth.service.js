@@ -68,7 +68,13 @@ export function authService(repository) {
       }
       const { token, tokenHash } = createSessionToken();
       const maxAge = remember ? sessionDurationMs : 24 * 60 * 60 * 1000;
-      await repository.createSession(user.id, tokenHash, new Date(Date.now() + maxAge));
+      const created = await repository.createSession(
+        user.id,
+        tokenHash,
+        new Date(Date.now() + maxAge),
+        user.password_hash,
+      );
+      if (!created) throw invalidCredentials();
       return {
         user: { id: user.id, email: user.email, name: user.name, role: user.role },
         token,

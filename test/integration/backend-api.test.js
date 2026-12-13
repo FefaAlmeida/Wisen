@@ -12,6 +12,7 @@ const config = {
   FRONTEND_URL: "http://localhost:3000",
   PORT: 8080,
   MODEL_CACHE_DIR: "/tmp/wisen-test-models",
+  AI_DAILY_USER_LIMIT: 57,
   OPERATIONS_TOKEN: operationsToken,
 };
 let boss;
@@ -76,12 +77,93 @@ test("gestão lista todos os cadastros, incluindo contas antigas e bloqueadas", 
     headers: { cookie: admin.cookie },
   });
   assert.equal(response.statusCode, 200, response.body);
-  const { items } = response.json();
+  const { items, defaultGenerationLimit } = response.json();
+  assert.equal(defaultGenerationLimit, config.AI_DAILY_USER_LIMIT);
   assert.equal(items.filter((account) => account.email.startsWith(prefix)).length, 100);
   const listed = items.find((account) => account.id === older.body.user.id);
   assert.ok(listed, "a conta antiga deve aparecer na lista");
   assert.equal(listed.active, false);
   assert.equal(listed.email_verified_at, null);
+});
+
+test("gestão revoga sessões, restaura acesso e registra apenas mudanças reais", async () => {
+  const admin = await register();
+  const account = await register();
+  const adminId = admin.body.user.id;
+  const id = account.body.user.id;
+  await pool.query("UPDATE users SET role='admin' WHERE id=$1", [adminId]);
+  const action = (changes, cookie = admin.cookie) =>
+    app.inject({
+      method: "POST",
+      url: "/api/admin/actions",
+      headers: { cookie },
+      payload: { id, action: "user", ...changes },
+    });
+  const audit = (cookie) => app.inject({ url: "/api/admin/users/audit", headers: { cookie } });
+  const login = () =>
+    app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      remoteAddress: remoteIp(232),
+      payload: { email: account.body.user.email, password: "senha-de-teste-segura" },
+    });
+  const session = (cookie) => app.inject({ url: "/api/auth/session", headers: { cookie } });
+
+  assert.equal((await action({ active: false }, account.cookie)).statusCode, 403);
+  assert.equal((await audit(account.cookie)).statusCode, 403);
+  assert.equal((await action({ id: adminId.toUpperCase(), active: false })).statusCode, 409);
+  assert.equal((await action({ id: randomUUID(), active: false })).statusCode, 404);
+  assert.equal((await action({ generationLimit: 0 })).statusCode, 400);
+  assert.equal((await action({ role: "user" })).statusCode, 400);
+  assert.equal((await action({ active: false })).statusCode, 200);
+  assert.equal((await action({ active: false })).statusCode, 200);
+  assert.equal((await login()).statusCode, 401);
+  assert.equal((await session(account.cookie)).statusCode, 401);
+  assert.equal(
+    (await pool.query("SELECT 1 FROM auth_sessions WHERE user_id=$1", [id])).rowCount,
+    0,
+  );
+
+  assert.equal(
+    (await action({ active: true, generationLimit: 12, role: "admin" })).statusCode,
+    200,
+  );
+  assert.equal((await session(account.cookie)).statusCode, 401);
+  const loggedIn = await login();
+  assert.equal(loggedIn.statusCode, 200, loggedIn.body);
+  assert.equal(loggedIn.json().user.role, "admin");
+  const stored = await pool.query(
+    "SELECT active,generation_limit,role,updated_at > created_at AS changed FROM users WHERE id=$1",
+    [id],
+  );
+  assert.deepEqual(stored.rows[0], {
+    active: true,
+    generation_limit: 12,
+    role: "admin",
+    changed: true,
+  });
+
+  await pool.query(
+    `INSERT INTO admin_audit(actor_id,action,target_id)
+     SELECT $1,'source',$2 FROM generate_series(1,101)`,
+    [adminId, id],
+  );
+  const response = await audit(admin.cookie);
+  assert.equal(response.statusCode, 200, response.body);
+  const entries = response.json().items.filter((entry) => entry.target_id === id);
+  assert.deepEqual(
+    entries.map(({ before_data, after_data }) => [before_data, after_data]),
+    [
+      [
+        { role: "user", active: false, generation_limit: null },
+        { role: "admin", active: true, generationLimit: 12 },
+      ],
+      [
+        { role: "user", active: true, generation_limit: null },
+        { role: "user", active: false, generationLimit: null },
+      ],
+    ],
+  );
 });
 
 test("health, validação e proteção da sessão respondem corretamente", async () => {

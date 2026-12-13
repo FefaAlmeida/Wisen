@@ -42,20 +42,61 @@ after(async () => {
 const call = (url, method = "GET", payload) =>
   app.inject({ url, method, payload, headers: { cookie }, remoteAddress: "10.82.0.2" });
 
-test("demonstração preenche feed, filtros, conceitos, revisões e salvos e preserva progresso", async () => {
+test("gestão de usuários exclui a conta criada pelo seed de demonstração", async () => {
+  const registered = await app.inject({
+    url: "/api/auth/register",
+    method: "POST",
+    payload: { email: `admin-${randomUUID()}@example.test`, password: "senha-de-teste-segura" },
+  });
+  assert.equal(registered.statusCode, 201, registered.body);
+  const { id } = registered.json().user;
+  await pool.query("UPDATE users SET role='admin' WHERE id=$1", [id]);
+  const headers = { cookie: registered.headers["set-cookie"].split(";")[0] };
+  const response = await app.inject({ url: "/api/admin/users", headers });
+  assert.equal(response.statusCode, 200, response.body);
+  const { items } = response.json();
+  assert.ok(items.some((account) => account.id === id));
+  assert.ok(!items.some((account) => account.id === user.id));
+  const dashboard = await app.inject({ url: "/api/admin/dashboard", headers });
+  assert.equal(dashboard.statusCode, 200, dashboard.body);
+  assert.ok(!dashboard.json().activity.some((entry) => entry.id === user.id));
+  const action = await app.inject({
+    url: "/api/admin/actions",
+    method: "POST",
+    headers,
+    payload: { action: "user", id: user.id, active: false },
+  });
+  assert.equal(action.statusCode, 404);
+});
+
+test("demonstração preserva o progresso e lista somente os itens salvos pela API", async () => {
   const again = await seedDemo(pool, config);
   assert.equal(again.id, user.id);
   const read = platformRead(pool);
   const feed = await read.feed(user.id, { q: "Demonstração" });
   assert.equal(feed.filter((e) => e.title.startsWith("[Demonstração]")).length, 6);
   assert.ok((await read.feed(user.id, { topic: "Inflação" })).length);
-  assert.equal((await read.reviews(user.id)).length, 6);
-  assert.equal((await read.saved(user.id)).length, 2);
-  assert.equal(new Set((await read.knowledge(user.id)).map((c) => c.status)).size, 3);
-  const review = (await read.reviews(user.id))[0];
+  assert.equal((await read.reviews(user.id, { mock: true })).length, 6);
+  assert.deepEqual((await call("/api/saved")).json().items, []);
+  const knowledge = await call("/api/knowledge");
+  assert.equal(knowledge.statusCode, 200, knowledge.body);
+  assert.equal(new Set(knowledge.json().items.map((c) => c.status)).size, 3);
+  const review = (await read.reviews(user.id, { mock: true }))[0];
+  const eventId = feed[0].id;
+  const saved = await call("/api/saved", "POST", { type: "event", id: eventId });
+  assert.equal(saved.statusCode, 200, saved.body);
   await pool.query("UPDATE reviews SET completed_at=now() WHERE id=$1", [review.id]);
   await seedDemo(pool, config);
-  assert.equal((await read.reviews(user.id)).length, 5);
+  assert.equal((await read.reviews(user.id, { mock: true })).length, 5);
+  const { items } = (await call("/api/saved")).json();
+  assert.deepEqual(
+    items.map((item) => item.event_id),
+    [eventId],
+  );
+  const removed = await call(`/api/saved/${items[0].id}`, "DELETE");
+  assert.equal(removed.statusCode, 200, removed.body);
+  await seedDemo(pool, config);
+  assert.deepEqual((await call("/api/saved")).json().items, []);
 });
 
 test("cliente sem e-mail confirmado gera explicação, trecho, questões e correção sem cobranças", async () => {
@@ -63,7 +104,7 @@ test("cliente sem e-mail confirmado gera explicação, trecho, questões e corre
   const event = (await read.feed(user.id, { q: "Demonstração" }))[0];
   const context = await read.event(user.id, event.id);
   const article = await read.article(context.articles[0].id);
-  const review = (await read.reviews(user.id))[0];
+  const review = (await read.reviews(user.id, { mock: true }))[0];
   const worker = generationWorker(pool, { ...config, AI_BACKGROUND_GENERATION_ENABLED: true });
   for (const payload of [
     { operation: "explanation", eventId: event.id },
@@ -111,6 +152,34 @@ test("cliente sem e-mail confirmado gera explicação, trecho, questões e corre
   });
   const next = await live.create(user.id, { operation: "explanation", eventId: event.id });
   assert.equal(next.status, "pending");
+});
+
+test("perguntas solicitadas pelo leitor alimentam o catálogo e agendam sua lacuna", async () => {
+  const conceptId = (
+    await pool.query(
+      "INSERT INTO concepts(name,description) VALUES($1,'Definição para praticar') RETURNING id",
+      [`Conceito ${randomUUID()}`],
+    )
+  ).rows[0].id;
+  const gap = await call("/api/interactions", "POST", {
+    conceptId, type: "gap", requestId: randomUUID(),
+  });
+  assert.equal(gap.statusCode, 200, gap.body);
+  const requested = await call("/api/generations", "POST", { operation: "questions", conceptId });
+  assert.equal(requested.statusCode, 202, requested.body);
+  const { id } = requested.json();
+  await generationWorker(pool, { ...config, AI_BACKGROUND_GENERATION_ENABLED: false })(id);
+  const generated = await call(`/api/generations/${id}`);
+  assert.equal(generated.json().status, "completed", generated.body);
+  const detail = await call(`/api/concepts/${conceptId}`);
+  assert.equal(detail.json().has_review_questions, true, detail.body);
+  const { items } = (await call("/api/reviews")).json();
+  assert.ok(items.some((item) => item.concept_id === conceptId));
+  const session = await call("/api/reviews/sessions", "POST", {
+    conceptIds: [conceptId], format: "quiz", requestId: randomUUID(),
+  });
+  assert.equal(session.statusCode, 200, session.body);
+  assert.ok(session.json().items.length);
 });
 
 test("seed não roda em produção e não cria mock no modo OpenAI", async () => {
@@ -172,7 +241,7 @@ test("disabled background never creates tasks or calls provider for queued analy
   assert.equal(scheduled.length, 0);
   const task = (
     await pool.query(
-      "INSERT INTO generation_tasks(operation,cache_key,input) VALUES('analysis',$1,'{}') RETURNING id",
+      "INSERT INTO generation_tasks(operation,cache_key,input) VALUES('analysis',$1,jsonb_build_object('provider','mock')) RETURNING id",
       [randomUUID()],
     )
   ).rows[0];

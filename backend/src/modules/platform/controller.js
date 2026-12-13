@@ -2,15 +2,25 @@ import { z } from "zod";
 import { ADMIN_ACTION_LOCK, transaction } from "../../database/index.js";
 import { enqueue } from "../../queue/index.js";
 import { MODEL_VERSION, QUEUES, SOURCES } from "../../shared.js";
+import {
+  adminUserAction,
+  adminUsersController,
+  managedAccountFilter,
+  updateAdminUser,
+} from "../accounts/admin-users.js";
 import { requirePaidPeriod } from "../billing/entitlements.js";
 import { budgetService } from "../generation/budget.js";
 import { generationMode } from "../generation/mode.js";
 import { taskService } from "../generation/tasks.js";
 import { adminDashboard } from "./admin-dashboard.js";
-import { feedInteraction, personalizedFeed } from "./feed.js";
+import { editorialController } from "./editorial.js";
+import { feedInteraction, personalizedFeed, readingSummary } from "./feed.js";
+import { knowledgeOverview } from "./knowledge.js";
 import { learningService } from "./learning.js";
+import { publicPreviewController } from "./public-preview.js";
 import { platformRead } from "./read.js";
 import { reviewController } from "./reviews.js";
+import { rssFeedUrl } from "./source-url.js";
 
 const id = z.uuid();
 const page = z.object({
@@ -21,14 +31,27 @@ const page = z.object({
   topic: z.string().max(120).default(""),
   sessionId: z.uuid().optional(),
 });
+const conceptPage = page.extend({
+  order: z.enum(["personalized", "recent", "alphabetical"]).default("alphabetical"),
+  status: z.enum(["gap", "review", "mastered"]).optional(),
+});
 const missing = () => Object.assign(new Error("Conteúdo não encontrado"), { statusCode: 404 });
 export function platformController(app, pool, boss, config) {
   const read = platformRead(pool),
-    learning = learningService(pool),
+    learning = learningService(pool, { allowMockQuestions: generationMode(config) === "mock" }),
     tasks = taskService(pool, boss, config),
     budget = budgetService(pool, config);
   reviewController(app, pool, config);
+  publicPreviewController(app, pool);
   const secured = { preHandler: app.authenticateClient };
+  const savedColumns = { article: "article_id", event: "event_id", concept: "concept_id" };
+  async function withSaved(data, userId, type) {
+    const { rows } = await pool.query(
+      `SELECT id FROM saved_contents WHERE user_id=$1 AND ${savedColumns[type]}=$2`,
+      [userId, data.id],
+    );
+    return { ...data, saved_id: rows[0]?.id ?? null };
+  }
   const paid = {
     preHandler: [
       app.authenticateClient,
@@ -46,6 +69,7 @@ export function platformController(app, pool, boss, config) {
         .catch((error) => req.log.warn({ err: error }, "Feed profile queue unavailable"));
     return personalizedFeed(pool, req.user.id, req.query);
   });
+  app.get("/api/feed/reading-summary", secured, (req) => readingSummary(pool, req.user.id));
   app.post(
     "/api/feed/interactions",
     {
@@ -64,24 +88,26 @@ export function platformController(app, pool, boss, config) {
   app.get("/api/events/:id", { ...secured, schema: { params: z.object({ id }) } }, async (req) => {
     const data = await read.event(req.user.id, req.params.id);
     if (!data) throw missing();
-    return data;
+    return withSaved(data, req.user.id, "event");
   });
   app.get("/api/reading/:id", { ...secured, schema: { params: z.object({ id }) } }, async (req) => {
     const data = await read.article(req.params.id);
     if (!data) throw missing();
     if (!data.internal_reading) data.content = null;
-    return data;
+    return withSaved(data, req.user.id, "article");
   });
-  app.get("/api/concepts", { ...secured, schema: { querystring: page } }, async (req) => ({
-    items: await read.concepts(req.user.id, req.query),
-  }));
+  app.get("/api/concepts", { ...secured, schema: { querystring: conceptPage } }, (req) =>
+    read.concepts(req.user.id, req.query),
+  );
   app.get(
     "/api/concepts/:id",
     { ...secured, schema: { params: z.object({ id }) } },
     async (req) => {
-      const data = await read.concept(req.user.id, req.params.id);
+      const data = await read.concept(req.user.id, req.params.id, {
+        mock: generationMode(config) === "mock",
+      });
       if (!data) throw missing();
-      return data;
+      return withSaved(data, req.user.id, "concept");
     },
   );
   app.get(
@@ -89,8 +115,12 @@ export function platformController(app, pool, boss, config) {
     { ...secured, schema: { querystring: z.object({ q: z.string().trim().min(2).max(200) }) } },
     (req) => read.search(req.user.id, req.query.q),
   );
-  app.get("/api/knowledge", paid, async (req) => ({ items: await read.knowledge(req.user.id) }));
-  app.get("/api/reviews", paid, async (req) => ({ items: await read.reviews(req.user.id) }));
+  app.get("/api/knowledge", paid, (req) => knowledgeOverview(pool, req.user.id));
+  app.get(
+    "/api/reviews",
+    { ...paid, schema: { querystring: z.object({ today: z.literal("true").optional(), id: id.optional() }) } },
+    async (req) => ({ items: await read.reviews(req.user.id, { ...req.query, mock: generationMode(config) === "mock" }) }),
+  );
   app.post(
     "/api/reviews/answer",
     {
@@ -146,9 +176,7 @@ export function platformController(app, pool, boss, config) {
       schema: { body: z.object({ type: z.enum(["article", "event", "concept"]), id }) },
     },
     async (req) => {
-      const column = { article: "article_id", event: "event_id", concept: "concept_id" }[
-        req.body.type
-      ];
+      const column = savedColumns[req.body.type];
       const item =
         req.body.type === "article"
           ? await read.article(req.body.id)
@@ -156,11 +184,12 @@ export function platformController(app, pool, boss, config) {
             ? await read.event(req.user.id, req.body.id)
             : await read.concept(req.user.id, req.body.id);
       if (!item) throw missing();
-      await pool.query(
-        `INSERT INTO saved_contents(user_id,${column}) VALUES($1,$2) ON CONFLICT(user_id,${column}) DO NOTHING`,
+      const { rows } = await pool.query(
+        `INSERT INTO saved_contents(user_id,${column}) VALUES($1,$2)
+         ON CONFLICT(user_id,${column}) DO UPDATE SET ${column}=EXCLUDED.${column} RETURNING id`,
         [req.user.id, req.body.id],
       );
-      return { saved: true };
+      return { saved: true, id: rows[0].id };
     },
   );
   app.delete(
@@ -176,7 +205,7 @@ export function platformController(app, pool, boss, config) {
   );
   const generationBody = z
     .object({
-      operation: z.enum(["explanation", "concept", "passage", "deepen", "grade"]),
+      operation: z.enum(["explanation", "concept", "passage", "deepen", "grade", "questions"]),
       eventId: id.optional(),
       articleId: id.optional(),
       conceptId: id.optional(),
@@ -194,18 +223,27 @@ export function platformController(app, pool, boss, config) {
         ctx.addIssue({ code: "custom", message: "Selecione um conteúdo ou uma revisão válida" });
       if (v.operation === "passage" && (!v.articleId || !v.passage))
         ctx.addIssue({ code: "custom", message: "Selecione um trecho de artigo" });
+      if (v.operation === "questions" && !v.conceptId)
+        ctx.addIssue({ code: "custom", message: "Selecione um conceito para elaborar questões" });
     });
   app.post(
     "/api/generations",
     { ...paid, schema: { body: generationBody } },
     async (req, reply) => {
+      if (generationMode(config) !== "mock" && !config.OPENAI_API_KEY)
+        return reply.code(503).send({
+          code: "AI_UNAVAILABLE",
+          message: "A geração de novos conteúdos está temporariamente indisponível.",
+        });
       const user = (
         await pool.query("SELECT email_verified_at FROM users WHERE id=$1", [req.user.id])
       ).rows[0];
       if (!user.email_verified_at && generationMode(config) !== "mock")
         return reply.code(403).send({
           code: "EMAIL_UNVERIFIED",
-          message: "Confirme seu e-mail para gerar explicações",
+          message: req.body.operation === "questions"
+            ? "Confirme seu e-mail para preparar questões"
+            : "Confirme seu e-mail para gerar explicações",
         });
       return reply.code(202).send(await tasks.create(req.user.id, req.body));
     },
@@ -266,15 +304,30 @@ export function platformController(app, pool, boss, config) {
     },
     counts: (
       await pool.query(
-        `SELECT (SELECT count(*) FROM users) users,(SELECT count(*) FROM articles) articles,(SELECT count(*) FROM events WHERE lifecycle_status='active') events,(SELECT count(*) FROM concepts) concepts,(SELECT count(*) FROM generation_tasks WHERE status IN ('failed','paused')) errors`,
+        `SELECT (SELECT count(*) FROM users WHERE ${managedAccountFilter}) users,(SELECT count(*) FROM articles) articles,(SELECT count(*) FROM events WHERE lifecycle_status='active') events,(SELECT count(*) FROM concepts) concepts,(SELECT count(*) FROM generation_tasks WHERE status IN ('failed','paused')) errors`,
       )
     ).rows[0],
   }));
+  editorialController(app, admin, pool, boss, config);
+  adminUsersController(app, admin, pool, config);
   app.get("/api/admin/dashboard", admin, async () => adminDashboard(pool));
+  app.get(
+    "/api/admin/articles/:id",
+    { ...admin, schema: { params: z.object({ id }) } },
+    async (req) => {
+      const { rows } = await pool.query(
+        `SELECT a.title,a.url,a.content,a.processing_status,a.visible,s.name AS source
+         FROM articles a JOIN sources s ON s.id=a.source_id WHERE a.id=$1`,
+        [req.params.id],
+      );
+      if (!rows[0]) throw missing();
+      return rows[0];
+    },
+  );
   app.get("/api/admin/curation", admin, async () => ({
     events: (
       await pool.query(`
-      SELECT e.id,e.title,e.summary,e.topics,e.curated,e.started_at,
+      SELECT e.id,e.title,e.summary,e.topics,e.curated,e.started_at,e.version,
         COALESCE((SELECT jsonb_agg(jsonb_build_object('id',a.id,'title',a.title,'url',a.url,'published_at',a.published_at,'source',s.name) ORDER BY a.published_at DESC NULLS LAST,a.id)
           FROM event_articles ea JOIN articles a ON a.id=ea.article_id JOIN sources s ON s.id=a.source_id WHERE ea.event_id=e.id),'[]'::jsonb) articles
       FROM events e WHERE e.lifecycle_status='active' ORDER BY e.curated,e.updated_at DESC
@@ -290,16 +343,13 @@ export function platformController(app, pool, boss, config) {
     ).rows,
   }));
   const lists = {
-    sources: "SELECT * FROM sources ORDER BY name",
+    sources: "SELECT * FROM sources WHERE slug <> 'wisen-demo' ORDER BY name",
     articles:
       "SELECT id,title,url,processing_status,last_error,visible,source_id FROM articles ORDER BY created_at DESC LIMIT 100",
     events: "SELECT * FROM events ORDER BY updated_at DESC LIMIT 100",
     concepts:
       "SELECT c.*,COALESCE((SELECT jsonb_agg(alias) FROM concept_aliases WHERE concept_id=c.id),'[]') aliases FROM concepts c ORDER BY name LIMIT 100",
     entities: "SELECT * FROM entities ORDER BY name LIMIT 100",
-    users: `SELECT id,name,email,role,active,email_verified_at,generation_limit,created_at,
-        avatar_data_url IS NOT NULL AS has_avatar
-      FROM users ORDER BY created_at DESC,id DESC`,
     tasks:
       "SELECT id,operation,status,error,created_at FROM generation_tasks ORDER BY created_at DESC LIMIT 100",
     charges:
@@ -311,20 +361,42 @@ export function platformController(app, pool, boss, config) {
     { ...admin, schema: { params: z.object({ resource: z.enum(Object.keys(lists)) }) } },
     async (req) => ({ items: (await pool.query(lists[req.params.resource])).rows }),
   );
-  app.get(
-    "/api/admin/users/:id/avatar",
-    { ...admin, schema: { params: z.object({ id }) } },
+  app.post(
+    "/api/admin/sources",
+    {
+      ...admin,
+      schema: {
+        body: z.object({
+          name: z.string().trim().min(1).max(150),
+          feedUrl: z.string().trim().min(1).max(2048),
+          enabled: z.boolean(),
+        }),
+      },
+    },
     async (req, reply) => {
-      reply.header("Cache-Control", "no-store");
-      const { rows } = await pool.query("SELECT avatar_data_url FROM users WHERE id=$1", [
-        req.params.id,
-      ]);
-      const avatar = rows[0]?.avatar_data_url?.match(
-        /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/,
-      );
-      if (!avatar) return reply.code(404).send({ message: "Foto de perfil não encontrada" });
-      const [, contentType, base64] = avatar;
-      return reply.type(contentType).send(Buffer.from(base64, "base64"));
+      const { name, feedUrl, enabled } = req.body;
+      const url = rssFeedUrl(feedUrl);
+      if (!url)
+        return reply.code(400).send({ message: "Informe uma URL HTTPS pública para o feed." });
+      const source = await transaction(pool, async (c) => {
+        const {
+          rows: [item],
+        } = await c.query(
+          `INSERT INTO sources(slug,name,feed_url,enabled,feed_only)
+           VALUES('rss-' || gen_random_uuid(),$1,$2,$3,true)
+           ON CONFLICT(feed_url) DO NOTHING RETURNING *`,
+          [name, url.href, enabled],
+        );
+        if (item)
+          await c.query(
+            "INSERT INTO admin_audit(actor_id,action,target_id,after_data) VALUES($1,'source-create',$2,$3)",
+            [req.user.id, item.id, item],
+          );
+        return item;
+      });
+      if (!source)
+        return reply.code(409).send({ message: "Já existe uma fonte com esse endereço." });
+      return reply.code(201).send(source);
     },
   );
   const action = z.discriminatedUnion("action", [
@@ -332,13 +404,7 @@ export function platformController(app, pool, boss, config) {
     z.object({ action: z.literal("collect"), id }),
     z.object({ action: z.literal("article"), id, visible: z.boolean() }),
     z.object({ action: z.literal("reprocess"), id }),
-    z.object({
-      action: z.literal("user"),
-      id,
-      active: z.boolean(),
-      generationLimit: z.number().int().min(1).max(10000),
-      role: z.literal("admin").optional(),
-    }),
+    adminUserAction,
     z.object({
       action: z.literal("concept"),
       id,
@@ -349,11 +415,12 @@ export function platformController(app, pool, boss, config) {
     z.object({
       action: z.literal("event"),
       id,
-      title: z.string().min(1).max(300),
-      summary: z.string().min(1).max(10000),
+      title: z.string().trim().min(1).max(300),
+      summary: z.string().trim().min(1).max(10000),
       category: z.string().trim().min(1).max(120).optional(),
       reviewed: z.boolean().optional(),
     }),
+    z.object({ action: z.literal("confirm-event"), id }),
     z.object({ action: z.literal("merge"), id, targetId: id }),
     z.object({ action: z.literal("move"), id, targetId: id.nullable() }),
     z.object({ action: z.literal("unassign"), id }),
@@ -377,21 +444,15 @@ export function platformController(app, pool, boss, config) {
     await transaction(pool, async (c) => {
       await c.query("SELECT pg_advisory_xact_lock($1)", [ADMIN_ACTION_LOCK]);
       const b = req.body;
-      if (b.action === "user") {
-        const actor = await c.query("SELECT 1 FROM users WHERE id=$1 AND role='admin' AND active", [
-          req.user.id,
-        ]);
-        if (!actor.rowCount)
-          throw Object.assign(new Error("Acesso administrativo necessário"), { statusCode: 403 });
-      }
+      if (b.action === "user") return updateAdminUser(c, req.user.id, b);
       const table = {
         source: "sources",
         collect: "sources",
         article: "articles",
         reprocess: "articles",
-        user: "users",
         concept: "concepts",
         event: "events",
+        "confirm-event": "events",
         merge: "events",
         move: "articles",
         unassign: "articles",
@@ -406,10 +467,19 @@ export function platformController(app, pool, boss, config) {
         )
       ).rows[0];
       if (!before) throw missing();
+      let affectedEvents = [];
+      if (b.action === "article" || b.action === "reprocess") {
+        const { rows } = await c.query(
+          "SELECT event_id AS id FROM event_articles WHERE article_id=$1",
+          [b.id],
+        );
+        affectedEvents = rows.map(({ id }) => id);
+      }
       if (b.action === "source")
         await c.query("UPDATE sources SET enabled=$2 WHERE id=$1", [b.id, b.enabled]);
       if (b.action === "collect") {
-        if (!SOURCES.some((s) => s.feed === before.data.feed_url)) throw missing();
+        if (!before.data.feed_only && !SOURCES.some((s) => s.feed === before.data.feed_url))
+          throw missing();
         await enqueue(boss, c, QUEUES.collect, { sourceId: b.id });
       }
       if (b.action === "article")
@@ -428,15 +498,6 @@ export function platformController(app, pool, boss, config) {
         await c.query("DELETE FROM article_analyses WHERE article_id=$1", [b.id]);
         await enqueue(boss, c, QUEUES.article, { articleId: b.id });
       }
-      if (b.action === "user") {
-        if (b.id === req.user.id && !b.active)
-          throw Object.assign(new Error("Não desative a própria conta"), { statusCode: 400 });
-        await c.query(
-          "UPDATE users SET active=$2,generation_limit=$3,role=COALESCE($4,role) WHERE id=$1",
-          [b.id, b.active, b.generationLimit, b.role ?? null],
-        );
-        if (!b.active) await c.query("DELETE FROM auth_sessions WHERE user_id=$1", [b.id]);
-      }
       if (b.action === "concept") {
         await c.query("UPDATE concepts SET name=$2,description=$3,curated=true WHERE id=$1", [
           b.id,
@@ -450,6 +511,29 @@ export function platformController(app, pool, boss, config) {
             alias,
           ]);
       }
+      if (
+        ["event", "confirm-event", "merge"].includes(b.action) &&
+        before.data.lifecycle_status !== "active"
+      )
+        throw missing();
+      if (b.action === "confirm-event" || (b.action === "event" && b.reviewed !== false)) {
+        const linked = await c.query("SELECT 1 FROM event_articles WHERE event_id=$1 LIMIT 1", [
+          b.id,
+        ]);
+        if (!linked.rowCount)
+          throw Object.assign(new Error("Associe pelo menos um artigo ao evento para confirmar."), {
+            statusCode: 409,
+          });
+        if (b.action === "confirm-event" && !before.data.summary?.trim())
+          throw Object.assign(new Error("Preencha o resumo do evento para confirmar."), {
+            statusCode: 409,
+          });
+      }
+      if (b.action === "confirm-event")
+        await c.query(
+          "UPDATE events SET curated=true,updated_at=now() WHERE id=$1 AND NOT curated",
+          [b.id],
+        );
       if (b.action === "event")
         await c.query(
           "UPDATE events SET title=$2,summary=$3,topics=CASE WHEN $4::text IS NULL THEN topics ELSE ARRAY[$4::text] || array_remove(topics[2:],$4::text) END,curated=COALESCE($5,true),version=version+1,updated_at=now() WHERE id=$1",
@@ -475,21 +559,18 @@ export function platformController(app, pool, boss, config) {
           b.id,
           b.targetId,
         ]);
-        await c.query(
-          "UPDATE events SET lifecycle_status='merged',curated=true,version=version+1 WHERE id=$1",
-          [b.id],
-        );
-        await c.query(
-          "UPDATE events SET curated=false,version=version+1,updated_at=now() WHERE id=$1",
-          [b.targetId],
-        );
+        await c.query("UPDATE events SET lifecycle_status='merged',curated=true WHERE id=$1", [
+          b.id,
+        ]);
+        await c.query("UPDATE events SET curated=false,updated_at=now() WHERE id=$1", [b.targetId]);
+        affectedEvents = [b.id, b.targetId];
       }
       if (b.action === "move") {
         let target = b.targetId;
         if (!target)
           target = (
             await c.query(
-              "INSERT INTO events(title,started_at,status,curated) SELECT title,published_at,'processed',true FROM articles WHERE id=$1 RETURNING id",
+              "INSERT INTO events(title,started_at,status,curated) SELECT title,published_at,'pending_enrichment',true FROM articles WHERE id=$1 RETURNING id",
               [b.id],
             )
           ).rows[0].id;
@@ -502,10 +583,11 @@ export function platformController(app, pool, boss, config) {
           ).rowCount
         )
           throw missing();
-        await c.query(
-          "UPDATE events SET curated=false,updated_at=now() WHERE id=$1 OR id IN (SELECT event_id FROM event_articles WHERE article_id=$2)",
+        const { rows } = await c.query(
+          "UPDATE events SET curated=false,updated_at=now() WHERE id=$1 OR id IN (SELECT event_id FROM event_articles WHERE article_id=$2) RETURNING id",
           [target, b.id],
         );
+        affectedEvents = rows.map(({ id }) => id);
         await c.query(
           "INSERT INTO event_articles(article_id,event_id) VALUES($1,$2) ON CONFLICT(article_id) DO UPDATE SET event_id=excluded.event_id",
           [b.id, target],
@@ -513,23 +595,34 @@ export function platformController(app, pool, boss, config) {
         await c.query("UPDATE articles SET curated=true WHERE id=$1", [b.id]);
       }
       if (b.action === "unassign") {
-        await c.query(
-          "UPDATE events SET curated=false,updated_at=now() WHERE id IN (SELECT event_id FROM event_articles WHERE article_id=$1)",
+        const { rows } = await c.query(
+          "UPDATE events SET curated=false,updated_at=now() WHERE id IN (SELECT event_id FROM event_articles WHERE article_id=$1) RETURNING id",
           [b.id],
         );
+        affectedEvents = rows.map(({ id }) => id);
         await c.query("DELETE FROM event_articles WHERE article_id=$1", [b.id]);
         await c.query("UPDATE articles SET curated=true WHERE id=$1", [b.id]);
       }
-      if (["move", "unassign", "merge", "article", "reprocess"].includes(b.action)) {
-        await c.query("DELETE FROM event_concepts WHERE method <> 'manual'");
+      if (affectedEvents.length) {
         await c.query(
-          "INSERT INTO event_concepts(event_id,concept_id,source_type,source_id,method,model,confidence) SELECT DISTINCT ON(ea.event_id,ac.concept_id) ea.event_id,ac.concept_id,ac.source_type,ac.source_id,ac.method,ac.model,ac.confidence FROM event_articles ea JOIN articles a ON a.id=ea.article_id AND a.visible JOIN article_concepts ac ON ac.article_id=a.id ORDER BY ea.event_id,ac.concept_id,ac.created_at DESC ON CONFLICT DO NOTHING",
+          "DELETE FROM event_concepts WHERE event_id=ANY($1::uuid[]) AND method <> 'manual'",
+          [affectedEvents],
         );
-        await c.query("DELETE FROM event_entities WHERE method <> 'manual'");
         await c.query(
-          "INSERT INTO event_entities(event_id,entity_id,source_type,source_id,method,model,confidence) SELECT DISTINCT ON(ea.event_id,ac.entity_id) ea.event_id,ac.entity_id,ac.source_type,ac.source_id,ac.method,ac.model,ac.confidence FROM event_articles ea JOIN articles a ON a.id=ea.article_id AND a.visible JOIN article_entities ac ON ac.article_id=a.id ORDER BY ea.event_id,ac.entity_id,ac.created_at DESC ON CONFLICT DO NOTHING",
+          "INSERT INTO event_concepts(event_id,concept_id,source_type,source_id,method,model,confidence) SELECT DISTINCT ON(ea.event_id,ac.concept_id) ea.event_id,ac.concept_id,ac.source_type,ac.source_id,ac.method,ac.model,ac.confidence FROM event_articles ea JOIN articles a ON a.id=ea.article_id AND a.visible JOIN article_concepts ac ON ac.article_id=a.id WHERE ea.event_id=ANY($1::uuid[]) ORDER BY ea.event_id,ac.concept_id,ac.created_at DESC ON CONFLICT DO NOTHING",
+          [affectedEvents],
         );
-        await c.query("UPDATE events SET version=version+1");
+        await c.query(
+          "DELETE FROM event_entities WHERE event_id=ANY($1::uuid[]) AND method <> 'manual'",
+          [affectedEvents],
+        );
+        await c.query(
+          "INSERT INTO event_entities(event_id,entity_id,source_type,source_id,method,model,confidence) SELECT DISTINCT ON(ea.event_id,ac.entity_id) ea.event_id,ac.entity_id,ac.source_type,ac.source_id,ac.method,ac.model,ac.confidence FROM event_articles ea JOIN articles a ON a.id=ea.article_id AND a.visible JOIN article_entities ac ON ac.article_id=a.id WHERE ea.event_id=ANY($1::uuid[]) ORDER BY ea.event_id,ac.entity_id,ac.created_at DESC ON CONFLICT DO NOTHING",
+          [affectedEvents],
+        );
+        await c.query("UPDATE events SET version=version+1 WHERE id=ANY($1::uuid[])", [
+          affectedEvents,
+        ]);
       }
       if (b.action === "relation") {
         if (b.remove)

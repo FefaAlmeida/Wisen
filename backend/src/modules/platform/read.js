@@ -1,3 +1,6 @@
+const conceptStatus =
+  "CASE WHEN uc.next_review < now() AND uc.status = 'mastered' THEN 'review' ELSE uc.status END";
+
 export function platformRead(pool) {
   return {
     async feed(userId, { order = "personalized", q = "", page = 1, limit = 12, topic = "" } = {}) {
@@ -60,7 +63,7 @@ export function platformRead(pool) {
       ).rows;
       const related = (
         await pool.query(
-          "SELECT e.id,e.title FROM event_relations r JOIN events e ON e.id=CASE WHEN r.from_id=$1 THEN r.to_id ELSE r.from_id END WHERE (r.from_id=$1 OR r.to_id=$1) AND e.lifecycle_status='active'",
+          "SELECT e.id,e.title FROM event_relations r JOIN events e ON e.id=CASE WHEN r.from_id=$1 THEN r.to_id ELSE r.from_id END WHERE (r.from_id=$1 OR r.to_id=$1) AND e.lifecycle_status='active' AND e.status='processed'",
           [id],
         )
       ).rows;
@@ -76,19 +79,50 @@ export function platformRead(pool) {
         ).rows[0] ?? null
       );
     },
-    async concepts(userId, { q = "", page = 1, limit = 30 } = {}) {
-      return (
-        await pool.query(
-          `SELECT c.*,uc.mastery_score,CASE WHEN uc.next_review<now() AND uc.status='mastered' THEN 'review' ELSE uc.status END status,uc.next_review FROM concepts c LEFT JOIN user_concepts uc ON uc.concept_id=c.id AND uc.user_id=$1 WHERE ($2='' OR c.name ILIKE '%'||$2||'%' OR EXISTS(SELECT 1 FROM concept_aliases ca WHERE ca.concept_id=c.id AND ca.alias ILIKE '%'||$2||'%')) ORDER BY c.name,c.id LIMIT $3 OFFSET $4`,
-          [userId, q, limit, (page - 1) * limit],
-        )
-      ).rows;
+    async concepts(userId, { q = "", page = 1, limit = 30, status, order = "alphabetical" } = {}) {
+      const { rows } = await pool.query(
+        `WITH matches AS (
+           SELECT c.*, uc.mastery_score, ${conceptStatus} AS status, uc.last_review, uc.next_review,
+                  uc.last_exposure
+           FROM concepts c
+           LEFT JOIN user_concepts uc ON uc.concept_id = c.id AND uc.user_id = $1
+           WHERE $2 = '' OR c.name ILIKE '%' || $2 || '%'
+              OR EXISTS (
+                SELECT 1 FROM concept_aliases ca
+                WHERE ca.concept_id = c.id AND ca.alias ILIKE '%' || $2 || '%'
+              )
+         )
+         SELECT ARRAY(
+           SELECT to_jsonb(m) - 'last_exposure'
+           FROM matches m
+           WHERE $5::text IS NULL OR m.status = $5
+           ORDER BY
+             CASE WHEN $6 = 'personalized' THEN coalesce(m.status IN ('gap', 'review'), false) END DESC,
+             CASE WHEN $6 = 'personalized' THEN greatest(m.last_review, m.last_exposure) END DESC NULLS LAST,
+             CASE WHEN $6 = 'recent' THEN m.created_at END DESC NULLS LAST,
+             m.name, m.id
+           LIMIT $3 OFFSET $4
+         ) AS items,
+         json_build_object(
+           'total', count(*),
+           'gap', count(*) FILTER (WHERE status = 'gap'),
+           'review', count(*) FILTER (WHERE status = 'review'),
+           'mastered', count(*) FILTER (WHERE status = 'mastered')
+         ) AS counts
+         FROM matches`,
+        [userId, q, limit, (page - 1) * limit, status ?? null, order],
+      );
+      return rows[0];
     },
-    async concept(userId, id) {
+    async concept(userId, id, { mock = false } = {}) {
       const concept = (
         await pool.query(
-          "SELECT c.*,uc.mastery_score,CASE WHEN uc.next_review<now() AND uc.status='mastered' THEN 'review' ELSE uc.status END status,uc.next_review FROM concepts c LEFT JOIN user_concepts uc ON uc.concept_id=c.id AND uc.user_id=$2 WHERE c.id=$1",
-          [id, userId],
+          `SELECT c.*, uc.mastery_score, ${conceptStatus} AS status, uc.next_review, uc.last_review,
+             EXISTS(SELECT 1 FROM question_bank q WHERE q.concept_id=c.id
+               AND ($3 OR q.prompt NOT LIKE '[Demonstração]%')) AS has_review_questions
+           FROM concepts c LEFT JOIN user_concepts uc ON uc.concept_id=c.id AND uc.user_id=$2
+           WHERE c.id=$1`,
+          [id, userId, mock],
         )
       ).rows[0];
       if (!concept) return null;
@@ -115,26 +149,35 @@ export function platformRead(pool) {
       ).rows;
       return { ...concept, aliases, relations, events, history };
     },
-    async knowledge(userId) {
+    async reviews(userId, { today, id, mock = false } = {}) {
       return (
         await pool.query(
-          `SELECT c.id,c.name,uc.*,CASE WHEN uc.next_review<now() AND uc.status='mastered' THEN 'review' ELSE uc.status END display_status FROM user_concepts uc JOIN concepts c ON c.id=uc.concept_id WHERE user_id=$1 ORDER BY uc.next_review NULLS LAST,c.name`,
-          [userId],
-        )
-      ).rows;
-    },
-    async reviews(userId) {
-      return (
-        await pool.query(
-          "SELECT r.id,r.concept_id,r.due_at,r.format,r.question,c.name FROM reviews r JOIN concepts c ON c.id=r.concept_id WHERE r.user_id=$1 AND r.completed_at IS NULL ORDER BY r.due_at LIMIT 100",
-          [userId],
+          `SELECT r.id,r.concept_id,r.due_at,r.format,r.question,c.name,
+                  NULLIF(trim(q.hint), '') AS hint
+           FROM reviews r JOIN concepts c ON c.id=r.concept_id
+           LEFT JOIN question_bank q ON q.id=r.question_id
+           WHERE r.user_id=$1 AND r.completed_at IS NULL AND ($2::uuid IS NULL OR r.id=$2)
+             AND ($4 OR (r.question->>'prompt' LIKE '[Demonstração]%') IS NOT TRUE)
+             AND (NOT $3 OR r.due_at < (((now() AT TIME ZONE 'America/Sao_Paulo')::date+1)::timestamp AT TIME ZONE 'America/Sao_Paulo'))
+           ORDER BY r.due_at,r.id LIMIT 100`,
+          [userId, id ?? null, today === "true", mock],
         )
       ).rows;
     },
     async saved(userId) {
       return (
         await pool.query(
-          "SELECT s.*,COALESCE(a.title,e.title,c.name) title FROM saved_contents s LEFT JOIN articles a ON a.id=s.article_id AND a.visible LEFT JOIN events e ON e.id=s.event_id AND e.lifecycle_status='active' LEFT JOIN concepts c ON c.id=s.concept_id WHERE s.user_id=$1 AND COALESCE(a.title,e.title,c.name) IS NOT NULL ORDER BY s.created_at DESC",
+          `SELECT s.id,s.concept_id,s.article_id,s.event_id,s.created_at,
+                  COALESCE(a.title,e.title,c.name) title,
+                  COALESCE(c.description,e.summary,left(a.content,350)) description,
+                  COALESCE(e.topics[1],source.name) category
+           FROM saved_contents s
+           LEFT JOIN articles a ON a.id=s.article_id AND a.visible
+           LEFT JOIN sources source ON source.id=a.source_id
+           LEFT JOIN events e ON e.id=s.event_id AND e.lifecycle_status='active' AND e.status='processed'
+           LEFT JOIN concepts c ON c.id=s.concept_id
+           WHERE s.user_id=$1 AND COALESCE(a.title,e.title,c.name) IS NOT NULL
+           ORDER BY s.created_at DESC,s.id DESC`,
           [userId],
         )
       ).rows;
@@ -142,7 +185,7 @@ export function platformRead(pool) {
     async search(userId, q) {
       return {
         events: await this.feed(userId, { q }),
-        concepts: await this.concepts(userId, { q }),
+        concepts: (await this.concepts(userId, { q })).items,
         articles: (
           await pool.query(
             "SELECT id,title,url FROM articles WHERE visible AND processing_status='processed' AND to_tsvector('portuguese',title||' '||COALESCE(content,'')) @@ plainto_tsquery('portuguese',$1) ORDER BY published_at DESC LIMIT 20",

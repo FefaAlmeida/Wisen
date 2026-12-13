@@ -38,6 +38,7 @@ const dados = [
     ],
     0,
     "A Selic é um instrumento de política monetária usado para influenciar a inflação e a atividade econômica.",
+    "Pense no que pode acontecer com os preços quando fica mais caro pegar dinheiro emprestado e as pessoas compram menos.",
   ],
   [
     "juros",
@@ -47,6 +48,7 @@ const dados = [
     ["Sempre gratuito.", "Mais caro.", "Sem risco.", "Isento de juros."],
     1,
     "Juros básicos maiores tendem a elevar o custo do crédito e reduzir o estímulo ao consumo.",
+    "Imagine dois empréstimos do mesmo valor com taxas de juros diferentes. Em qual deles você pagaria mais ao banco?",
   ],
   [
     "inflacao",
@@ -61,6 +63,7 @@ const dados = [
     ],
     2,
     "Inflação é o aumento generalizado de preços, que reduz o poder de compra do dinheiro.",
+    "Imagine uma cesta de compras. Compare o caso em que só um produto muda de preço com o caso em que a cesta toda passa a custar mais.",
   ],
   [
     "inflacao",
@@ -75,6 +78,7 @@ const dados = [
     ],
     0,
     "Quando a demanda supera a oferta disponível, há pressão para aumento dos preços.",
+    "Imagine uma padaria com dez pães. O que muda se aparecem vinte pessoas querendo comprar?",
   ],
   [
     "clima",
@@ -89,6 +93,7 @@ const dados = [
     ],
     3,
     "O efeito estufa natural ajuda a manter temperaturas adequadas à vida; sua intensificação contribui para o aquecimento global.",
+    "Pense na diferença entre uma parte do calor escapar para o espaço e todo o calor escapar.",
   ],
   [
     "clima",
@@ -103,6 +108,7 @@ const dados = [
     ],
     1,
     "A queima de carvão, petróleo e gás aumenta a concentração de gases de efeito estufa.",
+    "Procure a atividade que libera na atmosfera carbono que estava armazenado no subsolo.",
   ],
   [
     "energia",
@@ -112,6 +118,7 @@ const dados = [
     ["Carvão mineral.", "Petróleo.", "Energia solar.", "Óleo diesel."],
     2,
     "A energia solar utiliza uma fonte renovável e gera eletricidade sem queimar combustíveis fósseis durante a operação.",
+    "Compare quanto tempo a natureza leva para repor cada fonte da lista.",
   ],
   [
     "energia",
@@ -126,6 +133,7 @@ const dados = [
     ],
     0,
     "Eficiência energética significa reduzir o consumo de energia mantendo o serviço ou resultado desejado.",
+    "Imagine duas lâmpadas que iluminam igualmente uma sala. Compare a eletricidade que cada uma consome.",
   ],
   [
     "aprendizado",
@@ -140,6 +148,7 @@ const dados = [
     ],
     3,
     "No aprendizado supervisionado, o modelo aprende com pares de entradas e respostas conhecidas.",
+    "Imagine aprender a identificar frutas com cartões. Que informação em cada cartão ajudaria a saber se você acertou?",
   ],
   [
     "aprendizado",
@@ -154,6 +163,7 @@ const dados = [
     ],
     1,
     "Dados separados para teste ajudam a avaliar se o modelo generaliza para exemplos que não viu no treinamento.",
+    "Pense em como você descobriria se alguém aprendeu um assunto depois de memorizar todas as respostas dos exercícios.",
   ],
   [
     "generativa",
@@ -168,6 +178,7 @@ const dados = [
     ],
     2,
     "Modelos generativos produzem conteúdo com base nos padrões aprendidos; seus resultados ainda precisam ser avaliados.",
+    "Imagine pedir ao sistema uma imagem de algo que você acabou de descrever. Que capacidade ele precisaria usar?",
   ],
   [
     "generativa",
@@ -182,10 +193,11 @@ const dados = [
     ],
     0,
     "A fluência não garante precisão. Verificar informações importantes ajuda a identificar erros e referências inexistentes.",
+    "Imagine que um texto convincente cita um estudo. Como você conferiria se o estudo existe e realmente sustenta a afirmação?",
   ],
 ];
 export const questoes = dados.map(
-  ([temaId, titulo, contexto, pergunta, opcoes, correta, explicacao], i) => ({
+  ([temaId, titulo, contexto, pergunta, opcoes, correta, explicacao, hint], i) => ({
     id: `questao-${i + 1}`,
     temaId,
     titulo,
@@ -194,5 +206,6 @@ export const questoes = dados.map(
     opcoes,
     correta,
     explicacao,
+    hint,
   }),
 );

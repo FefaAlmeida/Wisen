@@ -9,6 +9,7 @@ import styles from "./revisoes.module.css";
 export default function NovaRevisao({
   areas = [],
   questoes = [],
+  pendentes = [],
   onStart,
   busy = false,
   preview = false,
@@ -17,6 +18,7 @@ export default function NovaRevisao({
   const demoHref = useDemoHref();
   const [passo, setPasso] = useState(1);
   const [temas, setTemas] = useState([]);
+  const maxTemas = onStart ? 30 : Infinity;
   const [modo, setModo] = useState("quiz");
   const heading = useRef(null);
   const wizard = useRef(null);
@@ -36,7 +38,7 @@ export default function NovaRevisao({
     setTemas((anterior) =>
       ids.every((id) => anterior.includes(id))
         ? anterior.filter((id) => !ids.includes(id))
-        : [...new Set([...anterior, ...ids])],
+        : [...new Set([...anterior, ...ids])].slice(0, maxTemas),
     );
   }
   return (
@@ -78,12 +80,14 @@ export default function NovaRevisao({
               <h2 id="assuntos-title">O que você quer revisar?</h2>
             </div>
             <p className={styles.descricao}>
-              Escolha uma área inteira ou combine os temas que quer reforçar.
+              {onStart ? `Escolha até ${maxTemas} temas. ${temas.length} selecionados.` : "Escolha uma área inteira ou combine os temas que quer reforçar."}
             </p>
             <div className={styles.areas}>
+              {areas.length === 0 && <p role="status">Ainda não há questões disponíveis para uma nova sessão.</p>}
               {areas.map((area) => {
                 const ids = area.temas.map((t) => t.id);
                 const marcados = ids.filter((id) => temas.includes(id)).length;
+                const total = questoes.filter((q) => ids.includes(q.temaId)).length;
                 return (
                   <fieldset key={area.id} className={styles.area}>
                     <legend className={styles.srOnly}>{area.nome}</legend>
@@ -91,33 +95,54 @@ export default function NovaRevisao({
                       <input
                         type="checkbox"
                         checked={marcados === ids.length}
+                        disabled={temas.length >= maxTemas && marcados !== ids.length}
                         ref={(node) => {
                           if (node) node.indeterminate = marcados > 0 && marcados < ids.length;
                         }}
                         onChange={() => alternar(ids)}
                       />
                       <strong>{area.nome}</strong>
-                      <span>{questoes.filter((q) => ids.includes(q.temaId)).length} questões</span>
+                      <span>{total} {total === 1 ? "questão" : "questões"}</span>
                     </label>
                     <div className={styles.temas}>
-                      {area.temas.map((tema) => (
-                        <label key={tema.id} className={styles.tema}>
-                          <input
-                            type="checkbox"
-                            checked={temas.includes(tema.id)}
-                            onChange={() => alternar([tema.id])}
-                          />
-                          <span>{tema.nome}</span>
-                          <small>
-                            {questoes.filter((q) => q.temaId === tema.id).length} questões
-                          </small>
-                        </label>
-                      ))}
+                      {area.temas.map((tema) => {
+                        const count = questoes.filter((q) => q.temaId === tema.id).length;
+                        return (
+                          <label key={tema.id} className={styles.tema}>
+                            <input
+                              type="checkbox"
+                              checked={temas.includes(tema.id)}
+                              disabled={temas.length >= maxTemas && !temas.includes(tema.id)}
+                              onChange={() => alternar([tema.id])}
+                            />
+                            <span>{tema.nome}</span>
+                            <small>
+                              {count} {count === 1 ? "questão" : "questões"}
+                            </small>
+                          </label>
+                        );
+                      })}
                     </div>
                   </fieldset>
                 );
               })}
             </div>
+            {pendentes.length > 0 && (
+              <details className="mt-4">
+                <summary>Assuntos sem questões disponíveis ({pendentes.length})</summary>
+                <p className={styles.descricao}>Abra um conceito para preparar questões de revisão.</p>
+                <ul className="space-y-2">
+                  {pendentes.map(({ id, name, area }) => (
+                    <li key={id}>
+                      <Link href={`/paginaConceito?id=${id}`} className={styles.voltar}>
+                        {name}
+                        {area ? ` · ${area}` : ""}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
           </section>
         ) : passo === 2 ? (
           <section className={styles.panel} aria-labelledby="formato-title">
@@ -177,11 +202,7 @@ export default function NovaRevisao({
               </div>
               <div>
                 <dt>{modo === "quiz" ? "Questões" : "Cartões"}</dt>
-                <dd>{selecionadas.length}</dd>
-              </div>
-              <div>
-                <dt>Tempo estimado</dt>
-                <dd>Cerca de {selecionadas.length} minutos</dd>
+                <dd>{onStart ? Math.min(30, selecionadas.length) : selecionadas.length}</dd>
               </div>
             </dl>
             <p className={styles.nota}>

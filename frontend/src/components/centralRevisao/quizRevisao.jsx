@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, X } from "lucide-react";
+import { ZuzuActivityHelp } from "@/components/app/zuzuChat";
 import styles from "./revisoes.module.css";
 
 export default function QuizRevisao({
@@ -22,6 +23,19 @@ export default function QuizRevisao({
         <p>{questao.contexto}</p>
       </div>
       <h2 className={styles.pergunta}>{questao.pergunta}</h2>
+      {!respondida && !revelada && (
+        <div className="mb-4">
+          <ZuzuActivityHelp
+            key={questao.id}
+            activity={{
+              hint: questao.hint,
+              title: questao.titulo,
+              format: modo,
+              hasContext: Boolean(questao.contexto),
+            }}
+          />
+        </div>
+      )}
       {modo === "quiz" ? (
         <>
           <div className={styles.opcoes}>

@@ -3,7 +3,7 @@ import { Footer } from "@/components/footer";
 import { ConnectionsBackground } from "@/components/homeCliente/connectionsBackground";
 import Sidebar from "@/components/sidebar";
 
-export default function RevisoesLayout({ children }) {
+export default function RevisoesLayout({ children, zuzuActivity }) {
   return (
     <div className="min-h-screen">
       <Sidebar activeItem="Revisões" />
@@ -12,7 +12,7 @@ export default function RevisoesLayout({ children }) {
         <ConnectionsBackground />
         <div className="relative z-10 mx-auto w-full max-w-[1600px]">
           {/* Barra de pesquisa e perfil */}
-          <AppTopBar />
+          <AppTopBar zuzuActivity={zuzuActivity} />
 
           {children}
         </div>

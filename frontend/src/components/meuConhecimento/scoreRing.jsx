@@ -27,7 +27,7 @@ export function ScoreRing({ value }) {
       title="0–19: vermelho; 20–39: laranja; 40–59: amarelo; 60–79: verde-claro; 80–100: verde"
     >
       <svg viewBox="0 0 88 88" fill="none" aria-hidden="true">
-        <circle cx="44" cy="44" r="37" stroke="#e8e9df" strokeWidth="6" />
+        <circle cx="44" cy="44" r="37" stroke="var(--border)" strokeWidth="6" />
         <circle
           cx="44"
           cy="44"

@@ -1,10 +1,75 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import CentralRevisao from "../../frontend/src/components/centralRevisao/centralRevisao.jsx";
+import LiveReviews from "../../frontend/src/components/centralRevisao/live.jsx";
+import NovaRevisao from "../../frontend/src/components/centralRevisao/novaRevisao.jsx";
+import PainelRevisoes from "../../frontend/src/components/centralRevisao/painelRevisoes.jsx";
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+const { push, useResource } = vi.hoisted(() => ({ push: vi.fn(), useResource: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock("../../frontend/src/components/centralRevisao/layout.jsx", () => ({
+  default: ({ children }) => children,
+}));
+vi.mock("../../frontend/src/components/platform/shared.jsx", async (importOriginal) => ({
+  ...(await importOriginal()),
+  useResource,
+}));
+
+it("agrupa os temas da API e dá acesso aos conceitos que aguardam questões", () => {
+  useResource.mockImplementation((path) => ({
+    data: path === "/reviews/catalog" ? {
+      items: [
+        { id: "eco", name: "Inflação", area: "Economia", total: 1 },
+        { id: "bio", name: "Seleção natural", area: "Ciência", total: 2 },
+        { id: "sol", name: "Energia solar", area: "Meio ambiente", total: 0 },
+      ],
+    } : null,
+  }));
+  render(<LiveReviews view="nova" />);
+  expect(within(screen.getByRole("group", { name: "Economia" })).getByText("Inflação")).toBeVisible();
+  expect(within(screen.getByRole("group", { name: "Ciência" })).getByText("Seleção natural")).toBeVisible();
+  expect(screen.queryByRole("checkbox", { name: /Energia solar/ })).toBeNull();
+  expect(screen.getByText("Energia solar · Meio ambiente")).toHaveAttribute("href", "/paginaConceito?id=sol");
+});
+
+it("mostra as contagens do catálogo no cartão da próxima sessão", () => {
+  render(
+    <PainelRevisoes
+      areas={[{ temas: [{ id: "juros" }] }]}
+      questoes={[{ id: "q1" }, { id: "q2" }, { id: "q3" }]}
+      summary={{ week: [{ label: "Hoje", total: 0, quizzes: 0, correct: 0 }], streak: 0, history: [] }}
+    />,
+  );
+  const card = within(screen.getByRole("region", { name: "Sua próxima sessão" }));
+  expect(card.getByText("Questões disponíveis").nextElementSibling).toHaveTextContent(/^3$/);
+  expect(card.getByText("Conceitos disponíveis").nextElementSibling).toHaveTextContent(/^1$/);
+  expect(card.queryByText("Tempo para revisar tudo")).not.toBeInTheDocument();
+});
+
+it("limita a seleção em bloco a 30 temas antes de enviar à API", async () => {
+  const user = userEvent.setup();
+  const temas = Array.from({ length: 31 }, (_, index) => ({
+    id: `tema-${index}`,
+    nome: `Tema ${index + 1}`,
+  }));
+  render(
+    <NovaRevisao
+      areas={[{ id: "economia", nome: "Economia", temas }]}
+      questoes={temas.map(({ id }) => ({ id, temaId: id }))}
+      onStart={vi.fn()}
+    />,
+  );
+  await user.click(screen.getByRole("checkbox", { name: /Economia/ }));
+  expect(screen.getByText("Escolha até 30 temas. 30 selecionados.")).toBeInTheDocument();
+  const lastTopic = screen.getByText("Tema 31", { exact: true }).closest("label").control;
+  expect(lastTopic).toBeDisabled();
+  await user.click(screen.getByText("Tema 1", { exact: true }).closest("label").control);
+  expect(lastTopic).toBeEnabled();
+});
 
 describe("prévia de revisões", () => {
   it("abre com indicadores e leva à preparação em uma página separada", () => {
@@ -51,6 +116,7 @@ describe("prévia de revisões", () => {
     await user.click(screen.getByRole("radio", { name: /Flashcards/ }));
     await user.click(screen.getByRole("button", { name: /Continuar/ }));
     expect(screen.getByRole("heading", { name: "Tudo pronto para começar?" })).toBeInTheDocument();
+    expect(screen.queryByText("Tempo estimado")).not.toBeInTheDocument();
     expect(screen.getByText("Flashcards", { exact: true })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Voltar/ }));
     expect(screen.getByRole("radio", { name: /Flashcards/ })).toBeChecked();

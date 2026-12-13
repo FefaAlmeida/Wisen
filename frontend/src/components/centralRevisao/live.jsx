@@ -4,14 +4,12 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { PageHeader } from "@/components/app/pageHeader";
-import { PremiumPreview } from "@/components/platform/premiumPreview";
-import { requisitar, useResource } from "@/components/platform/shared";
+import { PlanRequired, requisitar, useResource } from "@/components/platform/shared";
 import RevisoesLayout from "./layout";
 import NovaRevisao from "./novaRevisao";
 import PainelRevisoes from "./painelRevisoes";
 import QuizRevisao from "./quizRevisao";
 import styles from "./revisoes.module.css";
-import { areas as previewAreas, questoes as previewQuestions } from "./revisoesDemo";
 
 function ReviewsPreview({ view }) {
   return (
@@ -21,24 +19,7 @@ function ReviewsPreview({ view }) {
         title={{ painel: "Central de", nova: "Nova revisão", sessao: "Sua revisão" }[view]}
         highlight={view === "painel" ? "revisões." : undefined}
       />
-      <PremiumPreview
-        title="Pratique com quizzes e flashcards"
-        description="Escolha o que quer reforçar, teste o que aprendeu e acompanhe suas sessões de revisão."
-      >
-        {view === "painel" && (
-          <PainelRevisoes preview areas={previewAreas} questoes={previewQuestions} />
-        )}
-        {view === "nova" && (
-          <NovaRevisao preview areas={previewAreas} questoes={previewQuestions} />
-        )}
-        {view === "sessao" && (
-          <section className={`${styles.panel} ${styles.sessao}`}>
-            <div className={styles.sessaoTopo}>Questão 1 de 4</div>
-            <progress className={styles.progresso} max={4} value={0} />
-            <QuizRevisao busy questao={previewQuestions[0]} modo="quiz" />
-          </section>
-        )}
-      </PremiumPreview>
+      <PlanRequired message="Quizzes e flashcards estão disponíveis nos planos Pro e Max." />
     </div>
   );
 }
@@ -61,16 +42,18 @@ export default function LiveReviews({ view = "painel" }) {
   const heading = useRef(null);
   const current = session ?? resource.data;
   const concepts = catalog.data?.items ?? [];
-  const areas = concepts.length
-    ? [
-        {
-          id: "economia",
-          nome: "Economia",
-          temas: concepts.map((c) => ({ id: c.id, nome: c.name })),
-        },
-      ]
-    : [];
-  const questions = concepts.flatMap((c) =>
+  const ready = concepts.filter((concept) => concept.total > 0);
+  const pending = concepts.filter((concept) => concept.total === 0);
+  const grouped = new Map();
+  for (const { id, name, area } of ready) {
+    const key = area?.toLocaleLowerCase("pt-BR") ?? "";
+    if (!grouped.has(key)) grouped.set(key, { id: key, nome: area ?? "Outros assuntos", temas: [] });
+    grouped.get(key).temas.push({ id, nome: name });
+  }
+  const areas = [...grouped.values()].sort((a, b) =>
+    (a.id === "") - (b.id === "") || a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  const questions = ready.flatMap((c) =>
     Array.from({ length: c.total }, (_, i) => ({ id: `${c.id}-${i}`, temaId: c.id })),
   );
   async function action(fn) {
@@ -99,6 +82,7 @@ export default function LiveReviews({ view = "painel" }) {
     requestAnimationFrame(() => heading.current?.focus());
   }
   let content;
+  let zuzuActivity;
   if (catalog.loading || resource.loading)
     content = (
       <p role="status" className={styles.page}>
@@ -127,7 +111,13 @@ export default function LiveReviews({ view = "painel" }) {
     content = <PainelRevisoes areas={areas} questoes={questions} summary={resource.data} />;
   else if (view === "nova")
     content = concepts.length ? (
-      <NovaRevisao areas={areas} questoes={questions} onStart={start} busy={busy} />
+      <NovaRevisao
+        areas={areas}
+        questoes={questions}
+        pendentes={pending}
+        onStart={start}
+        busy={busy}
+      />
     ) : (
       <div className={styles.page}>
         <h1>Novas revisões estão a caminho</h1>
@@ -151,14 +141,19 @@ export default function LiveReviews({ view = "painel" }) {
     );
   else {
     const items = current.items ?? [];
-    const position =
-      index ??
-      Math.max(
-        0,
-        items.findIndex((i) => !i.revelada),
-      );
+    const unanswered = items.findIndex((i) => !i.revelada);
+    const position = index ?? (unanswered < 0 ? Math.max(0, items.length - 1) : unanswered);
     const item = items[position];
     const done = items.filter((i) => i.revelada).length;
+    if (item && !item.revelada && !current.completed_at) {
+      zuzuActivity = {
+        id: item.id,
+        hint: item.hint,
+        title: item.titulo,
+        format: current.format,
+        hasContext: Boolean(item.contexto),
+      };
+    }
     content = (
       <div className={styles.page}>
         <header className={styles.header}>
@@ -268,7 +263,7 @@ export default function LiveReviews({ view = "painel" }) {
                   disabled={busy || position === 0}
                   onClick={() => move(position - 1)}
                 >
-                  <ArrowLeft size={17} /> Anterior
+                  <ArrowLeft size={16} aria-hidden="true" /> Anterior
                 </button>
                 <button
                   type="button"
@@ -290,7 +285,7 @@ export default function LiveReviews({ view = "painel" }) {
                   }}
                 >
                   {position === items.length - 1 ? "Concluir revisão" : "Próxima questão"}{" "}
-                  <ArrowRight size={17} />
+                  <ArrowRight size={16} aria-hidden="true" />
                 </button>
               </nav>
             </section>
@@ -300,7 +295,7 @@ export default function LiveReviews({ view = "painel" }) {
     );
   }
   return (
-    <RevisoesLayout>
+    <RevisoesLayout zuzuActivity={zuzuActivity}>
       {error && (
         <div role="alert" className={styles.page}>
           {error}

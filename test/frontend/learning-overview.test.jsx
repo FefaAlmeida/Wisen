@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Library } from "../../frontend/src/components/platform/learning.jsx";
+import LearningPage from "../../frontend/src/app/paginaConhecimento/page.jsx";
 import { requisitar } from "../../frontend/src/services/api.js";
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
@@ -34,17 +35,27 @@ describe("painel de aprendizado conectado", () => {
         { id: "2", name: "Inflação", status: "gap", mastery_score: "0.2" },
         { id: "3", name: "Clima", status: "unassessed", mastery_score: "0" },
       ],
+      activity: [
+        { id: "activity-1", kind: "gap", target_id: "2", title: "Inflação", occurred_at: "2026-12-07T10:00:00Z" },
+      ],
     });
-    render(<Library knowledge />);
+    render(<LearningPage />);
     expect(await screen.findByText("50/100")).toBeVisible();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Acompanhe sua evolução");
     const unassessed = screen.getByRole("link", { name: "Clima" }).closest("li");
-    expect(within(unassessed).getAllByText("Ainda não avaliado")).toHaveLength(2);
+    expect(within(unassessed).getByText("Ainda não avaliado")).toBeVisible();
     expect(within(unassessed).queryByText("0/100")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Praticar nas revisões" })).toHaveAttribute(
-      "href",
-      "/paginaRevisoes",
-    );
+    expect(screen.queryByRole("link", { name: "Praticar nas revisões" })).not.toBeInTheDocument();
+    const user = userEvent.setup();
+    const help = screen.getByRole("button", { name: "Como o nível é calculado?" });
+    expect(help).toHaveAttribute("aria-expanded", "false");
+    await user.click(help);
+    const explanation = await screen.findByRole("dialog", { name: "Como o nível é calculado?" });
+    expect(within(explanation).getByText(/75 pontos e dois acertos/)).toBeVisible();
+    await user.keyboard("{Escape}");
+    expect(help).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link", { name: "Consultar conceitos" })).not.toBeInTheDocument();
+    expect(screen.getByText("Registrou uma dúvida")).toBeVisible();
     expect(
       screen.getByRole("heading", { name: "Conceitos consolidados" }).parentElement,
     ).toHaveTextContent("1");
@@ -52,29 +63,27 @@ describe("painel de aprendizado conectado", () => {
 
   it("orienta quem ainda não tem dados, sem exibir um nível zero", async () => {
     requisitar.mockResolvedValue({ items: [] });
-    render(<Library knowledge />);
+    render(<LearningPage />);
     expect(await screen.findByText("Ainda não avaliado")).toBeVisible();
+    const level = screen.getByRole("heading", { name: "Nível estimado" }).closest("article");
+    expect(within(level).getByRole("link", { name: "Praticar nas revisões" })).toHaveAttribute(
+      "href",
+      "/paginaRevisoes",
+    );
     expect(screen.queryByText("0/100")).not.toBeInTheDocument();
     expect(screen.getByText(/Seu aprendizado aparecerá aqui/)).toBeVisible();
   });
 
-  it("mostra uma prévia inerte e leva à comparação de planos quando o acesso é restrito", async () => {
+  it("leva aos planos quando o acesso é restrito", async () => {
     requisitar.mockRejectedValue(
       Object.assign(new Error("Recurso restrito"), { code: "PLAN_REQUIRED" }),
     );
-    render(<Library knowledge />);
-
-    expect(
-      await screen.findByRole("heading", { name: "Veja como seu conhecimento evolui" }),
-    ).toBeVisible();
-    expect(screen.getByRole("link", { name: "Comparar planos" })).toHaveAttribute(
+    render(<LearningPage />);
+    expect(await screen.findByRole("link", { name: "Ver planos" })).toHaveAttribute(
       "href",
-      "/pagamento?step=plans",
+      "/pagamento",
     );
-    expect(screen.getByText("Taxa Selic").closest("[inert]")).toHaveAttribute(
-      "aria-hidden",
-      "true",
-    );
+    expect(screen.queryByText("Taxa Selic")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Praticar nas revisões" })).not.toBeInTheDocument();
   });
 });

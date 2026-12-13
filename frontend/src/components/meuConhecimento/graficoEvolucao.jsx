@@ -7,13 +7,19 @@ import styles from "./conhecimento.module.css";
 import { formatDate, getEvolution, PERIODS } from "./historicoDemo";
 import { SeletorSegmentado } from "./seletorSegmentado";
 
-export function GraficoEvolucao() {
+const day = 86_400_000;
+
+export function GraficoEvolucao({ history }) {
   const [period, setPeriod] = useState(30);
   const gradientId = useId();
-  const samples = getEvolution(period);
+  const today = Date.parse(new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }));
+  const samples = history
+    ? history.map(({ date, score }) => ({ date: Date.parse(date), score }))
+        .filter(({ date }) => date >= today - (period - 1) * day)
+    : getEvolution(period);
   const first = samples[0];
   const last = samples.at(-1);
-  const x = (index) => 36 + (index / (samples.length - 1)) * 644;
+  const x = (index) => 36 + (index / Math.max(1, samples.length - 1)) * 644;
   const y = (score) => 190 - score * 1.7;
   const points = samples.map((point, index) => `${x(index)},${y(point.score)}`).join(" ");
 
@@ -47,6 +53,9 @@ export function GraficoEvolucao() {
           onChange={setPeriod}
         />
       </div>
+      {!last ? (
+        <p className="py-5 text-sm text-wisen-texto-suave">Ainda não há avaliações registradas neste período.</p>
+      ) : (
       <div className={styles.chart}>
         <div className={styles.chartReadout}>
           <span>{formatDate(last.date, true)}</span>
@@ -131,19 +140,22 @@ export function GraficoEvolucao() {
             )}
           </ExploradorGrafico>
           <div className={styles.xAxis} aria-hidden="true">
-            {[0, 0.25, 0.5, 0.75, 1].map((fraction) => (
-              <span key={fraction}>
-                {formatDate(samples[Math.round(fraction * (samples.length - 1))].date)}
+            {[...new Set([0, 0.25, 0.5, 0.75, 1].map((fraction) => Math.round(fraction * (samples.length - 1))))].map((index) => (
+              <span key={index}>
+                {formatDate(samples[index].date)}
               </span>
             ))}
           </div>
         </div>
       </div>
+      )}
+      {first && last && (
       <div className={styles.chartFooter}>
         <span>
           {formatDate(first.date, true)} a {formatDate(last.date, true)}
         </span>
       </div>
+      )}
     </section>
   );
 }

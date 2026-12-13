@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, CheckCheck, Clock3, Plus, Target } from "lucide-react";
+import { ArrowRight, BookOpen, CheckCheck, ListChecks, Plus, Target } from "lucide-react";
 import { PageHeader } from "@/components/app/pageHeader";
 import { StreakFlame } from "@/components/app/streakFlame";
 import Link from "@/components/demo/link";
@@ -57,7 +57,7 @@ export default function PainelRevisoes({ areas = [], questoes = [], summary, pre
       )}
       <section className="wisen-panel mb-7 p-4 sm:p-5">
         <h2 className="text-sm font-semibold text-wisen-titulo">Reforce o que você aprendeu</h2>
-        <span aria-hidden="true" className="mt-2 block h-0.5 w-8 rounded-full bg-[#D7BF4D]" />
+        <span aria-hidden="true" className="mt-2 block h-0.5 w-8 rounded-full bg-wisen-destaque" />
         <p className="mt-1 text-xs leading-5 text-wisen-texto-suave">
           Pratique os conceitos das notícias com quizzes e flashcards. Aqui você acompanha suas
           sessões; em Aprendizado, a evolução do seu conhecimento.
@@ -79,11 +79,16 @@ export default function PainelRevisoes({ areas = [], questoes = [], summary, pre
           </div>
         </div>
       </Link>
+      {live && (
+        <Link href="/paginaRevisoes/hoje" data-wisen-hover="preserve" className={styles.voltar}>
+          Revisões pendentes para hoje <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      )}
       {summary?.history
         .filter((s) => !s.completed_at)
         .map((s) => (
           <Link key={s.id} href={`/paginaSessaoRevisao?sessao=${s.id}`} className={styles.voltar}>
-            Retomar revisão em andamento <ArrowRight size={16} />
+            Retomar revisão em andamento <ArrowRight size={16} aria-hidden="true" />
           </Link>
         ))}
       <section className={styles.stats} aria-label="Resumo das revisões">
@@ -171,24 +176,25 @@ export default function PainelRevisoes({ areas = [], questoes = [], summary, pre
             <h2 id="proxima-title">Sua próxima sessão</h2>
           </div>
           <p className={styles.descricao}>
-            Reforce os conceitos que você já encontrou nas notícias. Escolha um assunto ou misture
-            áreas para variar a prática.
+            {questoes.length
+              ? "Escolha os temas que quer praticar e monte uma sessão de quiz ou flashcards."
+              : "Ainda não há questões disponíveis para montar uma sessão."}
           </p>
           <dl className={styles.sessaoDados}>
             <div>
-              <Clock3 size={18} aria-hidden="true" />
-              <dt>Tempo para revisar tudo</dt>
-              <dd>~ {questoes.length} min</dd>
+              <ListChecks size={18} aria-hidden="true" />
+              <dt>Questões disponíveis</dt>
+              <dd>{questoes.length}</dd>
             </div>
             <div>
               <BookOpen size={18} aria-hidden="true" />
               <dt>Conceitos disponíveis</dt>
-              <dd>{temas.length} temas</dd>
+              <dd>{temas.length}</dd>
             </div>
           </dl>
-          <p className={styles.nota}>
-            Quiz ou Flashcards. Você escolhe o formato antes de começar.
-          </p>
+          {live && questoes.length > 0 && (
+            <p className={styles.nota}>Cada sessão tem até 30 questões ou cartões.</p>
+          )}
         </section>
         <section className={styles.panel} aria-labelledby="historico-title">
           <div className={styles.panelHeader}>
@@ -235,8 +241,7 @@ export default function PainelRevisoes({ areas = [], questoes = [], summary, pre
             ))}
           </ul>
           <Link href="/paginaConhecimento" data-wisen-hover="preserve" className={styles.voltar}>
-            <span>Acompanhar meu aprendizado</span>
-            <ArrowRight size={15} aria-hidden="true" />
+            Acompanhar meu aprendizado <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </section>
       </div>

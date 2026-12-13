@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BookOpen, CheckCircle2, FileText, HelpCircle } from "lucide-react";
+import { BookOpen, CheckCircle2, ChevronRight, FileText, HelpCircle } from "lucide-react";
 import { useState } from "react";
 import Link from "@/components/demo/link";
 import styles from "./conhecimento.module.css";
@@ -67,10 +67,32 @@ const activities = [
   },
 ];
 
-export function HistoricoAtividades() {
+const activityLabels = {
+  reading: ["Registrou leitura", "Leituras", FileText],
+  quiz: ["Concluiu um quiz", "Revisões", CheckCircle2],
+  flashcards: ["Concluiu uma sessão de flashcards", "Revisões", BookOpen],
+  gap: ["Registrou uma dúvida", "Conceitos", HelpCircle],
+  correct: ["Acertou uma questão", "Revisões", CheckCircle2],
+  partial: ["Respondeu parcialmente", "Revisões", BookOpen],
+  incorrect: ["Respondeu uma questão incorretamente", "Revisões", HelpCircle],
+};
+const activityDate = new Intl.DateTimeFormat("pt-BR", {
+  dateStyle: "short",
+  timeStyle: "short",
+  timeZone: "America/Sao_Paulo",
+});
+
+export function HistoricoAtividades({ history }) {
   const [filter, setFilter] = useState("Todas");
   const [expanded, setExpanded] = useState(false);
-  const filtered = activities.filter((item) => filter === "Todas" || item.filter === filter);
+  const records = history ? history.map(({ id, kind, target_id, title, occurred_at }) => {
+    const [type, filter, icon] = activityLabels[kind];
+    const href = kind === "reading" ? `/paginaEvento?id=${target_id}`
+      : kind === "quiz" || kind === "flashcards" ? `/paginaSessaoRevisao?sessao=${target_id}`
+      : `/paginaConceito?id=${target_id}`;
+    return { id: `${kind}:${id}`, type, filter, icon, href, detail: title, time: activityDate.format(new Date(occurred_at)) };
+  }) : activities;
+  const filtered = records.filter((item) => filter === "Todas" || item.filter === filter);
   const visible = expanded ? filtered : filtered.slice(0, 4);
   return (
     <section className={`${styles.panel} ${styles.history}`} aria-labelledby="history-title">
@@ -93,6 +115,7 @@ export function HistoricoAtividades() {
         }}
       />
       <div className={styles.activityList} aria-live="polite">
+        {visible.length === 0 && <p className="py-4 text-sm text-wisen-texto-suave">Nenhuma atividade registrada neste filtro.</p>}
         {visible.map((item) => {
           const Icon = item.icon;
           return (
@@ -113,7 +136,7 @@ export function HistoricoAtividades() {
                 </p>
               </div>
               <span className={styles.activityTime}>{item.time}</span>
-              <ArrowRight className={styles.activityArrow} size={16} aria-hidden="true" />
+              <ChevronRight className={styles.activityArrow} size={16} aria-hidden="true" />
             </Link>
           );
         })}

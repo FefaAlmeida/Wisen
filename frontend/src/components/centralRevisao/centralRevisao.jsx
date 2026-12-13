@@ -105,7 +105,7 @@ export default function CentralRevisao({
               disabled={indice === 0}
               onClick={() => mudarIndice(indice - 1)}
             >
-              <ArrowLeft size={17} aria-hidden="true" /> Anterior
+              <ArrowLeft size={16} aria-hidden="true" /> Anterior
             </button>
             <button
               type="button"
@@ -120,7 +120,7 @@ export default function CentralRevisao({
               }}
             >
               {indice === selecionadas.length - 1 ? "Concluir revisão" : "Próxima questão"}
-              <ArrowRight size={17} aria-hidden="true" />
+              <ArrowRight size={16} aria-hidden="true" />
             </button>
           </nav>
         </section>
@@ -168,7 +168,7 @@ export default function CentralRevisao({
               router.push(demoHref("/paginaRevisoes/nova"));
             }}
           >
-            Preparar outra revisão <ArrowRight size={17} aria-hidden="true" />
+            Preparar outra revisão <ArrowRight size={16} aria-hidden="true" />
           </button>
         </section>
       )}

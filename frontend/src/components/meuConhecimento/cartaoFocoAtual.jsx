@@ -42,7 +42,7 @@ export function CartaoFocoAtual() {
                   <strong>{topic.name}</strong>
                   <small>{topic.count} conceitos para revisar</small>
                 </span>
-                <ChevronRight size={15} aria-hidden="true" />
+                <ChevronRight size={16} aria-hidden="true" />
               </summary>
               <p>{topic.concepts}</p>
             </details>
@@ -51,7 +51,7 @@ export function CartaoFocoAtual() {
       </div>
       <div className={styles.focusAction}>
         <Link href="/paginaRevisoes" data-wisen-hover="preserve" className={styles.primaryLink}>
-          Ir para minhas revisões <ArrowRight size={15} aria-hidden="true" />
+          Ir para minhas revisões <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </div>
     </section>

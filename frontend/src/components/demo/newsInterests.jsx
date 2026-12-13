@@ -103,7 +103,7 @@ export function NewsInterests({ onSaved }) {
         >
           Seus temas
         </h2>
-        <span aria-hidden="true" className="mt-2 block h-0.5 w-8 rounded-full bg-[#D7BF4D]" />
+        <span aria-hidden="true" className="mt-2 block h-0.5 w-8 rounded-full bg-wisen-destaque" />
         <div className="mt-2 space-y-1 text-sm leading-5 text-wisen-texto-suave">
           <p>Acompanhe as notícias do dia e descubra os conceitos por trás de cada assunto.</p>
           <p>
@@ -121,7 +121,7 @@ export function NewsInterests({ onSaved }) {
         {interests.map((interest) => (
           <span
             key={interest}
-            className="rounded-full border border-transparent bg-[#FBF7E5] px-3 py-1.5 text-[11px] font-medium text-wisen-titulo"
+            className="rounded-full border border-transparent bg-accent px-3 py-1.5 text-[11px] font-medium text-wisen-titulo"
           >
             {interest}
           </span>
@@ -171,7 +171,7 @@ export function NewsInterests({ onSaved }) {
               />
             )}
             {(saveError || availableDraft.length > maximumInterests) && (
-              <p role="alert" className="mt-3 text-red-700">
+              <p role="alert" className="mt-3 text-red-700 dark:text-red-300">
                 {saveError || `Selecione até ${maximumInterests} temas.`}
               </p>
             )}

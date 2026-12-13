@@ -14,8 +14,15 @@ export default function CardNoticia({ item, imagem, onDismiss }) {
     title: item.title,
     summary: item.summary,
     category: item.topics?.[0] ?? "Notícias",
-    source: item.source ?? `${item.source_count ?? 0} fonte(s)`,
-    age: item.age ?? new Date(item.updated_at).toLocaleDateString("pt-BR"),
+    source:
+      item.source ??
+      (item.source_count == null
+        ? ""
+        : `${item.source_count} ${item.source_count === 1 ? "fonte" : "fontes"}`),
+    age:
+      item.age ??
+      item.date ??
+      (item.updated_at && new Date(item.updated_at).toLocaleDateString("pt-BR")),
     concepts: [
       ...(item.recommendation_reason ? [item.recommendation_reason] : []),
       ...(item.updated ? ["Atualizada"] : []),
@@ -35,6 +42,7 @@ export default function CardNoticia({ item, imagem, onDismiss }) {
         method: "POST",
         body: { eventId: item.id, type: "dismiss", requestId: crypto.randomUUID() },
       });
+      toast.success("Preferência salva. Vamos recomendar menos notícias como esta.");
       onDismiss();
     } catch {
       toast.error("Falha ao salvar preferência. Tente novamente.");
@@ -44,7 +52,7 @@ export default function CardNoticia({ item, imagem, onDismiss }) {
   }
 
   return (
-    <article className="relative isolate flex h-full cursor-pointer flex-col overflow-hidden rounded-lg border border-wisen-borda bg-card shadow-sm transition-colors duration-300 hover:bg-[#F0F3F8] hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none">
+    <article className="relative isolate flex h-full cursor-pointer flex-col overflow-hidden rounded-lg border border-wisen-borda bg-card shadow-sm transition-colors duration-300 hover:bg-muted hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none">
       <div className="relative h-40 shrink-0 overflow-hidden">
         <Image
           src={imagem}
@@ -53,12 +61,12 @@ export default function CardNoticia({ item, imagem, onDismiss }) {
           sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
           className="object-cover"
         />
-        <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-[10px] font-semibold text-[#30466E]">
+        <span className="absolute left-3 top-3 rounded-full bg-card/95 px-3 py-1 text-[10px] font-semibold text-wisen-link">
           {story.category}
         </span>
       </div>
       <div className="flex flex-1 flex-col p-4">
-        <div className="mb-2 flex items-center justify-between gap-3 text-[10px] text-[#94A2B9]">
+        <div className="mb-2 flex items-center justify-between gap-3 text-[10px] text-wisen-texto-suave">
           <span>{story.source}</span>
           <span>{story.age}</span>
         </div>
@@ -78,22 +86,24 @@ export default function CardNoticia({ item, imagem, onDismiss }) {
           {story.concepts.map((concept) => (
             <span
               key={concept}
-              className="rounded-[10px] bg-[#FBF7E5] px-3 py-1 text-[11px] text-[#75683B]"
+              className="rounded-[10px] bg-accent px-3 py-1 text-[11px] text-wisen-destaque-texto"
             >
               {concept}
             </span>
           ))}
         </div>
-        <button
-          type="button"
-          data-wisen-hover="preserve"
-          className="relative z-10 mt-4 inline-flex cursor-pointer items-center gap-1.5 self-start rounded-full px-4 py-2.5 text-left text-[11px] text-wisen-texto-suave no-underline transition-colors hover:bg-[#ECEEF2] hover:text-[#485878] disabled:cursor-wait disabled:opacity-60"
-          disabled={dismissing}
-          onClick={dismiss}
-        >
-          <Ban aria-hidden="true" className="size-3.5" />
-          Não tenho interesse
-        </button>
+        {onDismiss && (
+          <button
+            type="button"
+            data-wisen-hover="preserve"
+            className="relative z-10 mt-4 inline-flex cursor-pointer items-center gap-1.5 self-start rounded-full px-4 py-2.5 text-left text-[11px] text-wisen-texto-suave no-underline transition-colors hover:bg-muted hover:text-wisen-texto-suave disabled:cursor-wait disabled:opacity-60"
+            disabled={dismissing}
+            onClick={dismiss}
+          >
+            <Ban aria-hidden="true" className="size-3.5" />
+            Não tenho interesse
+          </button>
+        )}
       </div>
     </article>
   );

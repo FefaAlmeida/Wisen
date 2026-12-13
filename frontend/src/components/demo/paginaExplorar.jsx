@@ -21,7 +21,7 @@ import { NewsInterests } from "./newsInterests";
 
 const topics = ["Economia", "Meio ambiente", "Tecnologia"];
 const filterItemClassName =
-  "data-[highlighted]:bg-[#F3E69A] data-[highlighted]:text-wisen-titulo focus:bg-[#F3E69A] focus:text-wisen-titulo";
+  "data-[highlighted]:bg-wisen-destaque-suave dark:data-[highlighted]:bg-accent data-[highlighted]:text-wisen-titulo focus:bg-wisen-destaque-suave dark:focus:bg-accent focus:text-wisen-titulo";
 const paginationButtonClassName =
   "cursor-pointer rounded-lg text-xs text-wisen-titulo hover:bg-transparent hover:text-wisen-titulo disabled:text-wisen-texto-suave disabled:opacity-60 dark:hover:bg-transparent";
 
@@ -87,7 +87,7 @@ export default function PaginaExplorar() {
                 >
                   <SelectTrigger
                     aria-label="Filtrar por assunto"
-                    className="h-9 w-[190px] rounded-[10px] border-wisen-borda bg-white/85 text-xs text-[#344469] transition-colors hover:bg-wisen-hover hover:text-wisen-titulo"
+                    className="h-9 w-[190px] rounded-[10px] border-wisen-borda bg-card/85 text-xs text-wisen-texto-forte transition-colors hover:bg-wisen-hover hover:text-wisen-titulo"
                   >
                     <SelectValue />
                   </SelectTrigger>
@@ -111,7 +111,7 @@ export default function PaginaExplorar() {
                 >
                   <SelectTrigger
                     aria-label="Ordenar notícias"
-                    className="h-9 w-[170px] rounded-[10px] border-wisen-borda bg-white/85 text-xs text-[#344469] transition-colors hover:bg-wisen-hover hover:text-wisen-titulo"
+                    className="h-9 w-[170px] rounded-[10px] border-wisen-borda bg-card/85 text-xs text-wisen-texto-forte transition-colors hover:bg-wisen-hover hover:text-wisen-titulo"
                   >
                     <div className="flex items-center gap-2">
                       <ArrowDownWideNarrow className="size-3.5" />
@@ -131,14 +131,14 @@ export default function PaginaExplorar() {
                   type="button"
                   variant="outline"
                   onClick={clearFilters}
-                  className="h-9 cursor-pointer gap-1.5 rounded-[10px] border-wisen-borda bg-white/85 px-3 text-xs text-[#607092] shadow-none transition-colors hover:bg-wisen-hover hover:text-wisen-titulo"
+                  className="h-9 cursor-pointer gap-1.5 rounded-[10px] border-wisen-borda bg-card/85 px-3 text-xs text-wisen-texto-suave shadow-none transition-colors hover:bg-wisen-hover hover:text-wisen-titulo"
                 >
                   <X aria-hidden="true" className="size-3.5" />
                   Limpar filtros
                 </Button>
               </div>
 
-              <div className="mb-3 text-xs text-[#8290A8]">
+              <div className="mb-3 text-xs text-wisen-texto-suave">
                 <span>{visibleStories.length} notícias</span>
               </div>
 
@@ -146,15 +146,15 @@ export default function PaginaExplorar() {
                 {visibleStories.length ? (
                   <ListaNoticias
                     items={visibleStories}
-                    onDismiss={resource.reload}
+                    onDismiss={refreshFeed}
                     className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
                   />
                 ) : (
-                  <div className="rounded-lg border border-dashed border-[#CFD8E5] bg-white/75 px-5 py-12 text-center">
+                  <div className="rounded-lg border border-dashed border-wisen-borda bg-card/75 px-5 py-12 text-center">
                     <p className="text-sm font-semibold text-wisen-titulo">
                       Nenhuma notícia encontrada
                     </p>
-                    <p className="mt-1 text-xs text-[#7182A1]">
+                    <p className="mt-1 text-xs text-wisen-texto-suave">
                       Tente outro termo ou escolha um assunto diferente.
                     </p>
                     <Button
@@ -170,7 +170,7 @@ export default function PaginaExplorar() {
                 )}
               </State>
               <nav aria-label="Paginação de notícias" className="mt-8 flex justify-center">
-                <div className="inline-grid grid-cols-[1fr_auto_1fr] items-center gap-1 rounded-[10px] border border-wisen-borda bg-white p-0.5 shadow-sm">
+                <div className="inline-grid grid-cols-[1fr_auto_1fr] items-center gap-1 rounded-[10px] border border-wisen-borda bg-card p-0.5 shadow-sm">
                   <Button
                     type="button"
                     variant="ghost"
@@ -189,7 +189,7 @@ export default function PaginaExplorar() {
                   <span
                     aria-current="page"
                     aria-live="polite"
-                    className="inline-flex h-8 items-center rounded-lg bg-[#F3E69A] px-2.5 text-xs font-semibold whitespace-nowrap text-wisen-titulo tabular-nums"
+                    className="inline-flex h-8 items-center rounded-lg bg-wisen-destaque-suave px-2.5 text-xs font-semibold whitespace-nowrap text-wisen-titulo dark:text-primary-foreground tabular-nums"
                   >
                     Página {page}
                   </span>

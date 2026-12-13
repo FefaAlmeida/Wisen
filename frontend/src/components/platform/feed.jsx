@@ -67,7 +67,7 @@ export default function Feed({ explore = false }) {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Busque eventos, conceitos ou instituições"
           />
-          <button type="submit" className="rounded-lg bg-[#101A40] px-5 py-3 text-white">
+          <button type="submit" className="rounded-lg bg-wisen-acao px-5 py-3 text-white">
             Buscar
           </button>
           <select
@@ -119,7 +119,7 @@ export default function Feed({ explore = false }) {
           </button>
         </form>
         <State resource={resource}>
-          <p className="mb-4 text-sm text-[#65748B]">
+          <p className="mb-4 text-sm text-wisen-texto-suave">
             {(resource.data?.events ?? resource.data?.items ?? []).length} eventos nesta página
           </p>
           <EventList items={resource.data?.events ?? resource.data?.items} />

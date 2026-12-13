@@ -1,6 +1,5 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import Demo from "@/components/demo/deferred/artigo";
-import DemoPage from "@/components/demo/page";
 import ArticlePage from "@/components/platform/article";
 
 function LivePage() {
@@ -11,6 +10,8 @@ function LivePage() {
   );
 }
 
-export default function Page() {
-  return <DemoPage demo={<Demo />} live={<LivePage />} />;
+export default async function Page({ searchParams }) {
+  const { id } = await searchParams;
+  if (!id) redirect("/paginaExplorar");
+  return <LivePage />;
 }

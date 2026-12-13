@@ -1,13 +1,17 @@
+import { ArrowRight } from "lucide-react";
+import { Feedback } from "@/components/app/feedback";
 import Link from "@/components/demo/link";
 import { Footer } from "@/components/footer";
-import CardInteresse from "@/components/homeCliente/cardInteresse";
 import { ConnectionsBackground } from "@/components/homeCliente/connectionsBackground";
 import HeroHome from "@/components/homeCliente/heroHome";
 import { HomeClientNavigation } from "@/components/homeCliente/homeClientNavigation";
+import ListaNoticias from "@/components/homeCliente/listaNoticias";
 import PainelRevisoes from "@/components/homeCliente/painelRevisoes";
+import ResumoLeituras from "@/components/homeCliente/resumoLeituras";
 import HomeFeed from "@/components/platform/homeFeed";
 
-export default function Home() {
+export default function Home({ previewNews }) {
+  const preview = previewNews !== undefined;
   return (
     <div className="min-h-screen">
       <HomeClientNavigation />
@@ -32,59 +36,38 @@ export default function Home() {
 
                 <Link
                   href="/paginaExplorar"
-                  className="group inline-flex cursor-pointer items-center text-xs font-medium text-[#30466E] transition-colors hover:text-[#172338]"
+                  data-wisen-hover="preserve"
+                  className="group inline-flex cursor-pointer items-center text-xs font-medium text-wisen-link transition-colors hover:text-wisen-link-hover focus-visible:text-wisen-link-hover"
                 >
                   Ver todas
-                  <span className="ml-2 text-[#D6B92F] transition-transform group-hover:translate-x-1">
-                    →
-                  </span>
+                  <ArrowRight
+                    size={16}
+                    aria-hidden="true"
+                    className="ml-2 shrink-0 text-wisen-destaque-texto transition-[color,transform] group-hover:translate-x-1 group-hover:text-wisen-link-hover group-focus-visible:text-wisen-link-hover"
+                  />
                 </Link>
               </div>
 
-              <HomeFeed />
+              {!preview ? (
+                <HomeFeed />
+              ) : previewNews?.length ? (
+                <ListaNoticias
+                  items={previewNews}
+                  className="grid grid-cols-1 gap-4 md:grid-cols-3"
+                />
+              ) : (
+                <Feedback
+                  title={previewNews ? "Nenhuma notícia publicada" : "Notícias indisponíveis"}
+                  description={
+                    previewNews
+                      ? "Novas notícias aparecerão aqui quando estiverem disponíveis."
+                      : "Tente novamente em instantes."
+                  }
+                />
+              )}
             </section>
 
-            {/* O que você lê diariamente */}
-            <section>
-              <div className="mb-5 flex items-center gap-4">
-                <span className="h-[2px] w-6 shrink-0 bg-wisen-destaque" />
-                <div>
-                  <h2 className="text-[23px] font-semibold tracking-tight text-wisen-titulo">
-                    O que você lê diariamente
-                  </h2>
-                </div>
-              </div>
-
-              <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 min-[56.25rem]:grid-cols-4">
-                <CardInteresse
-                  imagem="https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=500&q=80"
-                  titulo="Economia"
-                  porcentagem={38}
-                  cor="#EBDD80"
-                />
-
-                <CardInteresse
-                  imagem="https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=500&q=80"
-                  titulo="Meio ambiente"
-                  porcentagem={27}
-                  cor="#A7E0B8"
-                />
-
-                <CardInteresse
-                  imagem="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=500&q=80"
-                  titulo="Tecnologia"
-                  porcentagem={22}
-                  cor="#9CC8FF"
-                />
-
-                <CardInteresse
-                  imagem="https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?auto=format&fit=crop&w=500&q=80"
-                  titulo="Política"
-                  porcentagem={13}
-                  cor="#D8BCFF"
-                />
-              </div>
-            </section>
+            {!preview && <ResumoLeituras />}
 
             {/* Revisões de hoje */}
             <PainelRevisoes />

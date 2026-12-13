@@ -29,6 +29,15 @@ export function ConnectionsBackground({
     let frameId = 0;
     let visible = true;
     let lastFrame = 0;
+    let lineColor;
+    let dotColor;
+
+    function updateColors() {
+      const style = getComputedStyle(canvas);
+      lineColor = style.color;
+      dotColor = style.getPropertyValue("--wisen-destaque").trim();
+      sync();
+    }
 
     function createParticle() {
       const heroHeight = fullSpread ? 0 : Math.min(height * 0.26, 390);
@@ -136,7 +145,7 @@ export function ConnectionsBackground({
       context.beginPath();
       context.moveTo(first.x, first.y);
       context.lineTo(second.x, second.y);
-      context.strokeStyle = `rgba(67, 91, 131, ${opacity})`;
+      context.globalAlpha = opacity;
       context.lineWidth = 0.65;
       context.stroke();
     }
@@ -150,6 +159,8 @@ export function ConnectionsBackground({
       }
       lastFrame = now;
       context.clearRect(0, 0, width, height);
+      context.strokeStyle = lineColor;
+      context.fillStyle = dotColor;
 
       for (const particle of particles) {
         particle.x += particle.vx;
@@ -177,7 +188,7 @@ export function ConnectionsBackground({
 
         context.beginPath();
         context.arc(particle.x, particle.y, 1.9, 0, Math.PI * 2);
-        context.fillStyle = "rgba(215, 191, 77, 0.88)";
+        context.globalAlpha = 0.88;
         context.fill();
       }
 
@@ -189,8 +200,13 @@ export function ConnectionsBackground({
       frameId = 0;
       if (visible && !document.hidden) draw();
     }
+    updateColors();
     resize();
-    sync();
+    const themeObserver = new MutationObserver(updateColors);
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "data-palette"],
+    });
     const visibilityObserver = fullSpread
       ? null
       : new IntersectionObserver(([entry]) => {
@@ -205,6 +221,7 @@ export function ConnectionsBackground({
 
     return () => {
       window.cancelAnimationFrame(frameId);
+      themeObserver.disconnect();
       resizeObserver.disconnect();
       visibilityObserver?.disconnect();
       document.removeEventListener("visibilitychange", sync);
@@ -221,7 +238,7 @@ export function ConnectionsBackground({
         WebkitMaskImage: maskImage,
       }}
     >
-      <canvas ref={canvasRef} className="block h-full w-full" />
+      <canvas ref={canvasRef} className="block h-full w-full text-wisen-link" />
     </div>
   );
 }

@@ -17,7 +17,7 @@ import styles from "./newsDetail.module.css";
 const concepts = [
   { title: "Mudanças climáticas", detail: "Em revisão", color: "var(--color-wisen-destaque)" },
   { title: "Gases de efeito estufa", detail: "Lacuna", color: "var(--color-wisen-texto-suave)" },
-  { title: "Aquecimento global", detail: "Dominado", color: "#30466e" },
+  { title: "Aquecimento global", detail: "Dominado", color: "var(--color-wisen-link)" },
   { title: "Nível do mar", detail: "Em revisão", color: "var(--color-wisen-destaque)" },
   { title: "Calotas polares", detail: "Lacuna", color: "var(--color-wisen-texto-suave)" },
 ];

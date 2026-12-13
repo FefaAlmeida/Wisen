@@ -265,7 +265,7 @@ export function InitialInterestDialog({ embedded = false, onComplete, onReady })
         className={
           embedded
             ? "space-y-4 text-sm text-red-200"
-            : "fixed top-4 right-4 left-4 z-50 mx-auto flex max-w-lg items-center justify-between gap-4 rounded-xl border border-red-200 bg-white p-4 text-sm text-red-700 shadow-lg"
+            : "fixed top-4 right-4 left-4 z-50 mx-auto flex max-w-lg items-center justify-between gap-4 rounded-xl border border-red-200 dark:border-red-800 bg-card p-4 text-sm text-red-700 dark:text-red-300 shadow-lg"
         }
       >
         <span>{error}</span>
@@ -426,7 +426,7 @@ export function InitialInterestDialog({ embedded = false, onComplete, onReady })
       {error && (
         <p
           role="alert"
-          className="shrink-0 border-t border-red-100 bg-red-50 px-5 py-3 text-sm text-red-700 sm:px-8"
+          className="shrink-0 border-t border-red-100 dark:border-red-800 bg-red-50 dark:bg-red-950/70 px-5 py-3 text-sm text-red-700 dark:text-red-300 sm:px-8"
         >
           {error}
         </p>

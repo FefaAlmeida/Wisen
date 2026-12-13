@@ -36,8 +36,8 @@
 }
 
 .field .input:focus-visible {
-  border-color: #f2df73;
-  outline: 2px solid rgb(242 223 115 / 15%);
+  border-color: var(--primary);
+  outline: 2px solid color-mix(in srgb, var(--primary) 15%, transparent);
   outline-offset: 2px;
 }
 
@@ -61,7 +61,7 @@
 }
 
 .trigger:focus-visible {
-  outline: 2px solid #f2df73;
+  outline: 2px solid var(--primary);
   outline-offset: -4px;
 }
 
@@ -76,7 +76,7 @@
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 18%);
   border-radius: 12px;
-  background: #142036;
+  background: var(--wisen-banner-start);
   color: #f5f7fb;
   box-shadow: 0 16px 48px rgb(0 0 0 / 35%);
 }
@@ -108,7 +108,7 @@
 }
 
 .option[data-selected] {
-  color: #f2df73;
+  color: var(--primary);
 }
 
 .option img {

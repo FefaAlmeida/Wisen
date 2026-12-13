@@ -23,6 +23,8 @@ const item = {
   reading_status: "reading",
 };
 
+const successMessage = "Preferência salva. Vamos recomendar menos notícias como esta.";
+
 describe.each([
   ["Início", HomeFeed],
   ["Explorar", PaginaExplorar],
@@ -106,6 +108,7 @@ describe.each([
     await waitFor(() =>
       expect(screen.queryByRole("link", { name: item.title })).not.toBeInTheDocument(),
     );
+    expect(await screen.findByText(successMessage)).toBeVisible();
   });
 
   it("mantém a notícia e permite tentar novamente quando salvar falha", async () => {
@@ -114,6 +117,7 @@ describe.each([
     renderWithToasts(<Feed />);
     await user.click(await screen.findByRole("button", { name: "Não tenho interesse" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Falha ao salvar preferência");
+    expect(screen.queryByText(successMessage)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: item.title })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Não tenho interesse" })).toBeEnabled();
     failDismiss = false;
@@ -122,4 +126,47 @@ describe.each([
       expect(screen.queryByRole("link", { name: item.title })).not.toBeInTheDocument(),
     );
   });
+});
+
+it("recalcula a ordem desde a primeira página após registrar desinteresse", async () => {
+  const second = { ...item, id: "evento-2", title: "Notícia da segunda página" };
+  const reordered = { ...item, id: "evento-3", title: "Nova primeira recomendação" };
+  let saved = false;
+  const feedRequests = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url) => {
+      const { pathname, searchParams } = new URL(url, window.location.origin);
+      if (pathname === "/api/feed/interactions") {
+        saved = true;
+        return Response.json({ saved });
+      }
+      if (pathname !== "/api/feed") return Response.json({});
+      feedRequests.push(searchParams);
+      if (saved) return Response.json({ items: [reordered], sessionId: "ordem-nova" });
+      const secondPage = searchParams.get("page") === "2";
+      return Response.json({
+        items: [secondPage ? second : item],
+        hasMore: !secondPage,
+        sessionId: "ordem-original",
+      });
+    }),
+  );
+
+  try {
+    const user = userEvent.setup();
+    renderWithToasts(<PaginaExplorar />);
+    await screen.findByRole("link", { name: item.title });
+    await user.click(screen.getByRole("button", { name: "Próxima" }));
+    await screen.findByRole("link", { name: second.title });
+    expect(feedRequests.at(-1).get("sessionId")).toBe("ordem-original");
+    const requestCount = feedRequests.length;
+
+    await user.click(screen.getByRole("button", { name: "Não tenho interesse" }));
+    expect(await screen.findByRole("link", { name: reordered.title })).toBeVisible();
+    expect(feedRequests[requestCount].get("page")).toBe("1");
+    expect(feedRequests[requestCount].has("sessionId")).toBe(false);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

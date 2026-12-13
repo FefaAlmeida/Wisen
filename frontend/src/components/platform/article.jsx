@@ -28,7 +28,7 @@ export default function ArticlePage() {
                   Ver acontecimento e conceitos
                 </Link>
               )}
-              <SaveButton type="article" id={id} />
+              <SaveButton key={id} type="article" id={id} initialSavedId={data.saved_id} />
               <article
                 onMouseUp={() => {
                   const selection = window.getSelection()?.toString().trim();

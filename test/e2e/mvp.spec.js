@@ -17,7 +17,7 @@ test.beforeAll(async () => {
   ).rows[0];
   eventId = (
     await pool.query(
-      "INSERT INTO events(title,summary,status,started_at,topics) VALUES('Decisão de juros no teste','O comitê anunciou uma decisão sobre a taxa de juros.','processed',now(),'{Juros}') RETURNING id",
+      "INSERT INTO events(title,summary,status,started_at,topics,curated) VALUES('Decisão de juros no teste','O comitê anunciou uma decisão sobre a taxa de juros.','processed',now(),'{Juros}',true) RETURNING id",
     )
   ).rows[0].id;
   articleId = (
@@ -48,6 +48,17 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => {
   await pool.end();
+});
+test("a demonstração pública carrega a notícia publicada no banco", async ({ page }) => {
+  await page.goto("/#sobre");
+  await page.getByRole("link", { name: "Demonstração", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /Suas notícias.*Seu aprendizado/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Seu feed de hoje" })).toBeVisible();
+  await page.getByRole("link", { name: "Explorar notícias" }).click();
+  await expect(page.getByRole("heading", { name: "Notícias", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Decisão de juros no teste" }).click();
+  await expect(page.getByRole("heading", { name: "Decisão de juros no teste" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Fonte: Fonte de teste" })).toBeVisible();
 });
 test("ciclo real de leitura, lacuna, revisão e adaptação persiste no navegador", async ({
   page,
@@ -172,4 +183,40 @@ test("ciclo real de leitura, lacuna, revisão e adaptação persiste no navegado
     true,
   );
   await page.screenshot({ path: "/tmp/wisen-mvp-article-mobile.png", fullPage: true });
+});
+
+test("o cliente responde à revisão agendada pelo cartão da Home", async ({ page }) => {
+  const email = `${randomUUID()}@example.test`;
+  const registration = await page.request.post("/api/auth/register", {
+    data: { name: "Conta de revisão", email, password: "senha-revisao-e2e-123" },
+  });
+  expect(registration.status()).toBe(201);
+  const {
+    rows: [user],
+  } = await pool.query("SELECT id FROM users WHERE email=$1", [email]);
+  await pool.query("UPDATE users SET country_code='AI' WHERE id=$1", [user.id]);
+  await pool.query(
+    "UPDATE user_preferences SET interest_onboarding_completed=true,interests=ARRAY['Economia','Juros','Tecnologia'],familiarity='beginner' WHERE user_id=$1",
+    [user.id],
+  );
+  await page.addInitScript(
+    (id) => localStorage.setItem(`wisen:client-tour:v1:${id}`, "seen"),
+    user.id,
+  );
+  const {
+    rows: [review],
+  } = await pool.query(
+    `INSERT INTO reviews(user_id,concept_id,due_at,format,question,question_id)
+     SELECT $1,q.concept_id,now(),'recognition',jsonb_build_object('prompt',q.prompt,'options',q.options),q.id
+     FROM question_bank q WHERE q.concept_id=$2 ORDER BY q.created_at LIMIT 1 RETURNING id`,
+    [user.id, conceptId],
+  );
+  await page.goto("/paginaInicialCliente");
+  await page.getByRole("link", { name: /Juros do teste/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/paginaRevisoes/hoje\\?id=${review.id}$`));
+  await page.getByRole("radio", { name: "Custo do crédito" }).check();
+  await page.getByRole("button", { name: "Corrigir resposta" }).click();
+  await expect(page.getByText(/Resposta correta/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Esta revisão não está mais pendente.")).toBeVisible();
 });

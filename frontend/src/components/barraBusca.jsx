@@ -1,10 +1,10 @@
 "use client";
 
-import { ArrowUpRight, BookOpen, Search, SearchX, X } from "lucide-react";
+import { BookOpen, ChevronRight, Search, SearchX, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import Link from "@/components/demo/link";
-import { useDemoMode } from "@/components/demo/mode";
+import { useDemoMode, usePublicDemo } from "@/components/demo/mode";
 import {
   Dialog,
   DialogBody,
@@ -67,7 +67,9 @@ const demoItems = [
 ];
 
 export function BarraBusca({ admin = false, onQueryChange, value }) {
-  const demo = useDemoMode();
+  const publicDemo = usePublicDemo();
+  const demoMode = useDemoMode();
+  const demo = demoMode && !publicDemo;
   const [open, setOpen] = useState(false);
   const [internalQuery, setInternalQuery] = useState("");
   const query = value ?? internalQuery;
@@ -109,10 +111,28 @@ export function BarraBusca({ admin = false, onQueryChange, value }) {
     const timer = setTimeout(
       async () => {
         try {
-          const data = await requisitar(
-            term ? `/discover?q=${encodeURIComponent(term)}` : "/feed?order=recent&page=1",
-            { signal: controller.signal },
-          );
+          const options = { signal: controller.signal };
+          const q = encodeURIComponent(publicDemo ? term.slice(0, 120) : term);
+          let data;
+          if (publicDemo) {
+            const [news, concepts] = await Promise.all([
+              requisitar(`/public-preview/news?q=${q}`, options),
+              requisitar(`/public-preview/concepts?q=${q}`, options),
+            ]);
+            data = {
+              items: news.items,
+              concepts: concepts.items.map((item) => ({
+                ...item,
+                name: item.title,
+                description: item.summary,
+              })),
+            };
+          } else {
+            data = await requisitar(
+              term ? `/discover?q=${q}` : "/feed?order=recent&page=1",
+              options,
+            );
+          }
           if (!controller.signal.aborted)
             setResource({ items: contentItems(data), loading: false, error: "" });
         } catch (error) {
@@ -126,7 +146,7 @@ export function BarraBusca({ admin = false, onQueryChange, value }) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [open, demo, term, retry]);
+  }, [open, demo, publicDemo, term, retry]);
 
   function changeQuery(next) {
     if (value === undefined) setInternalQuery(next);
@@ -182,10 +202,12 @@ export function BarraBusca({ admin = false, onQueryChange, value }) {
         <search className="flex min-h-0 min-w-0 flex-col overflow-hidden">
           <DialogHeader eyebrow="Busca no Wisen">
             <DialogTitle>
-              O que você quer <span className="text-[#B59B35]">entender hoje?</span>
+              O que você quer <span className="text-wisen-destaque-texto">entender hoje?</span>
             </DialogTitle>
             <DialogDescription>
-              Encontre notícias, artigos e conceitos para continuar aprendendo.
+              {publicDemo
+                ? "Encontre notícias e conceitos publicados no Wisen."
+                : "Encontre notícias, artigos e conceitos para continuar aprendendo."}
             </DialogDescription>
             <div className={styles.field}>
               <Search size={22} aria-hidden="true" />
@@ -217,15 +239,17 @@ export function BarraBusca({ admin = false, onQueryChange, value }) {
           </DialogHeader>
           <DialogBody>
             <fieldset className={`${segmentListStyle} mb-5 md:mb-6`} aria-label="Tipos de conteúdo">
-              {filters.map((label) => (
-                <SegmentedButton
-                  key={label}
-                  aria-pressed={filter === label}
-                  onClick={() => setFilter(label)}
-                >
-                  {label}
-                </SegmentedButton>
-              ))}
+              {filters
+                .filter((label) => !publicDemo || label !== "Artigos")
+                .map((label) => (
+                  <SegmentedButton
+                    key={label}
+                    aria-pressed={filter === label}
+                    onClick={() => setFilter(label)}
+                  >
+                    {label}
+                  </SegmentedButton>
+                ))}
             </fieldset>
             <div className={styles.resultsHeading}>
               <h3>{term ? "Resultados" : "Conteúdos recentes"}</h3>
@@ -290,7 +314,7 @@ export function BarraBusca({ admin = false, onQueryChange, value }) {
                       <h4>{item.title}</h4>
                       {term && item.summary && <p>{item.summary}</p>}
                     </div>
-                    <ArrowUpRight size={18} className={styles.arrow} aria-hidden="true" />
+                    <ChevronRight size={16} className={styles.arrow} aria-hidden="true" />
                   </Link>
                 ))}
             </div>
@@ -315,7 +339,7 @@ export function BarraBusca({ admin = false, onQueryChange, value }) {
             )}
           </DialogBody>
           <DialogFooter showCloseButton className="sm:justify-between">
-            <span className="text-xs leading-5 text-[#7182A1]">
+            <span className="text-xs leading-5 text-wisen-texto-suave">
               Use ↑ ↓ para navegar e Enter para abrir.
             </span>
           </DialogFooter>

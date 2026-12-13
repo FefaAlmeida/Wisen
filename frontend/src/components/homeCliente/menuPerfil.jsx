@@ -1,11 +1,11 @@
 "use client";
 
 import { LogOut, UserRound } from "lucide-react";
+import NextLink from "next/link";
 import { useEffect, useRef, useState } from "react";
 import Link from "@/components/demo/link";
 import { usePublicDemo } from "@/components/demo/mode";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { publicDemoHome } from "@/lib/public-demo";
 import { toast } from "@/lib/toast";
 import { requisitar } from "@/services/api";
 
@@ -13,6 +13,7 @@ export default function MenuPerfil({ profileHref = "/paginaPerfil" }) {
   const publicDemo = usePublicDemo();
   const [profile, setProfile] = useState(null);
   useEffect(() => {
+    if (publicDemo) return;
     const controller = new AbortController();
     requisitar("/auth/profile", { signal: controller.signal })
       .then((data) => {
@@ -20,7 +21,7 @@ export default function MenuPerfil({ profileHref = "/paginaPerfil" }) {
       })
       .catch(() => {});
     return () => controller.abort();
-  }, []);
+  }, [publicDemo]);
   const initials =
     profile?.user.name
       .trim()
@@ -54,12 +55,24 @@ export default function MenuPerfil({ profileHref = "/paginaPerfil" }) {
         method: "POST",
       });
 
-      window.location.assign(publicDemo ? publicDemoHome : "/auth");
+      window.location.assign("/auth");
     } catch (error) {
       console.error("Erro ao sair:", error);
       toast.error("Não foi possível sair da conta.");
       setSaindo(false);
     }
+  }
+
+  if (publicDemo) {
+    return (
+      <NextLink
+        href="/auth"
+        target="_top"
+        className="inline-flex h-9 items-center rounded-full bg-wisen-destaque-suave px-4 text-xs font-semibold text-[#263551] hover:bg-wisen-destaque"
+      >
+        Entrar
+      </NextLink>
+    );
   }
 
   return (
@@ -69,38 +82,38 @@ export default function MenuPerfil({ profileHref = "/paginaPerfil" }) {
         onClick={() => setAberto((atual) => !atual)}
         aria-label="Abrir menu do perfil"
         aria-expanded={aberto}
-        className="flex size-9 cursor-pointer items-center justify-center rounded-full bg-[#F3E69A] text-[11px] font-semibold text-[#263551] shadow-sm hover:bg-wisen-hover"
+        className="flex size-9 cursor-pointer items-center justify-center rounded-full bg-wisen-destaque-suave text-[11px] font-semibold text-[#263551] shadow-sm transition-colors hover:bg-wisen-destaque"
       >
         <Avatar className="size-9">
           <AvatarImage src={profile?.avatarDataUrl || undefined} alt="" />
-          <AvatarFallback className="bg-[#F3E69A] text-[#263551]">{initials}</AvatarFallback>
+          <AvatarFallback className="bg-transparent text-[#263551]">{initials}</AvatarFallback>
         </Avatar>
       </button>
 
       {aberto && (
-        <div className="absolute right-0 top-12 z-[100] w-56 rounded-lg border border-[#E1E6EE] bg-white p-2 shadow-xl">
+        <div className="absolute right-0 top-12 z-[100] w-56 rounded-lg border border-wisen-borda bg-card p-2 shadow-xl">
           <div className="px-3 py-2">
-            <p className="text-sm font-semibold text-[#101A40]">Minha conta</p>
-            <p className="text-xs text-[#71809C]">Gerencie seu perfil</p>
+            <p className="text-sm font-semibold text-wisen-titulo">Minha conta</p>
+            <p className="text-xs text-wisen-texto-suave">Gerencie seu perfil</p>
           </div>
 
-          <div className="my-2 h-px bg-[#EEF0F4]" />
+          <div className="my-2 h-px bg-muted" />
 
           <Link
             href={profileHref}
-            className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm text-[#30466E] hover:bg-wisen-hover focus-visible:bg-wisen-hover"
+            className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm text-wisen-link hover:bg-wisen-hover focus-visible:bg-wisen-hover"
           >
             <UserRound size={16} />
             Meu perfil
           </Link>
 
-          <div className="my-2 h-px bg-[#EEF0F4]" />
+          <div className="my-2 h-px bg-muted" />
 
           <button
             type="button"
             onClick={sair}
             disabled={saindo}
-            className="flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
+            className="flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm text-red-600 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/70 disabled:opacity-50"
           >
             <LogOut size={16} />
             {saindo ? "Saindo..." : "Sair da conta"}

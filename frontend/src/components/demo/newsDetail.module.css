@@ -25,7 +25,7 @@
   font-size: 12px;
   font-weight: 500;
   text-decoration: none;
-  color: #30466e;
+  color: var(--color-wisen-link);
   transition: background-color 160ms ease;
 }
 .back {
@@ -43,13 +43,13 @@
 }
 .saved {
   background: var(--color-wisen-destaque-suave);
-  color: var(--color-wisen-titulo);
+  color: var(--primary-foreground);
 }
 .feedback {
   margin: -10px 0 20px;
   font-size: 12px;
   text-align: right;
-  color: #30466e;
+  color: var(--color-wisen-link);
 }
 .grid {
   display: grid;
@@ -82,8 +82,8 @@
 .category {
   padding: 6px 10px;
   border-radius: 6px;
-  background: #fbf7e5;
-  color: #30466e;
+  background: var(--accent);
+  color: var(--color-wisen-link);
   font-weight: 600;
 }
 .articleHeader h1 {
@@ -147,7 +147,7 @@
 .context {
   border-left: 3px solid var(--color-wisen-destaque);
   border-radius: 0 10px 10px 0;
-  background: #fbf7e5;
+  background: var(--accent);
   padding: 20px 22px;
   margin-top: 26px;
 }
@@ -178,7 +178,7 @@
 }
 .sourceLinks a,
 .sourceLinks button {
-  color: #30466e;
+  color: var(--color-wisen-link);
   font-size: 12px;
   text-decoration: underline;
   text-decoration-color: var(--color-wisen-borda);
@@ -230,7 +230,7 @@
   flex: 1;
 }
 .conceptText a {
-  color: #30466e;
+  color: var(--color-wisen-link);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.6;
@@ -251,7 +251,7 @@
   height: 32px;
   flex-shrink: 0;
   border-radius: 8px;
-  color: #30466e;
+  color: var(--color-wisen-link);
   cursor: pointer;
 }
 .timelineToggle {
@@ -305,13 +305,13 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  color: #30466e;
+  color: var(--color-wisen-link);
   font-size: 11px;
   font-weight: 600;
 }
 .latest {
   border-radius: 4px;
-  background: #fbf7e5;
+  background: var(--accent);
   padding: 2px 6px;
   font-size: 9px;
 }
@@ -328,7 +328,7 @@
   line-height: 1.7;
 }
 .page :where(a, button):focus-visible {
-  outline: 2px solid #30466e;
+  outline: 2px solid var(--ring);
   outline-offset: 4px;
   border-radius: 4px;
 }

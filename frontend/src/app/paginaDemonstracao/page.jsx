@@ -2,12 +2,12 @@ import { Eye, Layout } from "lucide-react";
 
 export default function PaginaDemonstracao() {
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-slate-50 font-sans text-[#2B333F] selection:bg-[#E8E191]">
+    <div className="min-h-screen flex flex-col justify-between bg-muted font-sans text-foreground">
       {/* Área Principal de Teste / Demonstração */}
       <main className="flex-1 p-6 md:p-12 max-w-5xl mx-auto w-full space-y-8">
         {/* Banner de Teste */}
         <div className="bg-[#2B333F] text-white p-8 rounded-3xl space-y-4 shadow-md relative overflow-hidden">
-          <div className="flex items-center gap-2 text-[#E8E191]">
+          <div className="flex items-center gap-2 text-primary">
             <Eye className="w-5 h-5" />
             <span className="text-xs font-bold uppercase tracking-wider">Modo de Visualização</span>
           </div>
@@ -17,14 +17,14 @@ export default function PaginaDemonstracao() {
           <p className="text-xs md:text-sm text-slate-300 max-w-xl leading-relaxed">
             Esta página serve para testar visualmente a estrutura, os links, a responsividade e as
             cores do componente{" "}
-            <code className="text-[#E8E191] bg-slate-800 px-1.5 py-0.5 rounded">footer.jsx</code>.
+            <code className="text-primary bg-slate-800 px-1.5 py-0.5 rounded">footer.jsx</code>.
           </p>
         </div>
 
         {/* Blocos de Conteúdo para Gerar Altura de Scroll */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="bg-card p-6 rounded-2xl border border-wisen-borda shadow-2xs space-y-2">
-            <Layout className="w-5 h-5 text-[#2B333F]" />
+            <Layout className="w-5 h-5 text-wisen-texto-forte" />
             <h3 className="font-bold text-sm">Design Isolado</h3>
             <p className="text-xs text-slate-500">
               O rodapé foi desenvolvido de forma independente para ser acoplado facilmente em
@@ -33,7 +33,7 @@ export default function PaginaDemonstracao() {
           </div>
 
           <div className="bg-card p-6 rounded-2xl border border-wisen-borda shadow-2xs space-y-2">
-            <div className="w-3 h-3 rounded-full bg-[#E8E191]" />
+            <div className="w-3 h-3 rounded-full bg-primary" />
             <h3 className="font-bold text-sm">Paleta Oficial</h3>
             <p className="text-xs text-slate-500">
               Usa o tom Escuro (<code className="text-[11px]">#2B333F</code>) no fundo e o Amarelo (

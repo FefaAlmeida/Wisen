@@ -74,6 +74,7 @@ export function HomeClientNavigation() {
               storageKey={`wisen:client-tour:v1:${publicDemo ? "landing-preview" : accountId}`}
               portrait={steps[0].portrait}
               autoStart={!publicDemo}
+              chat
             />
           )
         }

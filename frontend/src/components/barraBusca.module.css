@@ -7,8 +7,8 @@
   padding: 10px 14px;
   border: 1px solid var(--color-wisen-borda);
   border-radius: 10px;
-  background: #ffffff;
-  color: #52617e;
+  background: var(--card);
+  color: var(--color-wisen-texto-forte);
   cursor: pointer;
   text-align: left;
   font-size: 13px;
@@ -23,7 +23,7 @@
 .trigger:focus-visible,
 .dialog button:focus-visible,
 .result:focus-visible {
-  outline: 2px solid #30466e;
+  outline: 2px solid var(--ring);
   outline-offset: 3px;
 }
 .dialog {
@@ -37,14 +37,14 @@
   min-height: 48px;
   margin: 16px 0 0;
   padding: 8px 12px;
-  border: 1px solid #dce3ed;
+  border: 1px solid var(--border);
   border-radius: 13px;
-  background: #fff;
-  color: #30466e;
+  background: var(--card);
+  color: var(--color-wisen-link);
 }
 .field:focus-within {
-  border-color: #30466e;
-  outline: 3px solid #e8edf5;
+  border-color: var(--color-wisen-link);
+  outline: 3px solid color-mix(in srgb, var(--ring) 22%, transparent);
 }
 .field input {
   flex: 1;
@@ -54,11 +54,11 @@
   outline: none;
   background: transparent;
   font-size: 15px;
-  color: #192344;
-  caret-color: #30466e;
+  color: var(--foreground);
+  caret-color: var(--color-wisen-link);
 }
 .field input::placeholder {
-  color: #607092;
+  color: var(--muted-foreground);
 }
 .field input::-webkit-search-cancel-button {
   display: none;
@@ -83,7 +83,7 @@
   font-weight: 550;
 }
 .resultsHeading > span {
-  color: #607092;
+  color: var(--muted-foreground);
   font-size: 11px;
 }
 .suggestions {
@@ -93,13 +93,13 @@
 }
 .result {
   border-radius: 12px;
-  background: #fff;
+  background: var(--card);
   overflow: hidden;
   position: relative;
   display: flex;
   align-items: center;
   gap: 16px;
-  border: 1px solid #dce3ed;
+  border: 1px solid var(--border);
   padding: 13px;
   text-align: left;
   color: inherit;
@@ -121,9 +121,9 @@
   justify-content: center;
   gap: 16px;
   overflow: hidden;
-  background: #edf1f7;
+  background: var(--muted);
   padding: 16px;
-  color: #52617e;
+  color: var(--color-wisen-texto-forte);
 }
 .paper svg {
   flex-shrink: 0;
@@ -140,7 +140,7 @@
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 10px;
-  color: #52617e;
+  color: var(--color-wisen-texto-forte);
   font-size: 9px;
 }
 .copy h4 {
@@ -154,7 +154,7 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   margin-top: 5px;
-  color: #607092;
+  color: var(--muted-foreground);
   font-size: 12px;
   line-height: 1.6;
 }
@@ -191,10 +191,10 @@
   gap: 10px;
   padding: 32px 16px;
   text-align: center;
-  color: #607092;
+  color: var(--muted-foreground);
 }
 .empty h3 {
-  color: #101a40;
+  color: var(--foreground);
   font-size: 16px;
   font-weight: 500;
 }

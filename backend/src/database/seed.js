@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { hashPassword } from "../modules/auth/auth.service.js";
+import { importEditorial } from "./bootstrap-production.js";
 import { createPool, transaction } from "./index.js";
 
 export async function seedDevelopmentAdmin(pool) {
@@ -31,6 +32,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const pool = createPool();
   try {
     const user = await seedDevelopmentAdmin(pool);
+    await transaction(pool, importEditorial);
     console.log(`Administrador de desenvolvimento disponível: ${user.email}`);
   } finally {
     await pool.end();

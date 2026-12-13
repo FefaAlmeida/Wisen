@@ -62,7 +62,6 @@ compose(
 compose("up", "-d", "--wait", "database");
 compose("run", "--rm", "migrate");
 compose("run", "--rm", "--no-deps", "backend", "node", "backend/src/database/seed.js");
-compose("run", "--rm", "--no-deps", "backend", "node", "backend/src/database/demo.js");
 compose(
   "up",
   "-d",

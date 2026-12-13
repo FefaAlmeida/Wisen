@@ -164,14 +164,6 @@ export async function seedDemo(pool, config) {
           [events[0].id, events[i].id],
         );
     }
-    await c.query(
-      "INSERT INTO saved_contents(user_id,event_id) VALUES($1,$2) ON CONFLICT DO NOTHING",
-      [user.id, events[0].id],
-    );
-    await c.query(
-      "INSERT INTO saved_contents(user_id,concept_id) VALUES($1,$2) ON CONFLICT DO NOTHING",
-      [user.id, concepts[0].id],
-    );
     return user;
   });
 }

@@ -1,0 +1,229 @@
+.secao {
+  scroll-margin-top: 6rem;
+  padding-inline: clamp(1.5rem, 7vw, 8rem);
+  color: #f8f2e5;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: clamp(2.75rem, 5vw, 4rem);
+  max-width: 1440px;
+  margin-inline: auto;
+}
+
+.titulo {
+  font-family: var(--landing-display-font), Georgia, serif;
+  font-size: clamp(2.625rem, 7vw, 6rem);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+  text-align: center;
+}
+
+.titulo span,
+.titulo em {
+  display: block;
+}
+
+.titulo em {
+  color: #f3dfac;
+}
+
+.baralho {
+  width: min(100%, 35rem);
+  min-width: 0;
+  padding-inline: 0.5rem;
+}
+
+.baralho .pilha {
+  --distancia-lateral: clamp(11rem, 38vw, 46rem);
+  --intervalo: 3s;
+  --duracao-giro: calc(var(--intervalo) * 3);
+  --cartao-direita: translate(var(--distancia-lateral), 1.5rem) rotate(24deg) scale(0.87);
+  --cartao-esquerda: translate(calc(-1 * var(--distancia-lateral)), 2rem) rotate(-28deg) scale(0.85);
+  position: relative;
+  overflow: visible;
+  padding-bottom: 3rem;
+}
+
+.slide {
+  --atraso: calc(var(--intervalo) * -0.4);
+}
+
+.pilha .slide {
+  display: flex;
+  height: auto;
+  overflow: visible;
+}
+
+.pilha:not([class~="swiper-initialized"]) [class~="swiper-wrapper"] {
+  display: grid;
+}
+
+.pilha:not([class~="swiper-initialized"]) .slide {
+  grid-area: 1 / 1;
+}
+
+.pilha:not([class~="swiper-initialized"]) .slide:nth-child(n + 4) {
+  display: none;
+}
+
+.pilha[class~="swiper-initialized"]
+  .slide:not(
+    [class~="swiper-slide-active"],
+    [class~="swiper-slide-prev"],
+    [class~="swiper-slide-next"]
+  ) {
+  visibility: hidden;
+}
+
+.pilha::before {
+  position: absolute;
+  inset: -3.5rem -1rem -1.5rem;
+  background:
+    radial-gradient(ellipse 27% 36% at 72% 37%, #65537c65, transparent),
+    radial-gradient(ellipse 36% 41% at 38% 57%, #304d8d80, transparent);
+  content: "";
+  pointer-events: none;
+}
+
+.pilha .card {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: clamp(13rem, 31vw, 16rem);
+  align-items: center;
+  padding: clamp(1.25rem, 4vw, 3rem);
+  border: 1px solid #becef268;
+  border-radius: 1.5rem;
+  background: linear-gradient(125deg, #52668f3d, #91aee522), #101b2e;
+  box-shadow: 0 18px 38px #05081150;
+  transition-timing-function: cubic-bezier(0.46, 0.08, 0.28, 1);
+}
+
+.slide:nth-child(2) {
+  --atraso: calc(var(--intervalo) * -2.4);
+}
+
+.slide:nth-child(3) {
+  --atraso: calc(var(--intervalo) * -1.4);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .pilha .card {
+    background: linear-gradient(125deg, #52668f38, #91aee518), #101b2eae;
+    backdrop-filter: blur(20px) saturate(140%);
+  }
+}
+
+.conteudo h3 {
+  margin-bottom: 0.75rem;
+  font-size: clamp(1.375rem, 3vw, 1.875rem);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.03em;
+}
+
+.conteudo p {
+  max-width: 36ch;
+  margin: 0;
+  color: #d5d8e1;
+  font-size: clamp(1rem, 1.8vw, 1.125rem);
+  line-height: 1.55;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pilha:not([class~="swiper-initialized"]) .slide {
+    animation:
+      embaralhar var(--duracao-giro) var(--atraso) infinite linear,
+      ordenar var(--duracao-giro) var(--atraso) infinite step-end;
+  }
+}
+
+/* Cada terço do ciclo leva a carta da direita à frente, da frente ao fundo ou do fundo à direita. */
+@keyframes embaralhar {
+  from {
+    transform: var(--cartao-direita);
+    opacity: 0.62;
+    animation-timing-function: ease-in-out;
+  }
+
+  12.5% {
+    transform: translate(0.5rem, -0.2rem) rotate(0.4deg);
+    opacity: 1;
+  }
+
+  33.3333% {
+    transform: none;
+    opacity: 1;
+    animation-timing-function: ease-in-out;
+  }
+
+  47% {
+    transform: var(--cartao-esquerda);
+    opacity: 0.52;
+  }
+
+  58% {
+    transform: var(--cartao-esquerda);
+    opacity: 0;
+  }
+
+  66.6667% {
+    transform: translateY(2rem) scale(0.72);
+    opacity: 0;
+  }
+
+  90% {
+    transform: var(--cartao-direita);
+    opacity: 0;
+  }
+
+  to {
+    transform: var(--cartao-direita);
+    opacity: 0.62;
+  }
+}
+
+@keyframes ordenar {
+  from,
+  87%,
+  to {
+    z-index: 2;
+  }
+
+  6% {
+    z-index: 3;
+  }
+
+  33.3333% {
+    z-index: 4;
+  }
+
+  42% {
+    z-index: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pilha:not([class~="swiper-initialized"]) .slide {
+    animation: trocar var(--duracao-giro) var(--atraso) infinite step-end;
+  }
+
+  .pilha .card {
+    transition: none;
+  }
+}
+
+@keyframes trocar {
+  from {
+    opacity: 1;
+  }
+
+  33.3333%,
+  to {
+    opacity: 0;
+  }
+}

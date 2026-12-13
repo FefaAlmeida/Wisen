@@ -1,5 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
+import { WisenLogo } from "@/components/app/wisenLogo";
 import styles from "./landingNavbar.module.css";
 
 export function LandingNavbar({ headerRef }) {
@@ -14,16 +14,10 @@ export function LandingNavbar({ headerRef }) {
         <Link
           href="/"
           aria-label="Wisen, página inicial"
-          className="flex min-h-10 items-center gap-2.5 transition-opacity duration-200 hover:opacity-90 sm:min-h-12"
+          className="flex min-h-10 items-center gap-2 transition-opacity duration-200 hover:opacity-90 sm:min-h-12"
         >
-          <Image
-            src="/logoWisen-simbolo-transparente.png"
-            alt=""
-            width={28}
-            height={26}
-            className="h-auto w-7 shrink-0"
-          />
-          <span className="text-2xl font-bold leading-none tracking-[-0.06em] text-white">
+          <WisenLogo alt="" width={28} height={26} className="h-auto w-7 shrink-0" />
+          <span className="font-(family-name:--landing-display-font) text-2xl leading-none font-normal text-[#f8f2e5]">
             Wisen
           </span>
         </Link>
@@ -34,7 +28,7 @@ export function LandingNavbar({ headerRef }) {
         >
           <Link
             href="/auth"
-            className="rounded-full bg-[#E8E191] px-4 py-2 text-sm font-semibold text-[#101A40] shadow-[0_12px_20px_-12px_rgba(232,225,145,0.9)] transition-all duration-200 hover:bg-wisen-hover"
+            className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-[0_12px_20px_-12px_rgba(232,225,145,0.9)] transition-all duration-200 hover:bg-wisen-hover dark:hover:bg-wisen-destaque"
           >
             Entrar
           </Link>

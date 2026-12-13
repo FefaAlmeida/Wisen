@@ -3,36 +3,39 @@
 import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
+import { obterPlano } from "@/lib/planos";
+import corujaFaq from "../../../public/coruja-wisen-faq.png";
+import motion from "./landingMotion.module.css";
+
+const faqs = [
+  {
+    pergunta: "Por onde começo se ainda sei pouco de economia?",
+    resposta:
+      "Comece por uma notícia que chame sua atenção. Numa matéria sobre a alta do dólar, por exemplo, você pode ler o contexto e abrir o conceito de taxa de câmbio para entender o que mudou e por que isso pode encarecer produtos importados. Esse caminho está disponível no Free.",
+  },
+  {
+    pergunta: "E se eu entender a notícia, mas travar em um trecho?",
+    resposta:
+      "No Pro e no Max, você pode pedir uma explicação só do trecho que gerou a dúvida. Quando o texto estiver disponível no Wisen, selecione ou cole a passagem em “Entenda um trecho” para pedir uma explicação em linguagem mais simples.",
+  },
+  {
+    pergunta: "Como posso revisar o que aprendi lendo as notícias?",
+    resposta:
+      "No Pro e no Max, você escolhe os temas e monta uma sessão de revisão. No quiz, responda questões de múltipla escolha e confira as explicações. Nos flashcards, tente lembrar a resposta antes de virar o cartão.",
+  },
+  {
+    pergunta: "Em que caso vale escolher o Max em vez do Pro?",
+    resposta: `Os dois planos têm os mesmos recursos. O Pro inclui ${obterPlano("pro").limite} explicações personalizadas por mês. Se você costuma pedir várias explicações ao longo do dia e precisa de mais margem, o Max inclui ${obterPlano("max").limite} por mês.`,
+  },
+  {
+    pergunta: "Se eu cancelar a renovação, perco acesso na hora?",
+    resposta:
+      "Ao cancelar a renovação da assinatura no cartão, você mantém o acesso aos recursos pagos até o fim do período que já pagou. Para cancelar, abra a seção “Assinatura” no seu perfil.",
+  },
+];
 
 export function PerguntasFrequentes() {
   const [abertoIndex, setAbertoIndex] = useState(null);
-
-  const faqs = [
-    {
-      pergunta: "O que está incluído nos planos?",
-      resposta:
-        "O Free inclui o feed de economia, a biblioteca de conceitos e itens salvos. Pro e Max incluem também explicações personalizadas, revisões e acompanhamento de progresso.",
-    },
-    {
-      pergunta: "Qual é a diferença entre os planos?",
-      resposta:
-        "Pro e Max têm os mesmos recursos. O Max oferece cinco vezes o limite mensal de explicações personalizadas do Pro.",
-    },
-    {
-      pergunta: "Já tenho uma conta. Preciso me cadastrar de novo?",
-      resposta:
-        "Não. Use o mesmo e-mail e a sua senha para entrar. O cadastro é apenas para quem ainda não tem uma conta no Wisen.",
-    },
-    {
-      pergunta: "As notícias mostram de onde vieram?",
-      resposta:
-        "Sim. As notícias identificam suas fontes e dão acesso à publicação original para você consultar o conteúdo completo.",
-    },
-    {
-      pergunta: "Preciso instalar um aplicativo?",
-      resposta: "Não. O Wisen funciona pelo navegador no celular, tablet ou computador.",
-    },
-  ];
 
   const toggleFaq = (index) => {
     setAbertoIndex((anterior) => (anterior === index ? null : index));
@@ -44,25 +47,37 @@ export function PerguntasFrequentes() {
       aria-labelledby="faq-titulo"
       className="relative w-screen -mx-[calc(50vw-50%)] mt-0 scroll-mt-24"
     >
-      <div className="relative isolate overflow-hidden border-t border-[#293B5C] bg-wisen-sidebar px-6 pb-6 pt-8 text-white sm:px-10 md:px-14 md:pb-7 md:pt-10">
+      <div className="relative isolate overflow-hidden border-t border-[#293B5C] px-6 pb-6 pt-8 text-white sm:px-10 md:px-14 md:pb-7 md:pt-10">
         <div className="relative z-10 mx-auto grid max-w-[1360px] grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-10">
           {/* Introdução */}
-          <div className="flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-6 lg:col-span-5 lg:justify-start lg:self-center">
+          <div
+            className="flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-6 lg:col-span-5 lg:justify-start lg:self-center"
+            data-scroll-reveal=""
+          >
             <h2
               id="faq-titulo"
-              className="text-center text-[clamp(1.5rem,6.5vw,1.875rem)] font-bold leading-[1.15] tracking-[-0.045em] text-white sm:text-left sm:text-[clamp(1.875rem,2.8vw,2.5rem)]"
+              className="text-center font-(family-name:--landing-display-font) text-[clamp(2rem,3.6vw,3rem)] leading-[1.12] font-normal tracking-[-0.025em] text-white sm:text-left"
             >
               Ainda tem <br className="hidden sm:block" />
-              perguntas<span className="text-[#E8E191]">?</span>
+              perguntas<span className="text-primary">?</span>
             </h2>
-            <Image
-              src="/coruja-wisen-faq.png"
-              alt=""
-              width={367}
-              height={384}
-              unoptimized
-              className="h-auto w-20 shrink-0 sm:w-28 xl:w-32"
-            />
+            <div aria-hidden="true" className="pointer-events-none w-20 shrink-0 sm:w-28 xl:w-32">
+              <div className={motion.faqOwl}>
+                <Image src={corujaFaq} alt="" unoptimized className="h-auto w-full" />
+                <Image
+                  src={corujaFaq}
+                  alt=""
+                  unoptimized
+                  className={`${motion.faqOwlWing} ${motion.faqOwlWingLeft}`}
+                />
+                <Image
+                  src={corujaFaq}
+                  alt=""
+                  unoptimized
+                  className={`${motion.faqOwlWing} ${motion.faqOwlWingRight}`}
+                />
+              </div>
+            </div>
           </div>
 
           {/* Perguntas */}
@@ -71,17 +86,22 @@ export function PerguntasFrequentes() {
               const estaAberto = abertoIndex === index;
 
               return (
-                <div key={item.pergunta} className="border-b border-white/10 last:border-b-0">
+                <div
+                  key={item.pergunta}
+                  className="border-b border-white/10 last:border-b-0"
+                  data-scroll-reveal=""
+                >
                   <button
                     type="button"
+                    suppressHydrationWarning
                     onClick={() => toggleFaq(index)}
                     aria-expanded={estaAberto}
                     aria-controls={`faq-resposta-${index}`}
-                    className="group flex min-h-16 w-full cursor-pointer items-center justify-between gap-5 py-4 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8E191]"
+                    className="group flex min-h-16 w-full cursor-pointer items-center justify-between gap-5 py-4 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
                   >
                     <span
-                      className={`text-base font-semibold leading-relaxed transition-colors duration-200 ${
-                        estaAberto ? "text-[#E8E191]" : "text-white group-hover:text-[#E8E191]"
+                      className={`text-sm leading-snug font-semibold transition-colors duration-200 ${
+                        estaAberto ? "text-primary" : "text-white group-hover:text-primary"
                       }`}
                     >
                       {item.pergunta}
@@ -89,7 +109,7 @@ export function PerguntasFrequentes() {
 
                     <ChevronDown
                       aria-hidden="true"
-                      className={`h-4 w-4 shrink-0 text-[#E8E191] transition-transform duration-200 motion-reduce:transition-none ${
+                      className={`h-4 w-4 shrink-0 text-primary transition-transform duration-200 motion-reduce:transition-none ${
                         estaAberto ? "rotate-180" : ""
                       }`}
                     />
@@ -104,7 +124,7 @@ export function PerguntasFrequentes() {
                     }`}
                   >
                     <div className="min-h-0 overflow-hidden">
-                      <p className="max-w-[600px] pb-6 pr-6 text-base leading-[1.8] text-[#BDCADB]">
+                      <p className="max-w-[600px] pb-6 pr-6 text-sm leading-snug text-[#BDCADB]">
                         {item.resposta}
                       </p>
                     </div>

@@ -1,0 +1,132 @@
+.cursor,
+.progress {
+  --step-duration: 4.5s;
+  animation-duration: var(--step-duration);
+  animation-fill-mode: both;
+  animation-play-state: paused;
+}
+
+.cursor {
+  position: absolute;
+  z-index: 1;
+  top: var(--click-y);
+  left: var(--click-x);
+  width: clamp(1.15rem, 2.5vw, 2rem);
+  height: auto;
+  pointer-events: none;
+  animation-name: move-cursor;
+}
+
+.target {
+  position: absolute;
+  z-index: 1;
+  border: 2px solid #f3e69a;
+  border-radius: 6px;
+  background: #f3e69a0a;
+  box-shadow:
+    0 0 14px #f3e69a45,
+    0 0 0 1px #111a2a;
+}
+
+button.target {
+  cursor: pointer;
+}
+
+button.target:hover,
+button.target:focus-visible {
+  background: #f3e69a26;
+  outline: 2px solid #f3e69a;
+  outline-offset: 3px;
+}
+
+.pointer {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: translate(-17%, -12%);
+  color: #142038;
+  fill: #fff7d0;
+  filter: drop-shadow(0 2px 3px #000c);
+}
+
+.cursor::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1.6em;
+  aspect-ratio: 1;
+  border: 2px solid #fff0a1;
+  border-radius: 50%;
+  content: "";
+  opacity: 0;
+  animation: click-ring var(--step-duration) linear both paused;
+}
+
+.progress {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: var(--primary);
+  animation-name: watch-progress;
+  animation-timing-function: linear;
+}
+
+.cursor[data-playing="true"],
+.cursor[data-playing="true"][data-click="true"]::before,
+.progress[data-playing="true"] {
+  animation-play-state: running;
+}
+
+@keyframes move-cursor {
+  0%,
+  6% {
+    top: var(--from-y);
+    left: var(--from-x);
+  }
+
+  64%,
+  100% {
+    top: var(--click-y);
+    left: var(--click-x);
+  }
+}
+
+@keyframes click-ring {
+  0%,
+  65% {
+    transform: translate(-50%, -50%) scale(0.45);
+    opacity: 0;
+  }
+
+  68% {
+    opacity: 1;
+  }
+
+  83%,
+  100% {
+    transform: translate(-50%, -50%) scale(1.4);
+    opacity: 0;
+  }
+}
+
+@keyframes watch-progress {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor,
+  .cursor::before {
+    animation: none;
+  }
+
+  .progress {
+    animation-timing-function: step-end;
+  }
+}

@@ -1,15 +1,139 @@
 .backdrop {
+  --image-position: calc(var(--scene-image-offset) * 100%);
   position: absolute;
   inset: 0;
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  opacity: 1;
 }
 
-.approach {
+.scene {
   position: absolute;
   inset: 0;
-  transform-origin: 65% 45%;
-  transform: scale(1);
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--image-position) top;
+  filter: saturate(0.78) brightness(0.86);
+}
+
+.pulseTrack {
+  display: none;
+}
+
+.scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      180deg,
+      rgb(6 10 20 / 62%),
+      transparent 27%,
+      transparent 74%,
+      rgb(6 10 20 / 80%)
+    ),
+    linear-gradient(90deg, rgb(6 10 20 / 88%), rgb(6 10 20 / 74%) 46%, rgb(6 10 20 / 20%) 100%);
+}
+
+@media (min-width: 64rem) {
+  .scene::after {
+    background:
+      linear-gradient(
+        180deg,
+        rgb(6 10 20 / 62%),
+        transparent 24%,
+        transparent 70%,
+        rgb(6 10 20 / 78%)
+      ),
+      linear-gradient(
+        90deg,
+        rgb(6 10 20 / 91%),
+        rgb(6 10 20 / 72%) 35%,
+        rgb(6 10 20 / 24%) 68%,
+        transparent 88%
+      );
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .backdrop {
+    container-type: size;
+  }
+
+  .pulseTrack {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: var(--image-position);
+    display: block;
+    /* Match the rendered dimensions and crop of the cover image. */
+    width: var(--scene-width);
+    aspect-ratio: 2048 / 1467;
+    transform: translateX(calc(-1 * var(--image-position)));
+  }
+
+  .pulse {
+    position: absolute;
+    width: clamp(2.75rem, 5vw, 5.5rem);
+    height: clamp(0.875rem, 1.5vw, 1.75rem);
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, #fff8df 0 2px, #ffd97c 4px, transparent 10px),
+      radial-gradient(ellipse, #ffc354 6%, rgb(255 177 56 / 75%) 35%, transparent 72%);
+    filter: drop-shadow(0 0 10px #ffbe53);
+    translate: -50% -50%;
+    opacity: 0;
+  }
+
+  :where([data-opening-playing]) .pulse {
+    animation: orbit-pulse 780ms linear calc(var(--opening-handoff) + 220ms) both;
+  }
+}
+
+@keyframes orbit-pulse {
+  0% {
+    top: 53.7%;
+    left: 57.5%;
+    opacity: 0;
+  }
+
+  18% {
+    top: 51.5%;
+    left: 61.8%;
+    opacity: 1;
+  }
+
+  42% {
+    top: 50%;
+    left: 67.6%;
+  }
+
+  64% {
+    top: 49.9%;
+    left: 73.3%;
+  }
+
+  82% {
+    top: 51%;
+    left: 78.3%;
+    opacity: 1;
+    scale: 1;
+  }
+
+  94% {
+    opacity: 0.85;
+    scale: 1.7;
+  }
+
+  100% {
+    top: 53%;
+    left: 82.5%;
+    opacity: 0;
+    scale: 1.25;
+  }
 }

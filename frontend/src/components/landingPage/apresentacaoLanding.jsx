@@ -1,47 +1,112 @@
-import { DemoLanding } from "./demoLanding";
+"use client";
+
+import { useLayoutEffect, useRef } from "react";
+import styles from "./apresentacaoLanding.module.css";
+
+const passages = [
+  { text: "O Wisen " },
+  { text: "conecta notícias", Tag: "em", className: styles.circle },
+  { text: " aos conceitos que ajudam você a " },
+  { text: "entender o mundo.", className: styles.underline },
+  { text: " " },
+  { text: "Suas dúvidas e revisões guiam as próximas explicações.", className: "text-[#c0c7d4]" },
+];
+const fullText = passages.map(({ text }) => text).join("");
+const characterCount = Array.from(fullText).length;
 
 export function ApresentacaoLanding() {
+  const paragraphRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const paragraph = paragraphRef.current;
+    const characters = paragraph.querySelectorAll("[data-typing-character]");
+    let timer;
+    let hasStarted = false;
+    let visibleCharacters = 0;
+    let cursor;
+
+    function revealText() {
+      paragraph.style.setProperty("--visible-characters", visibleCharacters);
+      if (visibleCharacters === 0) paragraph.dataset.typing = "pending";
+      if (visibleCharacters === characterCount) paragraph.dataset.typing = "complete";
+      cursor?.removeAttribute("data-typing-cursor");
+      cursor =
+        visibleCharacters < characterCount ? characters[Math.max(0, visibleCharacters - 1)] : null;
+      cursor?.setAttribute("data-typing-cursor", visibleCharacters === 0 ? "start" : "end");
+    }
+
+    function updateOnScroll() {
+      const { top, bottom } = paragraph.getBoundingClientRect();
+      const viewportHeight = window.innerHeight;
+
+      if (top >= viewportHeight && hasStarted) {
+        window.clearInterval(timer);
+        hasStarted = false;
+        visibleCharacters = 0;
+        revealText();
+      }
+
+      if (hasStarted || top > viewportHeight * 0.72 || bottom <= 0) return;
+
+      hasStarted = true;
+      timer = window.setInterval(() => {
+        visibleCharacters++;
+        revealText();
+        if (visibleCharacters === characterCount) window.clearInterval(timer);
+      }, 10);
+    }
+
+    revealText();
+    window.addEventListener("scroll", updateOnScroll, { passive: true });
+    updateOnScroll();
+
+    return () => {
+      window.removeEventListener("scroll", updateOnScroll);
+      window.clearInterval(timer);
+      cursor?.removeAttribute("data-typing-cursor");
+      delete paragraph.dataset.typing;
+      paragraph.style.setProperty("--visible-characters", characterCount);
+    };
+  }, []);
+
+  let characterIndex = 0;
+
   return (
-    <section id="sobre" className="scroll-mt-24">
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-stretch lg:gap-14 xl:gap-20">
-        <div className="relative order-2 lg:order-1 lg:col-span-7 lg:self-center">
-          <div className="pointer-events-none absolute -inset-2 rotate-[2deg] rounded-[30px] border border-[#DDDCA9]/70 bg-[#E8E191]/35 sm:-inset-3" />
-          <div className="pointer-events-none absolute -bottom-6 left-[10%] right-[10%] h-16 rounded-full bg-[#30466E]/10 blur-3xl" />
-          <div className="@container relative rounded-[25px] border border-[#D5DEE9] bg-gradient-to-br from-white to-[#E7EDF4] p-2.5 shadow-[0_22px_55px_-29px_rgba(16,26,64,0.35)] sm:p-3">
-            <DemoLanding />
-          </div>
-        </div>
+    <section
+      aria-label="Sobre nós"
+      className="scroll-mt-24 text-center text-[#f8f2e5] lg:col-start-2 lg:row-start-1 lg:text-left"
+    >
+      <p
+        ref={paragraphRef}
+        style={{ "--visible-characters": characterCount }}
+        className="mx-auto max-w-[15em] font-(family-name:--landing-display-font) text-[clamp(2rem,5.7vw,4.25rem)] leading-[1.02] font-normal tracking-[-0.025em] text-balance lg:mx-0 lg:max-w-none lg:text-[clamp(2.75rem,4.1vw,4.25rem)] lg:text-wrap"
+      >
+        <span className="sr-only select-none">{fullText}</span>
+        <span aria-hidden="true">
+          {passages.map(({ text, Tag = "span", className }) => {
+            const characters = Array.from(text, (character) => {
+              const index = characterIndex++;
 
-        <div className="order-1 flex flex-col gap-6 lg:order-2 lg:col-span-5 lg:self-start lg:gap-8 lg:pl-3 xl:pt-10">
-          <div className="flex flex-col gap-3">
-            <h2 className="max-w-[480px] text-[clamp(2.25rem,7.5vw,2.75rem)] font-bold leading-[1.12] tracking-[-0.045em] text-[#101A40] sm:text-[clamp(2rem,3.8vw,3.375rem)]">
-              Transforme informação em{" "}
-              <span className="decoration-[#E8E191] decoration-[6px] underline underline-offset-[7px]">
-                conhecimento.
-              </span>
-            </h2>
-          </div>
-
-          <p className="max-w-[460px] text-[15px] leading-[1.9] text-[#647184]">
-            O Wisen é uma plataforma de aprendizado que conecta notícias, conceitos e fontes
-            confiáveis para ajudar você a entender melhor o mundo.
-          </p>
-
-          <ul className="w-full border-t border-[#D5DEE9] text-base font-semibold leading-snug tracking-[-0.025em] text-[#101A40] sm:text-lg">
-            {["Conexões mais claras", "Uma visão mais completa", "Decisões mais conscientes"].map(
-              (beneficio) => (
-                <li
-                  key={beneficio}
-                  className="flex items-center gap-4 border-b border-[#D5DEE9] py-3"
+              return (
+                <span
+                  key={index}
+                  className={styles.character}
+                  style={{ "--character-index": index }}
+                  data-typing-character=""
                 >
-                  <span aria-hidden="true" className="h-1.5 w-6 shrink-0 bg-[#E8E191]" />
-                  {beneficio}
-                </li>
-              ),
-            )}
-          </ul>
-        </div>
-      </div>
+                  {character}
+                </span>
+              );
+            });
+
+            return (
+              <Tag key={text} className={className}>
+                {characters}
+              </Tag>
+            );
+          })}
+        </span>
+      </p>
     </section>
   );
 }

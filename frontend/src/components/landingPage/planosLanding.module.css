@@ -1,0 +1,91 @@
+.underline {
+  --stroke-start: 220ms;
+  --stroke-duration: 540ms;
+  --return-stroke-duration: 300ms;
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.stroke,
+.returnStroke {
+  position: absolute;
+  inset: auto -0.035em -0.03em;
+  height: 0.12em;
+  border-bottom: 0.037em solid #f3dfac;
+  border-radius: 45% 55% 30% 40%;
+  pointer-events: none;
+}
+
+.stroke {
+  transform: rotate(-2deg);
+}
+
+.returnStroke {
+  inset-inline-end: 0.12em;
+  transform: translateY(0.05em) rotate(0.5deg);
+}
+
+@media screen and (scripting: enabled) {
+  .underline[data-draw="pending"] :is(.stroke, .returnStroke) {
+    visibility: hidden;
+  }
+}
+
+@media screen {
+  .underline[data-draw="playing"] .stroke {
+    animation: draw-stroke var(--stroke-duration) var(--stroke-start) ease-out backwards;
+  }
+
+  .underline[data-draw="playing"] .returnStroke {
+    animation: draw-return-stroke var(--return-stroke-duration)
+      calc(var(--stroke-start) + var(--stroke-duration)) ease-out backwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .underline {
+    --stroke-duration: 220ms;
+    --return-stroke-duration: 140ms;
+  }
+}
+
+@keyframes draw-stroke {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes draw-return-stroke {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.plans {
+  position: relative;
+  isolation: isolate;
+}
+
+.plans::before {
+  position: absolute;
+  z-index: -1;
+  inset: -2rem -1rem;
+  background:
+    radial-gradient(ellipse 48% 65% at 23% 32%, #244d7a 0%, #18385e 30%, transparent 76%),
+    radial-gradient(ellipse 58% 60% at 77% 69%, #23466a 0%, #152c4d 34%, transparent 77%);
+  mask-image:
+    linear-gradient(transparent, #000 16%, #000 84%, transparent),
+    linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-composite: intersect;
+  content: "";
+  pointer-events: none;
+}

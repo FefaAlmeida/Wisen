@@ -1,0 +1,160 @@
+@property --wisen-circle-sweep {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0turn;
+}
+
+.underline,
+.circle {
+  --annotation-color: #f3dfac;
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.underline::before,
+.underline::after,
+.circle::before,
+.circle::after {
+  position: absolute;
+  content: "";
+  pointer-events: none;
+}
+
+.underline::before,
+.underline::after {
+  inset: auto -0.035em -0.03em;
+  height: 0.12em;
+  border-bottom: 0.037em solid var(--annotation-color);
+  border-radius: 45% 55% 30% 40%;
+}
+
+.underline::before {
+  transform: rotate(-2deg);
+}
+
+.underline::after {
+  inset-inline-end: 0.12em;
+  transform: translateY(0.05em) rotate(0.5deg);
+}
+
+.circle::before,
+.circle::after {
+  inset: 0.025em -0.12em -0.045em;
+  border: 0.032em solid var(--annotation-color);
+  border-radius: 49% 51% 51% 49%;
+  transform: rotate(-5deg);
+}
+
+.circle::after {
+  inset: 0.075em -0.17em -0.005em;
+  transform: rotate(-9deg);
+}
+
+@media screen {
+  .character {
+    opacity: clamp(0, calc(var(--visible-characters) - var(--character-index)), 1);
+  }
+
+  .character[data-typing-cursor] {
+    position: relative;
+  }
+
+  .character[data-typing-cursor]::after {
+    position: absolute;
+    inset-block: 0.13em 0.09em;
+    inset-inline-start: 100%;
+    inline-size: max(2px, 0.035em);
+    background: #f3dfac;
+    content: "";
+    pointer-events: none;
+  }
+
+  .character[data-typing-cursor="start"] {
+    color: transparent;
+    opacity: 1;
+  }
+
+  .character[data-typing-cursor="start"]::after {
+    inset-inline-start: 0;
+  }
+
+  [data-typing="pending"] .circle::before,
+  [data-typing="pending"] .circle::after,
+  [data-typing="pending"] .underline::before,
+  [data-typing="pending"] .underline::after {
+    visibility: hidden;
+  }
+
+  [data-typing="complete"] .circle::before,
+  [data-typing="complete"] .circle::after {
+    mask-image: conic-gradient(
+      from -90deg,
+      #000 0turn var(--wisen-circle-sweep),
+      transparent 0turn
+    );
+    animation:
+      draw-circle 240ms linear both,
+      remove-circle-mask 0s 240ms forwards;
+  }
+
+  [data-typing="complete"] .circle::after {
+    animation-delay: 240ms, 480ms;
+  }
+
+  [data-typing="complete"] .underline::before {
+    animation: draw-line 180ms 480ms ease-in-out backwards;
+  }
+
+  [data-typing="complete"] .underline::after {
+    animation: draw-return-line 140ms 660ms ease-out backwards;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .character[data-typing-cursor]::after {
+    animation: blink 900ms step-end infinite;
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes draw-circle {
+  from {
+    --wisen-circle-sweep: 0turn;
+  }
+
+  to {
+    --wisen-circle-sweep: 1turn;
+  }
+}
+
+@keyframes remove-circle-mask {
+  to {
+    mask-image: none;
+  }
+}
+
+@keyframes draw-line {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes draw-return-line {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}

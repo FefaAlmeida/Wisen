@@ -1,71 +1,120 @@
-import Image from "next/image";
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import styles from "./depoimentosLanding.module.css";
 
 const relatos = [
   {
     nome: "Marina Campos",
     perfil: "Liderança de equipe",
-    avatar: "/depoimentos/marina.webp",
     texto:
       "O Wisen transforma assuntos complexos em algo claro e acessível. Com ele, consigo entender melhor temas importantes e tomar decisões com mais confiança.",
   },
   {
     nome: "Felipe Nogueira",
     perfil: "Profissional especialista",
-    avatar: "/depoimentos/felipe.webp",
     texto:
       "A plataforma me ajuda a organizar ideias, conectar conteúdos e aprender de forma muito mais leve. O jeito como os temas são apresentados faz toda a diferença.",
   },
   {
     nome: "Camila Duarte",
     perfil: "Analista",
-    avatar: "/depoimentos/camila.webp",
     texto:
       "Desde o início, o Wisen me deu uma visão muito mais clara do que estou aprendendo. É simples, inteligente e extremamente útil no dia a dia.",
   },
 ];
 
 export function DepoimentosLanding() {
+  const carrossel = useRef(null);
+  const [indice, setIndice] = useState(0);
+  const [anuncio, setAnuncio] = useState("");
+  const [emExibicao, setEmExibicao] = useState(false);
+
+  useEffect(() => {
+    let naTela = false;
+
+    function atualizarExibicao() {
+      setEmExibicao(naTela && !document.hidden);
+    }
+
+    const observador = new IntersectionObserver(([entrada]) => {
+      naTela = entrada.isIntersecting;
+      atualizarExibicao();
+    });
+
+    observador.observe(carrossel.current);
+    document.addEventListener("visibilitychange", atualizarExibicao);
+
+    return () => {
+      observador.disconnect();
+      document.removeEventListener("visibilitychange", atualizarExibicao);
+    };
+  }, []);
+
+  function selecionar(posicao) {
+    if (posicao === indice) return;
+
+    const { nome, perfil, texto } = relatos[posicao];
+    setIndice(posicao);
+    setAnuncio(`“${texto}” ${nome}, ${perfil}.`);
+  }
+
   return (
     <section
+      ref={carrossel}
       id="depoimentos"
-      aria-labelledby="relatos-titulo"
-      className="scroll-mt-24 text-wisen-titulo"
+      aria-label="Depoimentos sobre o Wisen"
+      className={`scroll-mt-24 text-wisen-titulo ${styles.secao}`}
+      data-em-exibicao={emExibicao}
     >
-      <h2
-        id="relatos-titulo"
-        className="text-center text-[clamp(2rem,3.6vw,3rem)] font-bold leading-[1.12] tracking-[-0.04em]"
-      >
-        O Wisen na sua{" "}
-        <span className="whitespace-nowrap underline [text-decoration-skip-ink:none] decoration-wisen-destaque decoration-[0.14em] underline-offset-[0.12em]">
-          rotina.
-        </span>
-      </h2>
+      <div className={styles.fundo} aria-hidden="true">
+        <div className={styles.luz} />
+      </div>
 
-      <div className={`grid gap-x-4 md:grid-cols-3 ${styles.cards}`}>
-        {relatos.map(({ nome, perfil, avatar, texto }) => (
+      <fieldset className={styles.indicadores} data-scroll-reveal="">
+        <legend className="sr-only">Escolher depoimento</legend>
+        {relatos.map(({ nome }, posicao) => (
+          <button
+            key={nome}
+            type="button"
+            suppressHydrationWarning
+            aria-label={`Exibir depoimento de ${nome}`}
+            aria-current={posicao === indice ? "true" : undefined}
+            onClick={() => selecionar(posicao)}
+          >
+            {posicao === indice && (
+              <span
+                aria-hidden="true"
+                className={styles.progresso}
+                onAnimationEnd={() => setIndice((posicao + 1) % relatos.length)}
+              />
+            )}
+          </button>
+        ))}
+      </fieldset>
+
+      <div className={styles.depoimentos} data-scroll-reveal="">
+        {relatos.map(({ nome, perfil, texto }, posicao) => (
           <figure
             key={nome}
-            className={`relative flex min-w-0 flex-col rounded-2xl border border-wisen-borda bg-white px-5 pb-5 text-center lg:px-7 lg:pb-7 ${styles.card}`}
+            className={styles.depoimento}
+            data-ativo={posicao === indice}
+            aria-hidden={posicao !== indice}
           >
-            <Image
-              src={avatar}
-              alt=""
-              width={76}
-              height={76}
-              unoptimized
-              className="absolute top-0 left-1/2 size-[76px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#E8E191] object-cover ring-4 ring-white"
-            />
-            <blockquote className="grow text-base leading-relaxed text-wisen-texto-forte">
+            <blockquote className={styles.citacao}>
               <p>“{texto}”</p>
             </blockquote>
-            <figcaption className="mt-5 border-t border-wisen-borda pt-4">
-              <p className="text-sm font-bold">{nome}</p>
-              <p className="mt-1 text-sm text-wisen-texto-forte">{perfil}</p>
+            <figcaption className="mt-6 text-sm sm:mt-8 sm:text-base">
+              <p className="font-semibold">{nome}</p>
+              <p className="mt-1 text-wisen-texto-forte">{perfil}</p>
             </figcaption>
           </figure>
         ))}
       </div>
+
+      <p className="sr-only" role="status">
+        {anuncio}
+      </p>
     </section>
   );
 }

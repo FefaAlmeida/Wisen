@@ -1,15 +1,11 @@
 "use client";
 
-import { Play } from "lucide-react";
-import { Bricolage_Grotesque } from "next/font/google";
-import { useEffect, useRef } from "react";
+import { ArrowRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import HeroBackground from "./heroBackground";
+import motion from "./landingMotion.module.css";
 import { LandingNavbar } from "./landingNavbar";
-
-const heroFont = Bricolage_Grotesque({
-  weight: "800",
-  subsets: ["latin"],
-});
+import { LandingOpening } from "./landingOpening";
 
 function scrollProgress(value) {
   const progress = Math.max(0, Math.min(1, value));
@@ -19,30 +15,23 @@ function scrollProgress(value) {
 export function HeroLanding() {
   const headerRef = useRef(null);
   const heroRef = useRef(null);
-  const fadeRef = useRef(null);
+  const [openingPlaying, setOpeningPlaying] = useState(false);
 
   useEffect(() => {
     const header = headerRef.current;
     const hero = heroRef.current;
-    const fade = fadeRef.current;
     let frame = 0;
 
     const update = () => {
       frame = 0;
-      const fadeBounds = fade.getBoundingClientRect();
-      const scrollY = window.scrollY;
-      const heroHeight = hero.offsetHeight;
-      const fadeEnd = Math.max(56, heroHeight - window.innerHeight);
-      const fadeStart = Math.min(32, fadeEnd * 0.35);
-      const fadeOpacity = scrollProgress((scrollY - fadeStart) / (fadeEnd - fadeStart));
-      const reveal = scrollProgress(scrollY / (heroHeight * 0.35));
-      const darken = scrollProgress(
-        (header.offsetHeight - fadeBounds.top) / (fadeBounds.height * 0.5),
-      );
+      const heroBounds = hero.getBoundingClientRect();
+      const headerBounds = header.getBoundingClientRect();
+      const reveal = scrollProgress(window.scrollY / (heroBounds.height * 0.35));
+      const distanceToHeroEnd = heroBounds.bottom - headerBounds.bottom;
+      const darken = scrollProgress(1 - distanceToHeroEnd / headerBounds.height);
 
       header.style.setProperty("--nav-reveal", reveal.toFixed(4));
       header.style.setProperty("--nav-darken", darken.toFixed(4));
-      fade.style.setProperty("--hero-fade-opacity", fadeOpacity.toFixed(4));
     };
     const scheduleUpdate = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -50,7 +39,6 @@ export function HeroLanding() {
     const observer = new ResizeObserver(scheduleUpdate);
     observer.observe(hero);
     observer.observe(header);
-    observer.observe(fade);
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
     window.addEventListener("resize", scheduleUpdate);
     update();
@@ -67,50 +55,43 @@ export function HeroLanding() {
     <section
       ref={heroRef}
       id="inicio"
-      className="relative min-h-[112svh] w-full overflow-x-clip bg-[#080E21]"
+      data-opening-playing={openingPlaying ? "" : undefined}
+      className={`${motion.hero} relative w-full overflow-x-clip bg-wisen-landing`}
     >
+      <LandingOpening onPlay={setOpeningPlaying} />
+
       <HeroBackground />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[1] bg-[#080E21]/50"
-      />
-      <div
-        ref={fadeRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-[clamp(6rem,18svh,9rem)] bg-[linear-gradient(to_bottom,#EEF5FB00,#EEF5FB18_20%,#EEF5FB58_40%,#EEF5FBA7_60%,#EEF5FBE7_80%,#EEF5FB)] opacity-[var(--hero-fade-opacity,0)] sm:h-[clamp(9rem,20svh,14rem)]"
-      />
 
       <LandingNavbar headerRef={headerRef} />
 
-      <div className="relative z-10 flex min-h-svh items-center px-4 py-36 sm:px-6 sm:py-40 lg:min-h-[max(760px,100svh)] lg:px-8 xl:px-12">
-        <div className="mx-auto flex w-full max-w-[920px] flex-col items-center gap-6 text-center">
-          <div className="min-w-0">
-            <h1
-              className={`${heroFont.className} text-[clamp(2rem,10.5vw,3.75rem)] leading-[1.02] tracking-[-0.035em] text-white sm:text-[clamp(3.75rem,7.5vw,6rem)]`}
-            >
-              <span className="block">Entenda o mundo.</span>
-              <span className="block">
-                Construa o <span className="text-[#E8E191]">seu.</span>
-              </span>
-            </h1>
-          </div>
+      <div className="relative z-10 flex min-h-svh items-center px-[clamp(1.5rem,7vw,8rem)] pt-36 pb-24 lg:min-h-[max(760px,100svh)] lg:pt-44 lg:pb-24">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-col items-start gap-6 sm:gap-8">
+          <h1 className="font-(family-name:--landing-display-font) text-[clamp(2.625rem,11.75vw,5.25rem)] leading-[0.92] tracking-[-0.025em] text-[#f8f2e5] sm:text-[clamp(4.75rem,8.1vw,8rem)]">
+            <span className={`${motion.heroLine} block`}>Entenda o mundo.</span>
+            <span className={`${motion.heroLine} block`}>
+              Construa o <em className="text-[#f3dfac]">seu.</em>
+            </span>
+          </h1>
 
-          <div className="flex w-full max-w-[480px] flex-col items-center gap-7">
-            <p className="text-base leading-[1.75] text-[#BBC5D8] sm:text-lg">
+          <div className="flex max-w-[30rem] flex-col items-start gap-7">
+            <p
+              className={`${motion.heroDescription} text-base leading-relaxed text-[#d5d8e1] sm:text-lg`}
+            >
               Notícias explicadas. Ideias conectadas.
               <br />
               Conhecimento que fica.
             </p>
 
-            <div className="flex w-full flex-col items-center gap-5">
-              <a
-                href="#sobre"
-                className="group inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-[#E8E191] px-6 py-3 text-sm font-semibold text-[#101A40] shadow-[0_8px_24px_rgba(232,225,145,0.12)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-wisen-hover hover:shadow-[0_10px_28px_rgba(232,225,145,0.28)] active:translate-y-0 active:bg-[#D8CB72] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8E191]"
-              >
-                <Play aria-hidden="true" className="h-3.5 w-3.5 fill-current" />
-                <span>Veja como funciona</span>
-              </a>
-            </div>
+            <a
+              href="#sobre"
+              className={`${motion.heroAction} group inline-flex min-h-11 items-center justify-center gap-2.5 rounded-full border border-[#f3dfac]/55 bg-[#060a14]/60 px-4 py-2 text-sm font-medium text-[#f8f2e5] transition-colors hover:border-[#f3dfac] hover:bg-[#181b22] active:bg-[#24262c] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f3dfac]`}
+            >
+              <span>Veja como funciona</span>
+              <ArrowRight
+                aria-hidden="true"
+                className="size-4 text-[#f3dfac] motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:translate-x-1 motion-safe:group-focus-visible:translate-x-1"
+              />
+            </a>
           </div>
         </div>
       </div>

@@ -1,0 +1,38 @@
+.bridge {
+  display: grid;
+  place-items: center;
+}
+
+.visual {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 36rem);
+  aspect-ratio: 1280 / 830;
+}
+
+.fallback {
+  display: none;
+  width: 100%;
+  height: auto;
+  mask-image: radial-gradient(ellipse 50% 70% at center, #000 68%, transparent 100%);
+}
+
+.globe {
+  position: absolute;
+  width: 60%;
+  height: auto;
+  border-radius: 50%;
+  box-shadow: 0 0 1.75rem #2285cf47;
+  filter: brightness(1.14) saturate(1.14);
+  opacity: 0;
+}
+
+.visual[data-earth-ready] .globe {
+  opacity: 1;
+  transition: opacity 280ms ease-out;
+}
+
+.visual[data-earth-fallback] .fallback {
+  display: block;
+}

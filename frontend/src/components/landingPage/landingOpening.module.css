@@ -1,0 +1,188 @@
+.opening {
+  --logo-start: 2450ms;
+  --handoff-duration: 340ms;
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: none;
+  overflow: hidden;
+  place-items: center;
+  pointer-events: none;
+  animation: dismiss calc(var(--opening-handoff) + var(--handoff-duration)) step-end both;
+}
+
+:where([data-opening-playing]) .opening {
+  display: grid;
+}
+
+.opening::before {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 47%, #101b2a, #06090f 53%, #040508 88%);
+  content: "";
+  animation: unveil var(--handoff-duration) ease-in-out var(--opening-handoff) both;
+}
+
+.planet,
+.logo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+
+.planet {
+  display: grid;
+  width: min(64vw, 55svh, 22rem);
+  aspect-ratio: 1;
+  place-items: center;
+  animation: planet-sequence 2440ms ease-in-out both;
+}
+
+.globe {
+  width: 100%;
+  height: auto;
+  mask-image: radial-gradient(circle closest-side, #000 95%, transparent);
+}
+
+:where(.opening:not([data-planet-still])) .planet {
+  mix-blend-mode: screen;
+}
+
+[data-planet-still] .planet::before {
+  position: absolute;
+  inset: 2%;
+  border-radius: 50%;
+  box-shadow: 0 0 2.5rem #1981d048;
+  background: #13233a url("/abertura-wisen/terra-conexoes.webp") center / cover;
+  content: "";
+}
+
+[data-planet-still] .globe,
+[data-planet-unavailable] .planet {
+  display: none;
+}
+
+.opening[data-planet-unavailable] {
+  --logo-start: 0ms;
+}
+
+section:has(.opening[data-planet-unavailable]) {
+  --opening-handoff: 2600ms;
+}
+
+.logo {
+  width: min(68vw, 58svh, 22rem);
+  animation: unveil var(--handoff-duration) ease-in-out var(--opening-handoff) both;
+}
+
+.monogram {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.inkTrace {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.85;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: trace-logo var(--ink-duration) linear calc(var(--logo-start) + var(--ink-delay)) both;
+}
+
+.inkFill {
+  animation: settle-ink 90ms ease-out
+    calc(var(--logo-start) + var(--ink-delay) + var(--ink-duration)) both;
+}
+
+section:has(:focus-visible) .opening {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planet {
+    animation-name: planet-fade;
+  }
+}
+
+@keyframes planet-sequence {
+  0% {
+    opacity: 0;
+    scale: 0.88;
+  }
+
+  16%,
+  76% {
+    opacity: 1;
+  }
+
+  70% {
+    scale: 1;
+  }
+
+  100% {
+    opacity: 0;
+    scale: 1.12;
+  }
+}
+
+@keyframes planet-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  16%,
+  76% {
+    opacity: 1;
+  }
+}
+
+@keyframes trace-logo {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 1;
+  }
+
+  4%,
+  100% {
+    opacity: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes settle-ink {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes unveil {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes dismiss {
+  from {
+    visibility: visible;
+  }
+
+  to {
+    visibility: hidden;
+  }
+}

@@ -24,13 +24,13 @@ export default function AcoesConceito() {
     <Card className="h-full gap-0 rounded-xl border-0 bg-card p-0 shadow-none">
       <CardContent className="p-5">
         <div className="mb-5 flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF8DD] text-2xl text-wisen-titulo">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-2xl text-wisen-titulo">
             ⚡
           </span>
 
           <div>
             <h2 className="text-[20px] font-semibold text-wisen-titulo">Ações rápidas</h2>
-            <p className="text-[13px] text-[#7889A8]">
+            <p className="text-[13px] text-wisen-texto-suave">
               Teste seu conhecimento ou pratique este conceito.
             </p>
           </div>
@@ -48,12 +48,12 @@ export default function AcoesConceito() {
               aria-pressed={!acao.destaque ? marked : undefined}
               key={acao.titulo}
               className={`flex min-h-[170px] flex-col text-left cursor-pointer rounded-xl border p-4 ${
-                acao.destaque ? "border-[#F5E5A0] bg-[#FFFAE6]" : "border-[#E1E8F2] bg-white"
+                acao.destaque ? "border-wisen-destaque bg-accent" : "border-wisen-borda bg-card"
               }`}
             >
               <span
                 className={`mb-3 flex h-11 w-11 items-center justify-center rounded-full text-2xl text-wisen-titulo ${
-                  acao.destaque ? "bg-[#FFED9E]" : "bg-[#EDF2F9]"
+                  acao.destaque ? "bg-primary" : "bg-muted"
                 }`}
               >
                 {acao.icone}

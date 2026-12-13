@@ -1,18 +1,24 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CatalogoConceitos } from "../../frontend/src/components/biblioteca/catalogoConceitos.jsx";
 import { DemoContext } from "../../frontend/src/components/demo/mode.jsx";
 import PaginaConceito from "../../frontend/src/components/demo/paginaConceito.jsx";
+import { ConceptPage } from "../../frontend/src/components/platform/learning.jsx";
+import { requisitar } from "../../frontend/src/services/api.js";
 
 vi.mock("@/services/api", () => ({
   requisitar: vi.fn().mockResolvedValue({ user: { id: "test-user" } }),
 }));
 
-const navigation = vi.hoisted(() => ({ name: "Inflação", filter: "todos" }));
+const navigation = vi.hoisted(() => ({ id: "", name: "Inflação", filter: "todos" }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () =>
-    new URLSearchParams({ conceito: navigation.name, filtro: navigation.filter }),
+    new URLSearchParams({
+      id: navigation.id,
+      conceito: navigation.name,
+      filtro: navigation.filter,
+    }),
 }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...props }) => (
@@ -21,13 +27,15 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-vi.mock("../../frontend/src/components/platform/shared.jsx", () => ({
+vi.mock("../../frontend/src/components/platform/shared.jsx", async (importOriginal) => ({
+  ...(await importOriginal()),
   Frame: ({ children }) => <main>{children}</main>,
 }));
 
 describe("detalhe de conceito", () => {
   beforeEach(() => {
     localStorage.clear();
+    navigation.id = "";
     navigation.name = "Inflação";
     navigation.filter = "todos";
   });
@@ -131,5 +139,75 @@ describe("detalhe de conceito", () => {
     render(<PaginaConceito />);
     expect(screen.getByRole("heading", { name: "Conceito não encontrado" })).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Inflação" })).not.toBeInTheDocument();
+  });
+
+  it("abre a definição do banco sem solicitar outra explicação à IA", async () => {
+    navigation.id = "conceito-1";
+    vi.clearAllMocks();
+    requisitar.mockResolvedValueOnce({
+      id: navigation.id,
+      name: "Produto Interno Bruto",
+      description: "O PIB mede o valor dos bens e serviços finais produzidos em um território.",
+      aliases: [{ alias: "produto interno bruto" }, { alias: "PIB" }],
+    });
+    render(<ConceptPage />);
+
+    expect(await screen.findByText(/O PIB mede/)).toBeVisible();
+    expect(screen.getByText("Também chamado de PIB.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Explicar conceito" })).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(requisitar).toHaveBeenNthCalledWith(2, "/interactions", {
+        method: "POST",
+        body: { conceptId: "conceito-1", type: "exposure", requestId: expect.any(String) },
+      }),
+    );
+    expect(requisitar).toHaveBeenCalledTimes(2);
+  });
+
+  it("mostra o progresso retornado pela API e sinaliza conceitos sem avaliação", async () => {
+    requisitar.mockImplementationOnce(async () => ({
+      items: [
+        {
+          id: "conceito-1",
+          name: "Taxa Selic",
+          status: "review",
+          mastery_score: 0.52,
+          last_review: "2026-12-01T12:00:00Z",
+        },
+        { id: "conceito-2", name: "Elasticidade", status: "unassessed", mastery_score: 0 },
+      ],
+      counts: { total: 2, gap: 0, review: 1, mastered: 0 },
+    }));
+    render(<CatalogoConceitos />);
+
+    const link = await screen.findByRole("link", { name: "Taxa Selic" });
+    expect(link).toHaveAttribute("href", "/paginaConceito?id=conceito-1");
+    expect(screen.getByText("52%")).toBeVisible();
+    expect(screen.getByText("01/12/2026")).toBeVisible();
+    expect(screen.getByText("Ainda não avaliado")).toBeVisible();
+    expect(screen.getByText("Nenhuma revisão registrada")).toBeVisible();
+    expect(screen.queryByText("0%")).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Ordenar conceitos" })).toHaveTextContent(
+      "Mais relevantes",
+    );
+    expect(screen.getByRole("searchbox", { name: "Buscar conceitos" })).toHaveAttribute(
+      "placeholder",
+      "Buscar conceitos",
+    );
+
+    requisitar.mockResolvedValueOnce({
+      items: [],
+      counts: { total: 2, gap: 0, review: 1, mastered: 0 },
+    });
+    await userEvent.click(
+      within(screen.getByRole("group", { name: "Filtrar conceitos" })).getByRole("button", {
+        name: /Minhas lacunas/,
+      }),
+    );
+    expect(await screen.findByText("Nenhum conceito encontrado neste filtro.")).toBeVisible();
+    expect(requisitar).toHaveBeenLastCalledWith(
+      expect.stringContaining("status=gap"),
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
   });
 });

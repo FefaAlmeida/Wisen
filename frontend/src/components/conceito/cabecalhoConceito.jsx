@@ -6,7 +6,7 @@ export default function CabecalhoConceito() {
   return (
     <section className="relative flex min-h-[235px] items-start overflow-hidden">
       <div className="relative z-10 max-w-[620px] pt-2">
-        <nav className="mb-6 flex flex-wrap items-center gap-3 text-[13px] text-[#617398]">
+        <nav className="mb-6 flex flex-wrap items-center gap-3 text-[13px] text-wisen-texto-suave">
           <Link href="/paginaBiblioteca" className="hover:text-wisen-titulo">
             ←<span className="ml-3">Biblioteca de conceitos</span>
           </Link>
@@ -19,13 +19,13 @@ export default function CabecalhoConceito() {
             Inflação
           </h1>
 
-          <Badge className="gap-2 rounded-full border border-[#F1E4AA] bg-[#FFF9DE] px-4 py-2 text-xs font-medium text-[#273451] shadow-none">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#F4CE2F]" />
+          <Badge className="gap-2 rounded-full border border-wisen-destaque bg-accent px-4 py-2 text-xs font-medium text-[#273451] shadow-none">
+            <span className="h-2.5 w-2.5 rounded-full bg-wisen-destaque" />
             Em revisão
           </Badge>
         </div>
 
-        <p className="mt-2 max-w-[570px] text-[17px] leading-6 text-[#617398]">
+        <p className="mt-2 max-w-[570px] text-[17px] leading-6 text-wisen-texto-suave">
           Aumento generalizado e contínuo dos preços de bens e serviços em uma economia ao longo do
           tempo.
         </p>

@@ -2,8 +2,8 @@
 
 import {
   ArrowRight,
-  ArrowUpRight,
   Bookmark,
+  ChevronRight,
   CircleAlert,
   LoaderCircle,
   Trash2,
@@ -76,9 +76,9 @@ function SavedMessage({ tone = "empty", title, description, children }) {
   return (
     <div
       data-tone={tone}
-      className="group flex items-start gap-3 rounded-xl border border-wisen-borda bg-wisen-superficie/70 p-4 sm:items-center sm:gap-4 sm:p-5 data-[tone=empty]:bg-linear-to-r data-[tone=empty]:from-wisen-cliente-hover data-[tone=empty]:to-wisen-superficie/70 data-[tone=error]:border-red-200 data-[tone=error]:bg-red-50"
+      className="group flex items-start gap-3 rounded-xl border border-wisen-borda bg-wisen-superficie/70 p-4 sm:items-center sm:gap-4 sm:p-5 data-[tone=empty]:bg-linear-to-r data-[tone=empty]:from-wisen-cliente-hover data-[tone=empty]:to-wisen-superficie/70 data-[tone=error]:border-red-200 dark:data-[tone=error]:border-red-800 data-[tone=error]:bg-red-50 dark:data-[tone=error]:bg-red-950/70"
     >
-      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white text-wisen-texto-forte shadow-xs group-data-[tone=empty]:bg-wisen-destaque-suave group-data-[tone=error]:bg-red-100 group-data-[tone=error]:text-red-800">
+      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-card text-wisen-texto-forte shadow-xs group-data-[tone=empty]:bg-wisen-destaque-suave dark:group-data-[tone=empty]:text-primary-foreground group-data-[tone=error]:bg-red-100 dark:group-data-[tone=error]:bg-red-950/70 group-data-[tone=error]:text-red-800 dark:group-data-[tone=error]:text-red-300">
         <Icon
           size={20}
           aria-hidden="true"
@@ -90,7 +90,7 @@ function SavedMessage({ tone = "empty", title, description, children }) {
           role={isError ? "alert" : "status"}
           className="min-w-0 flex-1 basis-48 wrap-break-word"
         >
-          <p className="text-sm font-semibold text-wisen-titulo group-data-[tone=error]:text-red-900">
+          <p className="text-sm font-semibold text-wisen-titulo group-data-[tone=error]:text-red-900 dark:group-data-[tone=error]:text-red-300">
             {title}
           </p>
           {description && (
@@ -137,11 +137,11 @@ function SavedList({ items, onRemove, error, loading, onRetry, onExplore }) {
             <li key={item.id} className="flex items-center gap-3 py-4">
               <Link
                 href={item.href}
-                className="min-w-0 flex-1 rounded-md text-[#30466e] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
+                className="min-w-0 flex-1 rounded-md text-wisen-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
               >
                 <span className="inline-flex items-center gap-2 text-sm font-semibold">
                   {item.name}
-                  <ArrowUpRight size={15} aria-hidden="true" />
+                  <ChevronRight size={16} className="shrink-0" aria-hidden="true" />
                 </span>
                 {item.description && (
                   <p className="mt-1 text-xs leading-6 text-wisen-texto-suave">
@@ -173,7 +173,7 @@ function SavedList({ items, onRemove, error, loading, onRetry, onExplore }) {
               variant="outline"
               size="sm"
               onClick={onExplore}
-              className="h-9 cursor-pointer border-wisen-borda bg-white px-3 text-wisen-titulo hover:border-wisen-destaque hover:bg-wisen-cliente-hover"
+              className="h-9 cursor-pointer border-wisen-borda bg-card px-3 text-wisen-titulo hover:border-wisen-destaque hover:bg-wisen-cliente-hover"
             >
               Explorar conceitos
               <ArrowRight aria-hidden="true" />

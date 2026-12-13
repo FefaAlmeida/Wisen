@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ChevronRight } from "lucide-react";
 import Link from "@/components/demo/link";
 import news from "@/components/demo/newsDetail.module.css";
 import { coresStatusConceito } from "@/lib/coresStatusConceito";
@@ -30,8 +30,17 @@ export default function ConceptDetail({
   return (
     <div className={`${news.page} ${styles.page}`}>
       <nav className={news.toolbar} aria-label="Ações do conceito">
-        <Link href="/paginaBiblioteca" className={news.back}>
-          <ArrowLeft size={16} aria-hidden="true" /> Voltar para conceitos
+        <Link
+          href="/paginaBiblioteca"
+          data-wisen-hover="preserve"
+          className={`${news.back} ${styles.back} group`}
+        >
+          <ArrowLeft
+            size={16}
+            aria-hidden="true"
+            className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:-translate-x-1"
+          />
+          Voltar para conceitos
         </Link>
         <div className={news.actions}>{actions}</div>
       </nav>
@@ -43,7 +52,7 @@ export default function ConceptDetail({
               <span>Biblioteca de conceitos</span>
             </div>
             <h1>{name}</h1>
-            <p className={news.intro}>{description}</p>
+            <p className={`${news.intro} whitespace-pre-line`}>{description}</p>
             <span className={styles.status}>
               <span
                 className={news.dot}
@@ -67,7 +76,7 @@ export default function ConceptDetail({
                       <strong>{event.title}</strong>
                       {event.detail && <small>{event.detail}</small>}
                     </span>
-                    <ArrowUpRight size={17} aria-hidden="true" />
+                    <ChevronRight size={16} aria-hidden="true" />
                   </Link>
                 ))}
               </div>
@@ -86,7 +95,7 @@ export default function ConceptDetail({
                       <Link href={concept.href}>{concept.name}</Link>
                       <p>{concept.relation}</p>
                     </div>
-                    <ArrowUpRight size={15} aria-hidden="true" />
+                    <ChevronRight size={16} aria-hidden="true" />
                   </div>
                 ))}
               </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilter } from "lucide-react";
 import {
   SegmentedButton,
   segmentCountStyle,
@@ -12,28 +13,37 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { conceitos } from "@/data/conceitos";
 import { coresStatusConceito } from "@/lib/coresStatusConceito";
 
 const filtros = [
-  { id: "todos", rotulo: "Todas", status: null },
-  { id: "lacunas", rotulo: "Minhas lacunas", status: "Lacuna" },
-  { id: "revisao", rotulo: "Em revisão", status: "Em revisão" },
-  { id: "dominados", rotulo: "Dominados", status: "Dominado" },
+  { id: "todos", rotulo: "Todas", countKey: "total" },
+  { id: "lacunas", rotulo: "Minhas lacunas", countKey: "gap", status: "Lacuna" },
+  { id: "revisao", rotulo: "Em revisão", countKey: "review", status: "Em revisão" },
+  { id: "dominados", rotulo: "Dominados", countKey: "mastered", status: "Dominado" },
+];
+const opcoesOrdenacao = [
+  { value: "personalized", label: "Mais relevantes" },
+  { value: "recent", label: "Mais recentes" },
+  { value: "alphabetical", label: "Ordem alfabética" },
 ];
 const itemOrdenacaoClassName =
-  "data-[highlighted]:bg-[#F3E69A] data-[highlighted]:text-wisen-titulo focus:bg-[#F3E69A] focus:text-wisen-titulo";
+  "data-[highlighted]:bg-wisen-destaque-suave dark:data-[highlighted]:bg-accent data-[highlighted]:text-wisen-titulo focus:bg-wisen-destaque-suave dark:focus:bg-accent focus:text-wisen-titulo";
 
-export function FiltrosBiblioteca({ filtroAtivo, onFiltroChange, items = conceitos }) {
+export function FiltrosBiblioteca({
+  filtroAtivo,
+  onFiltroChange,
+  counts,
+  order,
+  onOrderChange,
+  search,
+}) {
   return (
-    <div className="flex w-full flex-wrap items-center justify-between gap-4">
+    <div className="flex w-full flex-wrap items-center justify-between gap-3">
       {/* Filtros */}
       <fieldset className={segmentListStyle}>
         <legend className="sr-only">Filtrar conceitos</legend>
         {filtros.map((filtro) => {
-          const quantidade = filtro.status
-            ? items.filter((conceito) => conceito.status === filtro.status).length
-            : items.length;
+          const quantidade = counts?.[filtro.countKey];
           const ativo = filtro.id === filtroAtivo;
 
           return (
@@ -49,45 +59,32 @@ export function FiltrosBiblioteca({ filtroAtivo, onFiltroChange, items = conceit
                   aria-hidden="true"
                 />
               )}
-              {filtro.rotulo} <span className={segmentCountStyle}>{quantidade}</span>
+              {filtro.rotulo}
+              {quantidade !== undefined && <span className={segmentCountStyle}>{quantidade}</span>}
             </SegmentedButton>
           );
         })}
       </fieldset>
 
-      <Select defaultValue="relevantes">
-        <SelectTrigger className="h-9 w-[165px] rounded-[10px] border border-[#E1E7F0] bg-[#F8FAFD] px-3 text-xs font-medium text-[#344469] shadow-none transition-colors hover:bg-wisen-hover hover:text-wisen-titulo focus:ring-0 [&>svg:last-child]:h-3.5 [&>svg:last-child]:w-3.5">
-          <div className="flex min-w-0 items-center gap-2">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              className="h-3.5 w-3.5 shrink-0"
-            >
-              <path d="M4 7h16M4 17h16" />
-              <path d="M9 4v6M15 14v6" />
-            </svg>
-
+      <div className="flex w-full flex-wrap items-center gap-2 min-[420px]:flex-nowrap sm:w-auto sm:flex-1 sm:min-w-90 sm:justify-end">
+        <div className="flex min-w-40 flex-1 sm:max-w-64">{search}</div>
+        <Select items={opcoesOrdenacao} value={order} onValueChange={onOrderChange}>
+          <SelectTrigger
+            aria-label="Ordenar conceitos"
+            className="w-40 shrink-0 cursor-pointer border-wisen-borda text-xs font-medium text-wisen-texto-forte hover:bg-wisen-superficie focus-visible:border-wisen-destaque focus-visible:ring-wisen-destaque/25"
+          >
+            <ListFilter aria-hidden="true" className="size-3.5 text-wisen-texto-suave" />
             <SelectValue />
-          </div>
-        </SelectTrigger>
-
-        <SelectContent>
-          <SelectItem className={itemOrdenacaoClassName} value="relevantes">
-            Mais relevantes
-          </SelectItem>
-          <SelectItem className={itemOrdenacaoClassName} value="recentes">
-            Mais recentes
-          </SelectItem>
-          <SelectItem className={itemOrdenacaoClassName} value="alfabetica">
-            Ordem alfabética
-          </SelectItem>
-        </SelectContent>
-      </Select>
+          </SelectTrigger>
+          <SelectContent align="end" alignItemWithTrigger={false}>
+            {opcoesOrdenacao.map(({ value, label }) => (
+              <SelectItem key={value} className={itemOrdenacaoClassName} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
     </div>
   );
 }

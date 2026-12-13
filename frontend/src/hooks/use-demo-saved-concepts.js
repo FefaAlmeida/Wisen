@@ -6,9 +6,9 @@ import { requisitar } from "@/services/api";
 
 const changed = "wisen:saved-items";
 
-function readSaved(key, initialItems) {
+function readSaved(key) {
   const stored = localStorage.getItem(key);
-  if (stored === null) return initialItems;
+  if (stored === null) return [];
   const items = JSON.parse(stored);
   return Array.isArray(items) ? items.filter((item) => typeof item === "string") : [];
 }
@@ -17,11 +17,7 @@ export function useDemoSavedConcepts() {
   return useDemoSavedItems("concepts");
 }
 
-const initialNews = ["geleiras"];
-const empty = [];
-
 export function useDemoSavedItems(collection, enabled = true) {
-  const initialItems = collection === "news" ? initialNews : empty;
   const [key, setKey] = useState(null);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -35,7 +31,7 @@ export function useDemoSavedItems(collection, enabled = true) {
         if (controller.signal.aborted) return;
         if (!profile.user?.id) throw new Error("Não foi possível identificar sua conta.");
         const storageKey = `wisen:demo:saved-${collection}:${profile.user.id}`;
-        setItems(readSaved(storageKey, initialItems));
+        setItems(readSaved(storageKey));
         setKey(storageKey);
       })
       .catch(() => {
@@ -45,14 +41,14 @@ export function useDemoSavedItems(collection, enabled = true) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [collection, enabled, initialItems]);
+  }, [collection, enabled]);
 
   useEffect(() => {
     if (!key) return;
     function refresh(event) {
       if (event.type === "storage" && event.key !== key && event.key !== null) return;
       try {
-        setItems(readSaved(key, initialItems));
+        setItems(readSaved(key));
       } catch {
         setError("Não foi possível carregar seus itens salvos.");
       }
@@ -63,12 +59,12 @@ export function useDemoSavedItems(collection, enabled = true) {
       window.removeEventListener(changed, refresh);
       window.removeEventListener("storage", refresh);
     };
-  }, [initialItems, key]);
+  }, [key]);
 
   function setSaved(name, value) {
     if (!key) return;
     try {
-      const current = readSaved(key, initialItems);
+      const current = readSaved(key);
       const wasSaved = current.includes(name);
       const willSave = value ?? !wasSaved;
       if (willSave === wasSaved) return;

@@ -3,7 +3,6 @@
 import { Bookmark, BookOpen, ListFilter, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { usePublicDemo } from "@/components/demo/mode";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { segmentCountStyle } from "@/components/ui/segmented-control";
@@ -21,75 +20,6 @@ import { useDemoSavedItems } from "@/hooks/use-demo-saved-concepts";
 import { toast } from "@/lib/toast";
 import CardConceitoMarcado from "./cardConceitoMarcado";
 import CardEventoSalvo from "./cardEventoSalvo";
-
-const eventosIniciais = [
-  {
-    id: 1,
-    categoria: "Meio ambiente",
-    data: "1 out. 2026",
-    titulo: "Derretimento das geleiras acelera no mundo",
-    descricao:
-      "A perda de gelo contribui para a elevação do nível do mar e afeta ecossistemas costeiros.",
-    imagem:
-      "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=500&q=80",
-  },
-  {
-    id: 2,
-    categoria: "Política",
-    data: "28 set. 2026",
-    titulo: "Novos projetos de reforma tributária avançam no Congresso",
-    descricao:
-      "Texto prevê mudanças na tributação do consumo e serviços, com impacto direto na economia brasileira.",
-    imagem:
-      "https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?auto=format&fit=crop&w=500&q=80",
-  },
-  {
-    id: 3,
-    categoria: "Economia",
-    data: "25 set. 2026",
-    titulo: "Petrobras anuncia nova política de preços dos combustíveis",
-    descricao: "Empresa confirma alterações na estratégia de reajustes de gasolina e diesel.",
-    imagem:
-      "https://images.unsplash.com/photo-1545262810-77515befe149?auto=format&fit=crop&w=500&q=80",
-  },
-  {
-    id: 4,
-    categoria: "Meio ambiente",
-    data: "22 set. 2026",
-    titulo: "Desmatamento na Amazônia cai pelo segundo ano consecutivo",
-    descricao: "Dados de monitoramento revelam uma redução nas áreas afetadas.",
-    imagem:
-      "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=500&q=80",
-  },
-];
-
-const conceitosIniciais = [
-  {
-    id: 1,
-    titulo: "Taxa Selic",
-    descricao: "Taxa básica de juros da economia brasileira, definida pelo Banco Central.",
-  },
-  {
-    id: 2,
-    titulo: "Gases de efeito estufa",
-    descricao: "Gases que retêm calor na atmosfera, como CO₂ e metano.",
-  },
-  {
-    id: 3,
-    titulo: "Política monetária",
-    descricao: "Conjunto de medidas para controlar a moeda, o crédito e os juros.",
-  },
-  {
-    id: 4,
-    titulo: "Aquecimento global",
-    descricao: "Aumento da temperatura média do planeta associado ao efeito estufa.",
-  },
-  {
-    id: 5,
-    titulo: "Nível do mar",
-    descricao: "Altura média da superfície do mar, que pode aumentar com mudanças climáticas.",
-  },
-];
 
 const opcoesOrdenacao = [
   { value: "recentes", label: "Mais recentes" },
@@ -165,13 +95,34 @@ function SecaoGuardados({ titulo, descricao, busca, ordenacao, children }) {
 }
 
 export default function PainelGuardados() {
-  const publicDemo = usePublicDemo();
-  const savedNews = useDemoSavedItems("news", publicDemo);
-  const savedConcepts = useDemoSavedItems("concepts", publicDemo);
-  const [aba, setAba] = useState("eventos");
-  const [idsEventosRemovidos, setIdsEventosRemovidos] = useState([]);
-  const [idsConceitosRemovidos, setIdsConceitosRemovidos] = useState([]);
+  const savedNews = useDemoSavedItems("news");
+  const savedConcepts = useDemoSavedItems("concepts");
+  const eventosSalvos = savedNews.items.flatMap((id) => {
+    const story = stories.find((item) => item.id === id);
+    return story ? [{
+      id, titulo: story.title, descricao: story.summary, categoria: story.category,
+      data: story.age, imagem: story.image, href: `/paginaEvento?id=${id}`,
+    }] : [];
+  });
+  const conceitosSalvos = savedConcepts.items.flatMap((titulo) => {
+    const conceito = conceitosDetalhados.find((item) => item.titulo === titulo);
+    return conceito ? [{ ...conceito, id: titulo }] : [];
+  });
+  return (
+    <CartoesGuardados
+      eventosSalvos={eventosSalvos}
+      conceitosSalvos={conceitosSalvos}
+      onChange={(item, saved) =>
+        (item.href ? savedNews : savedConcepts).setSaved(item.id, saved)
+      }
+    />
+  );
+}
+
+export function CartoesGuardados({ eventosSalvos, conceitosSalvos, onChange, initialTab = "eventos" }) {
+  const [aba, setAba] = useState(initialTab);
   const pendingUndo = useRef(new Set());
+  const changing = useRef(new Set());
   const [buscaEventos, setBuscaEventos] = useState("");
   const [buscaConceitos, setBuscaConceitos] = useState("");
   const [ordemEventos, setOrdemEventos] = useState("recentes");
@@ -184,19 +135,33 @@ export default function PainelGuardados() {
     };
   }, []);
 
-  function removerSalvo(id, setRemovidos, collection, mensagem) {
-    function alterar(remover) {
-      if (publicDemo) collection.setSaved(id, !remover);
-      else setRemovidos((ids) => (remover ? [...ids, id] : ids.filter((item) => item !== id)));
+  async function removerSalvo(item, mensagem) {
+    if (changing.current.has(item.id)) return;
+    changing.current.add(item.id);
+    try {
+      await onChange(item, false);
+    } catch (error) {
+      toast.error(error.message);
+      return;
+    } finally {
+      changing.current.delete(item.id);
     }
-    alterar(true);
+    let restoring = false;
     const toastId = toast.success(mensagem, {
       timeout: 8000,
       actionProps: {
         children: "Desfazer",
-        onClick: () => {
-          alterar(false);
-          toast.close(toastId);
+        onClick: async () => {
+          if (restoring) return;
+          restoring = true;
+          try {
+            await onChange(item, true);
+            toast.close(toastId);
+          } catch (error) {
+            toast.error(error.message);
+          } finally {
+            restoring = false;
+          }
         },
       },
       onClose: () => pendingUndo.current.delete(toastId),
@@ -204,24 +169,6 @@ export default function PainelGuardados() {
     pendingUndo.current.add(toastId);
   }
 
-  const eventosSalvos = publicDemo
-    ? savedNews.items.flatMap((id) => {
-        const story = stories.find((item) => item.id === id);
-        return story
-          ? [
-              {
-                id,
-                titulo: story.title,
-                descricao: story.summary,
-                categoria: story.category,
-                data: story.age,
-                imagem: story.image,
-                href: `/paginaEvento?id=${id}`,
-              },
-            ]
-          : [];
-      })
-    : eventosIniciais.filter((evento) => !idsEventosRemovidos.includes(evento.id));
   const eventosFiltrados = eventosSalvos
     .filter((evento) =>
       `${evento.titulo} ${evento.categoria} ${evento.descricao}`
@@ -232,12 +179,6 @@ export default function PainelGuardados() {
       ordemEventos === "alfabetica" ? a.titulo.localeCompare(b.titulo, "pt-BR") : 0,
     );
 
-  const conceitosSalvos = publicDemo
-    ? savedConcepts.items.flatMap((titulo) => {
-        const conceito = conceitosDetalhados.find((item) => item.titulo === titulo);
-        return conceito ? [{ ...conceito, id: titulo }] : [];
-      })
-    : conceitosIniciais.filter((conceito) => !idsConceitosRemovidos.includes(conceito.id));
   const conceitosFiltrados = conceitosSalvos
     .filter((conceito) =>
       `${conceito.titulo} ${conceito.descricao}`
@@ -279,14 +220,7 @@ export default function PainelGuardados() {
             <CardEventoSalvo
               key={evento.id}
               evento={evento}
-              aoRemover={() =>
-                removerSalvo(
-                  evento.id,
-                  setIdsEventosRemovidos,
-                  savedNews,
-                  "Notícia removida dos salvos.",
-                )
-              }
+              aoRemover={() => removerSalvo(evento, "Notícia removida dos salvos.")}
             />
           ))}
 
@@ -316,12 +250,7 @@ export default function PainelGuardados() {
               key={conceito.id}
               conceito={conceito}
               aoRemover={() =>
-                removerSalvo(
-                  conceito.id,
-                  setIdsConceitosRemovidos,
-                  savedConcepts,
-                  "Conceito removido dos salvos.",
-                )
+                removerSalvo(conceito, "Conceito removido dos salvos.")
               }
             />
           ))}

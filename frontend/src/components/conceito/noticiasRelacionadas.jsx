@@ -32,7 +32,7 @@ export default function NoticiasRelacionadas() {
       <CardContent className="p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF8DD]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -59,7 +59,7 @@ export default function NoticiasRelacionadas() {
 
           <Button
             variant="outline"
-            className="h-9 rounded-lg border-[#DFE6F0] bg-white text-[12px] text-[#344469] shadow-none"
+            className="h-9 rounded-lg border-wisen-borda bg-card text-[12px] text-wisen-texto-forte shadow-none"
           >
             Ver mais <span className="ml-2">→</span>
           </Button>
@@ -69,7 +69,7 @@ export default function NoticiasRelacionadas() {
           {noticias.map((noticia) => (
             <article
               key={noticia.titulo}
-              className="flex min-w-0 gap-3 rounded-xl border border-[#E1E8F2] p-2"
+              className="flex min-w-0 gap-3 rounded-xl border border-wisen-borda p-2"
             >
               <div className="relative h-[78px] w-[100px] shrink-0 overflow-hidden rounded-lg">
                 <Image src={noticia.imagem} alt="" fill sizes="100px" className="object-cover" />
@@ -81,11 +81,11 @@ export default function NoticiasRelacionadas() {
                 </h3>
 
                 <div className="flex items-end justify-between gap-1">
-                  <p className="text-[10px] leading-4 text-[#8190AD]">
+                  <p className="text-[10px] leading-4 text-wisen-texto-suave">
                     {noticia.fonte} · {noticia.data}
                   </p>
 
-                  <span aria-hidden="true" className="shrink-0 text-[#344469]">
+                  <span aria-hidden="true" className="shrink-0 text-wisen-texto-forte">
                     ↗
                   </span>
                 </div>

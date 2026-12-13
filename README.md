@@ -17,7 +17,7 @@ npm run dev
 
 `setup:model` baixa e verifica o E5 Small INT8 uma vez, em um volume persistente. Requer internet. O worker usa esse cache sem downloads durante a execução. Se a versão configurada mudar, execute a preparação novamente.
 
-`dev` constrói a imagem de desenvolvimento, para os apps deste projeto, sincroniza as dependências dos containers quando o lockfile muda, verifica o modelo, sobe o PostgreSQL, aplica migrations, executa o seed do administrador e prepara os dados de demonstração quando o modo mock está ativo. Após aguardar os healthchecks da API e do worker, inicia o frontend local no mesmo terminal, com atualização automática a cada alteração. O container do frontend fica parado para liberar a porta. Use `Ctrl+C` para encerrar o frontend e `npm run dev:down` para encerrar os containers sem apagar volumes.
+`dev` constrói a imagem de desenvolvimento, para os apps deste projeto, sincroniza as dependências dos containers quando o lockfile muda, verifica o modelo, sobe o PostgreSQL, aplica migrations e prepara o administrador e o catálogo editorial inicial. Após aguardar os healthchecks da API e do worker, inicia o frontend local no mesmo terminal, com atualização automática a cada alteração. O container do frontend fica parado para liberar a porta. Use `Ctrl+C` para encerrar o frontend e `npm run dev:down` para encerrar os containers sem apagar volumes.
 
 Para desenvolver com todos os serviços em containers, use `npm run dev:docker`. Esse modo aguarda os healthchecks e retorna ao terminal. Os modos são alternativos: encerre o frontend local com `Ctrl+C` antes de iniciar o modo Docker. Após mudar dependências, execute `npm install` no host; as dependências Linux dos containers continuam em um volume separado.
 
@@ -109,7 +109,7 @@ O backend usa Fastify e SQL parametrizado com `pg`. Cada módulo separa HTTP, re
 
 Os arquivos em `backend/migrations/` são aplicados em ordem, cada um em uma transação. `schema_migrations` guarda nome, checksum e data. Um advisory lock impede execuções concorrentes. Uma migration já aplicada não deve ser editada: crie um novo arquivo numerado.
 
-A autenticação por sessão, as páginas de conteúdo e o histórico de aprendizagem usam o PostgreSQL. Eventos, relações entre conceitos, explicações e revisões passam pela API e pelo worker. O modo mock mantém esse fluxo com respostas simuladas e sem cobrança de IA. O pg-boss mantém suas tabelas no schema `pgboss`.
+A autenticação por sessão, as páginas de conteúdo e o histórico de aprendizagem usam o PostgreSQL. Eventos, relações entre conceitos, explicações e revisões passam pela API e pelo worker. O pg-boss mantém suas tabelas no schema `pgboss`.
 
 Não use `docker compose down -v` para atualizar tabelas: esse comando apaga volumes. A configuração nova usa volume PostgreSQL próprio e não converte nem apaga bases MySQL externas.
 
@@ -154,14 +154,6 @@ Leia [decisões, configuração e operação do MVP](docs/mvp-implementacao.md).
 
 ### Navegar sem chave de IA
 
-No desenvolvimento, `AI_PROVIDER=auto` (padrão) usa respostas simuladas quando `OPENAI_API_KEY` está vazia. Explicações, trechos, aprofundamento e questões passam pela API e pelo worker normalmente, sem chamadas externas de geração, cobrança ou confirmação de e-mail. A correção aberta é apenas ilustrativa e não avalia a resposta do aluno. Os embeddings e a busca semântica continuam usando o modelo local.
+`AI_PROVIDER=auto` usa OpenAI. Sem `OPENAI_API_KEY`, novas gerações ficam indisponíveis. O conteúdo editorial, as revisões cadastradas, os embeddings e a busca local continuam disponíveis. `AI_PROVIDER=mock` só tem efeito em `NODE_ENV=test`.
 
-`npm run dev` também prepara seis eventos fictícios, conceitos relacionados e uma conta de cliente para avaliar o design:
-
-- E-mail: `cliente@wisen.local`
-- Senha inicial: `ClienteWisen@123`
-- A conta inclui lacunas, conceitos em revisão e dominados, exercícios e conteúdos salvos. Novas contas podem explorar o mesmo feed e construir seu próprio histórico.
-
-O seed preserva senhas e progresso nas próximas inicializações. Os exemplos aparecem identificados como demonstração. Para preparar esses dados em um ambiente que já está rodando: `docker compose exec -T backend node backend/src/database/demo.js`.
-
-Para usar a OpenAI, preencha `OPENAI_API_KEY`, mantenha `AI_PROVIDER=auto` e salve o arquivo de ambiente. Use `AI_PROVIDER=mock` para forçar a demonstração mesmo com uma chave preenchida; use `AI_PROVIDER=openai` para exigir o provedor real. O cache diferencia os provedores, portanto respostas simuladas não são reutilizadas como respostas reais. No modo real, a verificação de e-mail e os limites de custo continuam obrigatórios. Em produção, `auto` exige a chave; o seed com credenciais de demonstração recusa execução em produção.
+A demonstração pública consulta notícias e conceitos revisados no catálogo editorial. As funções de conta exigem login. Lembretes e resumos usam o worker de e-mail, as preferências do perfil e o horário de São Paulo.

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { processingService } from "../../ai/src/service.js";
 import { articleUrl, downloadText, extractArticle, parseFeed } from "../../ai/src/source.js";
 
 const url = "https://agenciabrasil.ebc.com.br/economia/noticia/2026-11/exemplo";
@@ -35,4 +36,34 @@ test("extração exige conteúdo suficiente e remove scripts e navegação", () 
     ),
     paragraph,
   );
+});
+
+test("coleta RSS cadastrada usa o texto do feed para processar o artigo", async () => {
+  const feed = "https://example.test/rss/feed.xml";
+  const article = "https://example.test/noticias/1?id=1";
+  const repository = {
+    source: async () => ({ enabled: true, feed_url: feed, feed_only: true }),
+    async saveFeed(id, items) {
+      assert.equal(id, "source-id");
+      assert.deepEqual(items, [
+        {
+          url: article,
+          title: "Notícia",
+          publishedAt: null,
+          content: "Notícia\n\nResumo do feed.",
+        },
+      ]);
+      return items.length;
+    },
+  };
+  const service = processingService(repository, null, async (url, options) => {
+    assert.equal(url, feed);
+    assert.deepEqual(options, { feed: true, feedOnly: true });
+    return `<rss version="2.0"><channel><title>Teste</title>
+      <item><title>Notícia</title><link>/noticias/1?id=1#topo</link>
+      <description><![CDATA[<script>oculto</script><p>Resumo do feed.</p>]]></description>
+      </item><item><title>Sem endereço</title></item>
+      </channel></rss>`;
+  });
+  assert.equal(await service.collect("source-id"), 1);
 });

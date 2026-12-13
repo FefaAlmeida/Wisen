@@ -1,5 +1,6 @@
 import { transaction } from "../../backend/src/database/index.js";
 import { decryptMail } from "../../backend/src/modules/accounts/mail-crypto.js";
+import { paidPeriod } from "../../backend/src/modules/billing/entitlements.js";
 export function mailWorker(pool, config, fetcher = fetch) {
   return async (id) => {
     if (!config.RESEND_API_KEY || !config.EMAIL_FROM) return;
@@ -12,6 +13,22 @@ export function mailWorker(pool, config, fetcher = fetch) {
         )
       ).rows[0];
       if (!current || current.attempts >= 5) return null;
+      if (current.notification_key) {
+        const { rowCount } = await c.query(
+          `SELECT 1 FROM users u JOIN user_preferences p ON p.user_id=u.id
+           WHERE u.id=$1 AND u.email=$2 AND u.active AND u.email_verified_at IS NOT NULL
+             AND CASE WHEN $3 THEN p.review_reminders ELSE p.weekly_summary END`,
+          [current.user_id, current.recipient, current.notification_key.startsWith("review:")],
+        );
+        if (
+          !rowCount ||
+          (config.BILLING_ENFORCE_PLANS &&
+            !(await paidPeriod(c, current.user_id, config.BILLING_MODE)))
+        ) {
+          await c.query("UPDATE mail_outbox SET status='cancelled',body='' WHERE id=$1", [id]);
+          return null;
+        }
+      }
       const count = Number(
         (
           await c.query(

@@ -1,6 +1,8 @@
 import { load } from "cheerio";
 import Parser from "rss-parser";
+import { rssFeedUrl } from "../../backend/src/modules/platform/source-url.js";
 import { SOURCE, SOURCES } from "../../backend/src/shared.js";
+import { requestPublicFeed } from "./public-feed.js";
 
 export function articleUrl(value) {
   const url = new URL(value);
@@ -22,28 +24,30 @@ export function articleUrl(value) {
   return url.href;
 }
 
-export async function downloadText(url, { maxBytes = 2_000_000, feed = false } = {}) {
+export async function downloadText(
+  url,
+  { maxBytes = 2_000_000, feed = false, feedOnly = false } = {},
+) {
+  const signal = AbortSignal.timeout(20000);
+  if (feedOnly) return readText(await requestPublicFeed(url, signal), maxBytes);
   if (feed ? !SOURCES.some((source) => source.feed === url) : articleUrl(url) !== url)
     throw new Error("URL não permitida");
   const response = await fetch(url, {
     headers: { "User-Agent": "Wisen/0.2 (projeto educacional; coleta automatica)" },
     redirect: "error",
-    signal: AbortSignal.timeout(20000),
+    signal,
   });
   if (!response.ok) throw new Error(`Fonte respondeu HTTP ${response.status}`);
-  const reader = response.body.getReader();
+  return readText(response.body, maxBytes);
+}
+
+async function readText(body, maxBytes) {
   const buffers = [];
   let size = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > maxBytes) throw new Error("Resposta da fonte excede o limite");
-      buffers.push(Buffer.from(value));
-    }
-  } finally {
-    await reader.cancel();
+  for await (const chunk of body) {
+    size += chunk.byteLength;
+    if (size > maxBytes) throw new Error("Resposta da fonte excede o limite");
+    buffers.push(Buffer.from(chunk));
   }
   return Buffer.concat(buffers).toString("utf8");
 }
@@ -55,22 +59,37 @@ export async function parseFeed(xml, source = SOURCE) {
   for (const item of feed.items.slice(0, 20)) {
     let url;
     try {
-      url = articleUrl(item.link);
-      if (new URL(url).origin !== source.origin) continue;
+      if (!item.link) continue;
+      if (source.feedOnly) {
+        url = rssFeedUrl(new URL(item.link, source.feed).href)?.href;
+        if (!url) continue;
+      } else {
+        url = articleUrl(item.link);
+        if (new URL(url).origin !== source.origin) continue;
+      }
     } catch {
       continue;
     }
     if (seen.has(url)) continue;
     seen.add(url);
     const date = new Date(item.isoDate ?? item.pubDate);
+    const title = item.title?.trim() || "Sem título";
     articles.push({
       url,
-      title: item.title?.trim() || "Sem título",
+      title,
       publishedAt: Number.isNaN(date.getTime()) ? null : date.toISOString(),
+      ...(source.feedOnly && { content: feedArticleText(item, title) }),
     });
   }
-  if (!articles.length) throw new Error("Feed não contém artigos válidos da editoria");
+  if (!articles.length) throw new Error("Feed não contém artigos válidos");
   return articles;
+}
+
+function feedArticleText(item, title) {
+  const $ = load(item.content || item.summary || "");
+  $("script, style, iframe").remove();
+  const excerpt = $("body").text().replace(/\s+/g, " ").trim().slice(0, 10_000);
+  return excerpt ? `${title}\n\n${excerpt}` : title;
 }
 
 export function extractArticle(html) {

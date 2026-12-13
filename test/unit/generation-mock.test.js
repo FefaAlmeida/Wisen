@@ -4,11 +4,13 @@ import { generateMock } from "../../backend/src/modules/generation/mock.js";
 import { generationMode } from "../../backend/src/modules/generation/mode.js";
 import { generateStructured } from "../../backend/src/modules/generation/provider.js";
 
-test("auto seleciona mock sem chave local, OpenAI com chave e exige provedor em produção", () => {
-  assert.equal(generationMode({ NODE_ENV: "development" }), "mock");
+test("OpenAI é o padrão e a simulação exige configuração explícita de teste", () => {
+  assert.equal(generationMode({ NODE_ENV: "development" }), "openai");
   assert.equal(generationMode({ NODE_ENV: "production" }), "openai");
   assert.equal(generationMode({ OPENAI_API_KEY: "test" }), "openai");
-  assert.equal(generationMode({ AI_PROVIDER: "mock", OPENAI_API_KEY: "test" }), "mock");
+  assert.equal(generationMode({ NODE_ENV: "production", AI_PROVIDER: "mock" }), "openai");
+  assert.equal(generationMode({ NODE_ENV: "development", AI_PROVIDER: "mock" }), "openai");
+  assert.equal(generationMode({ NODE_ENV: "test", AI_PROVIDER: "mock" }), "mock");
 });
 
 test("mock explica conteúdo e trecho sem rede ou consumo", async () => {
@@ -17,7 +19,7 @@ test("mock explica conteúdo e trecho sem rede ou consumo", async () => {
     passage: "Trecho do artigo",
     context: { title: "Inflação", content: "Contexto do artigo" },
   };
-  const result = await generateStructured({ AI_PROVIDER: "mock" }, input, {}, "passage", () =>
+  const result = await generateStructured({ NODE_ENV: "test", AI_PROVIDER: "mock" }, input, {}, "passage", () =>
     assert.fail("Mock não chama rede"),
   );
   assert.match(result.data.text, /Trecho do artigo/);

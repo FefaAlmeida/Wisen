@@ -16,15 +16,16 @@ export function taskService(pool, boss, config) {
       userId,
       { operation, eventId, articleId, conceptId, reviewId, passage, answer, requestId },
     ) {
-      const preferences = userId
+      const sharedConcept = Boolean(userId && operation === "concept" && conceptId && !eventId && !articleId && !passage && !reviewId);
+      const preferences = userId && !sharedConcept
         ? (await pool.query("SELECT * FROM user_preferences WHERE user_id=$1", [userId])).rows[0]
         : null;
       let context;
       if (operation === "grade") {
         const review = (
           await pool.query(
-            "SELECT r.*,q.rubric,q.explanation FROM reviews r JOIN question_bank q ON q.id=r.question_id WHERE r.id=$1 AND r.user_id=$2 AND r.completed_at IS NULL",
-            [reviewId, userId],
+            "SELECT r.*,q.rubric,q.explanation FROM reviews r JOIN question_bank q ON q.id=r.question_id WHERE r.id=$1 AND r.user_id=$2 AND r.completed_at IS NULL AND ($3 OR q.prompt NOT LIKE '[Demonstração]%')",
+            [reviewId, userId, generationMode(config) === "mock"],
           )
         ).rows[0];
         if (!review) throw Object.assign(new Error("Revisão não disponível"), { statusCode: 409 });
@@ -36,7 +37,9 @@ export function taskService(pool, boss, config) {
           answer,
           requestId,
         };
-      } else if (eventId) context = await read.event(userId, eventId);
+      } else if (sharedConcept)
+        context = (await pool.query("SELECT id,name,description FROM concepts WHERE id=$1", [conceptId])).rows[0];
+      else if (eventId) context = await read.event(userId, eventId);
       else if (articleId) {
         context = await read.article(articleId);
         if (context?.event_id && operation !== "analysis")
@@ -67,11 +70,13 @@ export function taskService(pool, boss, config) {
               : operation === "questions"
                 ? "Gere 4 questões objetivas distintas com exatamente 4 alternativas cada e rubrica para resposta aberta."
                 : operation === "analysis"
-                  ? "Analise o artigo. event_id deve ser um candidato existente somente se descrever o mesmo acontecimento. alias_of deve ser o ID de um conceito fornecido somente se equivalentes. Inclua evidências textuais nas relações."
-                  : "Explique em 150–300 palavras. Concentre-se em lacunas e revisões; evite repetir conceitos dominados. Para aprofundamento, forneça um exemplo adicional.",
+                  ? "Analise o artigo. event_id deve ser um candidato existente somente se descrever o mesmo acontecimento. Para um conceito equivalente a um candidato, use o ID dele em alias_of e deixe description vazia se has_definition for verdadeiro. Para conceitos novos ou sem definição, escreva em linguagem simples o que significam e como funcionam, em 2 a 4 frases independentes do artigo e do leitor. Inclua evidências textuais nas relações."
+                  : sharedConcept
+                    ? "Explique este conceito em linguagem simples, com definição, funcionamento e um exemplo ilustrativo claramente identificado. A explicação deve servir a qualquer leitor."
+                    : "Explique em 150–300 palavras. Concentre-se em lacunas e revisões; evite repetir conceitos dominados. Para aprofundamento, forneça um exemplo adicional.",
       };
       const cache = fingerprint({
-        userId,
+        userId: sharedConcept ? null : userId,
         operation,
         eventId,
         articleId,
@@ -88,13 +93,22 @@ export function taskService(pool, boss, config) {
       return transaction(pool, async (c) => {
         if (userId) await c.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [userId]);
         const period = userId ? await requirePaidPeriod(c, userId, config) : null;
+        if (sharedConcept) await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,1))", [cache]);
+        async function giveAccess(task) {
+          if (sharedConcept && task)
+            await c.query(
+              "INSERT INTO generation_readers(task_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING",
+              [task.id, userId],
+            );
+          return task;
+        }
         const old = (
           await c.query(
             "SELECT id,status,result,error FROM generation_tasks t WHERE cache_key=$1 AND (status IN ('pending','processing','completed','paused') OR EXISTS(SELECT 1 FROM generation_charges c WHERE c.task_id=t.id AND c.status IN ('reserved','unknown'))) ORDER BY created_at DESC LIMIT 1",
             [cache],
           )
         ).rows[0];
-        if (old) return old;
+        if (old) return giveAccess(old);
         if (operation === "grade") {
           await c.query("SELECT id FROM reviews WHERE id=$1 FOR UPDATE", [reviewId]);
           const pending = (
@@ -109,7 +123,7 @@ export function taskService(pool, boss, config) {
           const pending = Number(
             (
               await c.query(
-                "SELECT count(*) FROM generation_tasks WHERE user_id=$1 AND status IN ('pending','processing','paused')",
+                "SELECT count(*) FROM generation_tasks WHERE (user_id=$1 OR charge_user_id=$1) AND status IN ('pending','processing','paused')",
                 [userId],
               )
             ).rows[0].count,
@@ -140,9 +154,9 @@ export function taskService(pool, boss, config) {
         }
         const task = (
           await c.query(
-            "INSERT INTO generation_tasks(user_id,operation,event_id,article_id,concept_id,review_id,cache_key,input) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(cache_key) WHERE status IN ('pending','processing','completed','paused') DO NOTHING RETURNING id,status,result,error",
+            "INSERT INTO generation_tasks(user_id,operation,event_id,article_id,concept_id,review_id,cache_key,input,charge_user_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(cache_key) WHERE status IN ('pending','processing','completed','paused') DO NOTHING RETURNING id,status,result,error",
             [
-              userId,
+              sharedConcept ? null : userId,
               operation,
               eventId,
               articleId,
@@ -150,23 +164,24 @@ export function taskService(pool, boss, config) {
               reviewId,
               cache,
               JSON.stringify(input),
+              sharedConcept ? userId : null,
             ],
           )
         ).rows[0];
         if (!task)
-          return (
+          return giveAccess((
             await c.query(
               "SELECT id,status,result,error FROM generation_tasks WHERE cache_key=$1",
               [cache],
             )
-          ).rows[0];
+          ).rows[0]);
         if (consumesQuota)
           await c.query(
             "INSERT INTO billing_generation_usage(task_id,subscription_id,period_start) VALUES($1,$2,$3)",
             [task.id, period.id, period.period_start],
           );
         await enqueue(boss, c, QUEUES.generate, { id: task.id });
-        return task;
+        return giveAccess(task);
       });
     },
     async get(userId, id) {
@@ -174,8 +189,12 @@ export function taskService(pool, boss, config) {
       return (
         (
           await pool.query(
-            "SELECT id,status,result,error,operation FROM generation_tasks WHERE id=$1 AND user_id=$2",
-            [id, userId],
+            `SELECT id,status,result,error,operation FROM generation_tasks t WHERE id=$1
+             AND coalesce(input->>'provider','openai')=$3
+             AND (user_id=$2 OR EXISTS(
+               SELECT 1 FROM generation_readers r WHERE r.task_id=t.id AND r.user_id=$2
+             ))`,
+            [id, userId, generationMode(config)],
           )
         ).rows[0] ?? null
       );
@@ -192,7 +211,7 @@ export async function analysisCandidates(pool, articleId) {
   ).rows;
   const knownConcepts = (
     await pool.query(
-      "SELECT id,name FROM concepts ORDER BY embedding <=> (SELECT avg(embedding) FROM article_chunks WHERE article_id=$1 AND model_version=$2),created_at DESC LIMIT 150",
+      "SELECT id,name,COALESCE(btrim(description) <> '',false) AS has_definition FROM concepts ORDER BY embedding <=> (SELECT avg(embedding) FROM article_chunks WHERE article_id=$1 AND model_version=$2),created_at DESC LIMIT 150",
       [articleId, MODEL_VERSION],
     )
   ).rows;

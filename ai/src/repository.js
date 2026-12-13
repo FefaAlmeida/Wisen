@@ -51,9 +51,9 @@ export function workerRepository(pool, boss, config = { COLLECTION_DAILY_LIMIT: 
           const {
             rows: [article],
           } = await client.query(
-            `INSERT INTO articles(source_id,url,title,published_at) VALUES($1,$2,$3,$4)
+            `INSERT INTO articles(source_id,url,title,published_at,content) VALUES($1,$2,$3,$4,$5)
              ON CONFLICT(url) DO UPDATE SET url=excluded.url RETURNING id,embedding_version,processing_status`,
-            [sourceId, item.url, item.title, item.publishedAt],
+            [sourceId, item.url, item.title, item.publishedAt, item.content ?? null],
           );
           if (
             article.embedding_version === MODEL_VERSION &&

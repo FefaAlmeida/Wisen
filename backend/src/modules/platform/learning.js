@@ -23,6 +23,32 @@ export function advanceKnowledge(current, verdict, now = new Date()) {
     nextReview: new Date(now.getTime() + days * 86400000),
   };
 }
+async function scheduleNextReview(client, userId, conceptId, nextReview, reviewId, allowMockQuestions) {
+  await client.query(
+    `INSERT INTO reviews(user_id,concept_id,due_at,format,question,question_id)
+     SELECT $1,$2,$3,'recognition',jsonb_build_object('prompt',q.prompt,'options',q.options),q.id
+     FROM question_bank q WHERE q.concept_id=$2 AND ($5 OR q.prompt NOT LIKE '[Demonstração]%')
+     ORDER BY q.id IS NOT DISTINCT FROM (SELECT question_id FROM reviews WHERE id=$4),
+       EXISTS(SELECT 1 FROM review_attempts a JOIN reviews r ON r.id=a.review_id
+              WHERE r.user_id=$1 AND r.question_id=q.id AND a.created_at>now()-interval '24 hours'),
+       random()
+     LIMIT 1
+     ON CONFLICT(user_id,concept_id) WHERE completed_at IS NULL DO UPDATE
+       SET due_at=excluded.due_at,question=excluded.question,question_id=excluded.question_id`,
+    [userId, conceptId, nextReview, reviewId, allowMockQuestions],
+  );
+}
+
+export async function deferRepeatedReview(client, userId, review, allowMockQuestions = false) {
+  await client.query("UPDATE reviews SET completed_at=now() WHERE id=$1", [review.id]);
+  const nextReview = new Date(Math.max(Date.now() + 86400000, new Date(review.due_at).getTime()));
+  await client.query(
+    "UPDATE user_concepts SET next_review=$3 WHERE user_id=$1 AND concept_id=$2",
+    [userId, review.concept_id, nextReview],
+  );
+  await scheduleNextReview(client, userId, review.concept_id, nextReview, review.id, allowMockQuestions);
+}
+
 export async function recordEvidence(
   client,
   userId,
@@ -30,6 +56,7 @@ export async function recordEvidence(
   verdict,
   requestId,
   reviewId = null,
+  allowMockQuestions = false,
 ) {
   await client.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [userId]);
   const duplicate = (
@@ -83,24 +110,7 @@ export async function recordEvidence(
       reviewId,
       userId,
     ]);
-  // Schedule only questions that have not already been answered correctly.
-  const question = (
-    await client.query(
-      `SELECT q.* FROM question_bank q WHERE concept_id=$1 AND ($3::uuid IS NULL OR q.id<>(SELECT question_id FROM reviews WHERE id=$3)) AND NOT EXISTS(SELECT 1 FROM review_attempts a JOIN reviews r ON r.id=a.review_id WHERE r.user_id=$2 AND r.question_id=q.id AND a.correct AND a.created_at > now()-interval '24 hours') ORDER BY random() LIMIT 1`,
-      [conceptId, userId, reviewId],
-    )
-  ).rows[0];
-  if (question)
-    await client.query(
-      `INSERT INTO reviews(user_id,concept_id,due_at,format,question,question_id) VALUES($1,$2,$3,'recognition',$4,$5) ON CONFLICT(user_id,concept_id) WHERE completed_at IS NULL DO UPDATE SET due_at=excluded.due_at`,
-      [
-        userId,
-        conceptId,
-        next.nextReview,
-        JSON.stringify({ prompt: question.prompt, options: question.options }),
-        question.id,
-      ],
-    );
+  await scheduleNextReview(client, userId, conceptId, next.nextReview, reviewId, allowMockQuestions);
   return next;
 }
 export async function hasRecentQuestionEvidence(client, userId, questionId) {
@@ -114,11 +124,11 @@ export async function hasRecentQuestionEvidence(client, userId, questionId) {
     ).rowCount > 0
   );
 }
-export function learningService(pool) {
+export function learningService(pool, { allowMockQuestions = false } = {}) {
   return {
     async interact(userId, { conceptId, type, requestId }) {
       return transaction(pool, async (c) => {
-        if (type === "gap") return recordEvidence(c, userId, conceptId, "gap", requestId);
+        if (type === "gap") return recordEvidence(c, userId, conceptId, "gap", requestId, null, allowMockQuestions);
         await c.query(
           "INSERT INTO user_interactions(user_id,concept_id,type,request_id) VALUES($1,$2,$3,$4) ON CONFLICT(request_id) DO NOTHING",
           [userId, conceptId, type, requestId],
@@ -142,8 +152,8 @@ export function learningService(pool) {
         if (attempt) return { correct: attempt.correct, feedback: attempt.feedback };
         const review = (
           await c.query(
-            "SELECT r.*,q.correct_index,q.explanation FROM reviews r JOIN question_bank q ON q.id=r.question_id WHERE r.id=$1 AND r.user_id=$2 FOR UPDATE OF r",
-            [reviewId, userId],
+            "SELECT r.*,q.correct_index,q.explanation FROM reviews r JOIN question_bank q ON q.id=r.question_id WHERE r.id=$1 AND r.user_id=$2 AND ($3 OR q.prompt NOT LIKE '[Demonstração]%') FOR UPDATE OF r",
+            [reviewId, userId, allowMockQuestions],
           )
         ).rows[0];
         if (!review || review.completed_at)
@@ -166,9 +176,9 @@ export function learningService(pool) {
               correct ? "correct" : "incorrect",
               requestId,
               review.id,
+              allowMockQuestions,
             );
-        if (already)
-          await c.query("UPDATE reviews SET completed_at=now() WHERE id=$1", [review.id]);
+        if (already) await deferRepeatedReview(c, userId, review, allowMockQuestions);
         await c.query(
           "INSERT INTO review_attempts(review_id,answer,correct,feedback,mastery_before,mastery_after,request_id) VALUES($1,$2,$3,$4,$5,$6,$7)",
           [

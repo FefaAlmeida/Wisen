@@ -7,9 +7,12 @@ export function processingService(repository, embedder, download = downloadText)
     async collect(sourceId) {
       const source = await repository.source(sourceId);
       if (!source?.enabled) return;
-      const definition = SOURCES.find((item) => item.feed === source.feed_url);
+      const definition = source.feed_only
+        ? { feed: source.feed_url, feedOnly: true }
+        : SOURCES.find((item) => item.feed === source.feed_url);
       if (!definition) throw new Error("Fonte ainda não suportada");
-      const items = await parseFeed(await download(source.feed_url, { feed: true }), definition);
+      const options = source.feed_only ? { feed: true, feedOnly: true } : { feed: true };
+      const items = await parseFeed(await download(source.feed_url, options), definition);
       return repository.saveFeed(sourceId, items);
     },
     async article(id) {

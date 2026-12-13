@@ -3,15 +3,19 @@ import { z } from "zod";
 import { transaction, vectorLiteral } from "../../backend/src/database/index.js";
 import { budgetService } from "../../backend/src/modules/generation/budget.js";
 import { generationMode } from "../../backend/src/modules/generation/mode.js";
+import { newsOperations, validateNewsResult } from "../../backend/src/modules/generation/news.js";
 import {
   analysisSchema,
   explanationSchema,
   generateStructured,
   gradeSchema,
+  newsDraftSchema,
+  newsSourcesSchema,
   questionsSchema,
 } from "../../backend/src/modules/generation/provider.js";
 import { analysisCandidates, PROMPT_VERSION } from "../../backend/src/modules/generation/tasks.js";
 import {
+  deferRepeatedReview,
   hasRecentQuestionEvidence,
   recordEvidence,
 } from "../../backend/src/modules/platform/learning.js";
@@ -24,12 +28,17 @@ const analysisValidation = z.object({
   topics: z.array(z.string().max(120)).max(20),
   concepts: z
     .array(
-      z.object({
-        name: z.string().min(1).max(150),
-        description: z.string().min(1).max(5000),
-        alias_of: z.uuid().nullable(),
-        aliases: z.array(z.string().min(1).max(150)).max(10),
-      }),
+      z
+        .object({
+          name: z.string().min(1).max(150),
+          description: z.string().trim().max(5000),
+          alias_of: z.uuid().nullable(),
+          aliases: z.array(z.string().min(1).max(150)).max(10),
+        })
+        .refine((concept) => concept.alias_of !== null || concept.description.length > 0, {
+          path: ["description"],
+          message: "Conceito novo precisa de definição",
+        }),
     )
     .max(30),
   entities: z
@@ -84,6 +93,7 @@ export function generationWorker(pool, config, provider = generateStructured, em
       if (!locked) return;
       const task = (await pool.query("SELECT * FROM generation_tasks WHERE id=$1", [id])).rows[0];
       if (!task || ["completed", "failed"].includes(task.status)) return;
+      const editorial = newsOperations.includes(task.operation);
       if (
         (
           await pool.query(
@@ -98,6 +108,8 @@ export function generationWorker(pool, config, provider = generateStructured, em
         );
         return;
       }
+      if ((task.input.provider ?? "openai") !== generationMode(config))
+        throw Object.assign(new Error("Modo de IA alterado"), { code: "AI_PROVIDER_CHANGED" });
       if (!mock && !config.OPENAI_API_KEY) {
         await pool.query(
           "UPDATE generation_tasks SET status='paused',error='Configure OPENAI_API_KEY para habilitar geração' WHERE id=$1",
@@ -106,7 +118,7 @@ export function generationWorker(pool, config, provider = generateStructured, em
         return;
       }
       if (
-        ["analysis", "questions"].includes(task.operation) &&
+        (task.operation === "analysis" || (task.operation === "questions" && !task.user_id)) &&
         !config.AI_BACKGROUND_GENERATION_ENABLED
       ) {
         await pool.query(
@@ -123,13 +135,17 @@ export function generationWorker(pool, config, provider = generateStructured, em
         ]);
       }
       const schema =
-        task.operation === "analysis"
-          ? analysisSchema
-          : task.operation === "questions"
-            ? questionsSchema
-            : task.operation === "grade"
-              ? gradeSchema
-              : explanationSchema;
+        task.operation === "news_sources"
+          ? newsSourcesSchema
+          : task.operation === "news_draft"
+            ? newsDraftSchema
+            : task.operation === "analysis"
+              ? analysisSchema
+              : task.operation === "questions"
+                ? questionsSchema
+                : task.operation === "grade"
+                  ? gradeSchema
+                  : explanationSchema;
       // UTF-8 bytes are a conservative bound on input tokens, with framing allowance.
       const inputBound =
         Buffer.byteLength(JSON.stringify(task.input)) +
@@ -157,8 +173,9 @@ export function generationWorker(pool, config, provider = generateStructured, em
         throw Object.assign(new Error("Resposta indisponível"), {
           code: response.errorCode ?? "PROVIDER_INVALID_OUTPUT",
         });
-      const data =
-        task.operation === "analysis"
+      const data = editorial
+        ? validateNewsResult(task, response, mock)
+        : task.operation === "analysis"
           ? analysisValidation.parse(response.data)
           : task.operation === "questions"
             ? questionsValidation.parse(response.data)
@@ -174,7 +191,7 @@ export function generationWorker(pool, config, provider = generateStructured, em
                   .parse(response.data);
       const vectors = new Map();
       if (task.operation === "analysis" && embedder)
-        for (const concept of data.concepts)
+        for (const concept of data.concepts.filter(({ description }) => description))
           vectors.set(
             concept.name,
             await embedder.embed(`${concept.name}: ${concept.description}`),
@@ -200,8 +217,18 @@ export function generationWorker(pool, config, provider = generateStructured, em
               ],
             );
           await c.query(
-            `INSERT INTO reviews(user_id,concept_id,due_at,format,question,question_id) SELECT uc.user_id,uc.concept_id,COALESCE(uc.next_review,now()),'recognition',jsonb_build_object('prompt',q.prompt,'options',q.options),q.id FROM user_concepts uc CROSS JOIN LATERAL(SELECT * FROM question_bank WHERE concept_id=uc.concept_id ORDER BY created_at LIMIT 1) q WHERE uc.concept_id=$1 ON CONFLICT(user_id,concept_id) WHERE completed_at IS NULL DO NOTHING`,
-            [task.concept_id],
+            `INSERT INTO reviews(user_id,concept_id,due_at,format,question,question_id)
+             SELECT uc.user_id,uc.concept_id,uc.next_review,'recognition',
+                    jsonb_build_object('prompt',q.prompt,'options',q.options),q.id
+             FROM user_concepts uc CROSS JOIN LATERAL(
+               SELECT * FROM question_bank WHERE concept_id=uc.concept_id
+                 AND ($2 OR prompt NOT LIKE '[Demonstração]%') ORDER BY created_at,id LIMIT 1
+             ) q WHERE uc.concept_id=$1 AND uc.next_review IS NOT NULL
+             ON CONFLICT(user_id,concept_id) WHERE completed_at IS NULL DO UPDATE
+             SET due_at=excluded.due_at,question=excluded.question,question_id=excluded.question_id
+             WHERE reviews.question_id IS NULL OR
+               (NOT $2 AND reviews.question->>'prompt' LIKE '[Demonstração]%')`,
+            [task.concept_id, mock],
           );
         }
         if (task.operation === "grade") {
@@ -233,8 +260,7 @@ export function generationWorker(pool, config, provider = generateStructured, em
                   requestId,
                   task.review_id,
                 );
-          if (repeated || mock)
-            await c.query("UPDATE reviews SET completed_at=now() WHERE id=$1", [review.id]);
+          if (repeated || mock) await deferRepeatedReview(c, task.user_id, review, mock);
           await c.query(
             "INSERT INTO review_attempts(review_id,answer,correct,feedback,mastery_before,mastery_after,request_id) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(request_id) DO NOTHING",
             [
@@ -308,13 +334,13 @@ async function saveAnalysis(c, task, data, config, vectors) {
   if (!eventId)
     eventId = (
       await c.query(
-        "INSERT INTO events(title,summary,started_at,status,topics) VALUES($1,$2,$3,'processed',$4) RETURNING id",
+        "INSERT INTO events(title,summary,started_at,status,topics) VALUES($1,$2,$3,'pending_enrichment',$4) RETURNING id",
         [data.title, data.summary, article.published_at, data.topics],
       )
     ).rows[0].id;
   else
     await c.query(
-      "UPDATE events SET title=CASE WHEN curated THEN title ELSE $2 END,summary=CASE WHEN curated THEN summary ELSE $3 END,status='processed',topics=$4,version=version+1,updated_at=now() WHERE id=$1 AND lifecycle_status='active'",
+      "UPDATE events SET title=CASE WHEN curated OR news IS NOT NULL THEN title ELSE $2 END,summary=CASE WHEN curated OR news IS NOT NULL THEN summary ELSE $3 END,topics=CASE WHEN news IS NULL THEN $4 ELSE topics END,version=version+1,updated_at=now() WHERE id=$1 AND lifecycle_status='active'",
       [eventId, data.title, data.summary, data.topics],
     );
   await c.query(
@@ -323,28 +349,45 @@ async function saveAnalysis(c, task, data, config, vectors) {
   );
   const concepts = new Map();
   for (const concept of data.concepts) {
-    let id;
-    if (concept.alias_of) {
-      if (!task.input.context.knownConcepts.some((c) => c.id === concept.alias_of))
-        throw new Error("Conceito fora dos candidatos");
-      id = concept.alias_of;
-    } else {
-      const alias = (
+    let id = concept.alias_of;
+    if (id) {
+      const known = task.input.context.knownConcepts.find((candidate) => candidate.id === id);
+      if (!known) throw new Error("Conceito fora dos candidatos");
+      if (!known.has_definition && !concept.description)
+        throw new Error("Conceito ainda precisa de definição");
+    }
+    if (!id)
+      id = (
         await c.query("SELECT concept_id FROM concept_aliases WHERE lower(alias)=lower($1)", [
           concept.name,
         ])
+      ).rows[0]?.concept_id;
+    let definition;
+    if (!id) {
+      const stored = (
+        await c.query(
+          `INSERT INTO concepts(name,description) VALUES($1,$2)
+           ON CONFLICT(lower(name)) DO UPDATE SET description = CASE
+             WHEN NOT concepts.curated AND NULLIF(btrim(concepts.description), '') IS NULL
+             THEN excluded.description ELSE concepts.description END
+           RETURNING id,description`,
+          [concept.name, concept.description],
+        )
       ).rows[0];
-      id =
-        alias?.concept_id ??
-        (
-          await c.query(
-            "INSERT INTO concepts(name,description) VALUES($1,$2) ON CONFLICT(lower(name)) DO UPDATE SET description=CASE WHEN concepts.curated THEN concepts.description ELSE excluded.description END RETURNING id",
-            [concept.name, concept.description],
-          )
-        ).rows[0].id;
+      id = stored.id;
+      definition = stored.description;
+    } else if (concept.description) {
+      definition = (
+        await c.query(
+          `UPDATE concepts SET description=$2
+           WHERE id=$1 AND NOT curated AND NULLIF(btrim(description), '') IS NULL
+           RETURNING description`,
+          [id, concept.description],
+        )
+      ).rows[0]?.description;
     }
     concepts.set(concept.name, id);
-    if (vectors.has(concept.name))
+    if (definition === concept.description && vectors.has(concept.name))
       await c.query("UPDATE concepts SET embedding=$2::vector,embedding_version=$3 WHERE id=$1", [
         id,
         vectorLiteral(vectors.get(concept.name)),

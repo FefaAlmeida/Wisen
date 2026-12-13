@@ -75,7 +75,23 @@ export function mockQuestions(context) {
 export function generateMock(input, operation = input.operation) {
   const context = input.context ?? {};
   let data;
-  if (operation === "questions") data = mockQuestions(context);
+  if (operation === "news_sources") data = { sources: context.sources };
+  else if (operation === "news_draft") {
+    data = {
+      title: context.title,
+      description: context.sources[0].evidence.slice(0, 500),
+      paragraphs: [
+        ...context.sources.map(({ evidence }, offset) => ({
+          text: evidence,
+          references: [offset + 1],
+        })),
+        {
+          text: "Esta matéria é uma simulação de curadoria. As publicações selecionadas acima servem para demonstrar como o Wisen apresenta as fontes de cada trecho.",
+          references: [1],
+        },
+      ],
+    };
+  } else if (operation === "questions") data = mockQuestions(context);
   else if (operation === "grade") {
     // A preview must never pretend to assess a student's understanding.
     data = {

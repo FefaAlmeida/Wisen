@@ -2,6 +2,7 @@ import { transaction } from "../../backend/src/database/index.js";
 import { generationMode } from "../../backend/src/modules/generation/mode.js";
 import { enqueue } from "../../backend/src/queue/index.js";
 import { QUEUES, SOURCES } from "../../backend/src/shared.js";
+import { queueLearningNotifications } from "./notifications.js";
 export async function scheduleWork(pool, boss, config, tasks) {
   const mode = generationMode(config);
   await transaction(pool, async (c) => {
@@ -13,11 +14,12 @@ export async function scheduleWork(pool, boss, config, tasks) {
       );
     const sources = (
       await c.query(
-        "SELECT * FROM sources WHERE enabled AND (last_collected_at IS NULL OR last_collected_at<now()-($1*interval '1 minute')) ORDER BY last_collected_at NULLS FIRST",
-        [config.COLLECTION_INTERVAL_MINUTES],
+        "SELECT id FROM sources WHERE enabled AND (feed_only OR feed_url=ANY($2::text[])) AND (last_collected_at IS NULL OR last_collected_at<now()-($1*interval '1 minute')) ORDER BY last_collected_at NULLS FIRST",
+        [config.COLLECTION_INTERVAL_MINUTES, SOURCES.map(({ feed }) => feed)],
       )
     ).rows;
     for (const source of sources) await sendOnce(c, boss, QUEUES.collect, "sourceId", source.id);
+    await queueLearningNotifications(c, config);
     const mail = (
       await c.query(
         "SELECT id FROM mail_outbox WHERE status IN ('pending','failed') AND attempts<5 AND created_at>now()-interval '1 day' LIMIT 50",

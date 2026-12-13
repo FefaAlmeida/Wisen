@@ -29,9 +29,10 @@ export function budgetService(pool, config) {
             "SELECT * FROM budget_months WHERE month=date_trunc('month',now() AT TIME ZONE 'America/Sao_Paulo')::date FOR UPDATE",
           )
         ).rows[0];
-        if (taskRow.user_id) {
+        const chargeUserId = taskRow.charge_user_id ?? taskRow.user_id;
+        if (chargeUserId) {
           const user = (
-            await c.query("SELECT * FROM users WHERE id=$1 FOR UPDATE", [taskRow.user_id])
+            await c.query("SELECT * FROM users WHERE id=$1 FOR UPDATE", [chargeUserId])
           ).rows[0];
           if (!user?.active || !user.email_verified_at)
             throw Object.assign(new Error("Confirme seu e-mail para gerar explicações"), {
@@ -68,7 +69,7 @@ export function budgetService(pool, config) {
             [
               task.id,
               month.month,
-              taskRow.user_id,
+              chargeUserId,
               config.AI_MODEL,
               reserve,
               config.AI_INPUT_USD_PER_MILLION,

@@ -11,26 +11,30 @@ import { RecursosLanding } from "@/components/landingPage/recursosLanding";
 
 export default function PaginaLanding() {
   return (
-    <LandingScrollReveal className={landingClassName}>
-      <main className="relative flex w-full flex-col gap-24 md:gap-32 lg:gap-36">
+    <LandingScrollReveal
+      className={`${landingClassName} [--landing-gap:6rem] md:[--landing-gap:8rem] lg:[--landing-gap:9rem]`}
+    >
+      <main className="relative flex w-full flex-col gap-(--landing-gap)">
         <LandingIntro>
           <ApresentacaoLanding />
         </LandingIntro>
         <RecursosLanding />
 
-        <div className="isolate mx-auto flex w-full max-w-[1360px] flex-col gap-[inherit] px-4 sm:px-6 lg:px-10 xl:px-12">
-          <div className="relative -mx-[calc(50vw-50%)] w-screen px-4 sm:px-6 lg:px-10 xl:px-12">
+        <div className="relative isolate flex flex-col gap-(--landing-gap)">
+          <div className="relative isolate px-4 sm:px-6 lg:px-10 xl:px-12">
             <div className="mx-auto max-w-[1360px]">
               <DepoimentosLanding />
             </div>
           </div>
-          <PlanosLanding />
+          <div className="mx-auto w-full max-w-[1360px] px-4 sm:px-6 lg:px-10 xl:px-12">
+            <PlanosLanding />
+          </div>
+          <NoticiasLanding />
         </div>
-        <NoticiasLanding />
         <PerguntasFrequentes />
       </main>
 
-      <div className="relative" data-scroll-reveal="">
+      <div className="relative mt-[calc(var(--landing-gap)+0.25rem)]" data-scroll-reveal="">
         <Footer />
       </div>
     </LandingScrollReveal>

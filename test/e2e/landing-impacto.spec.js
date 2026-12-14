@@ -89,19 +89,12 @@ test("a imagem anterior desce e a próxima entra inclinada enquanto o texto apar
   await expect(telaAprendizado).toBeInViewport();
   await expect.poll(() => telaAprendizado.evaluate((image) => image.naturalWidth)).toBe(1280);
   await expect(secao.getByRole("link", { name: "Explorar a demonstração" })).toHaveCount(0);
+  await expect(capa).toHaveCSS("opacity", "0");
 
-  await secao.evaluate((elemento) => {
-    const fim = window.scrollY + elemento.getBoundingClientRect().bottom;
-    window.scrollTo({ top: fim + 20, behavior: "instant" });
-  });
-  await expect(secao).not.toBeInViewport();
-  await expect(capa).toHaveCSS("opacity", "1");
-
-  await rolarAteCena(percurso, 4);
-  await expect(capa.getByRole("heading")).toBeInViewport();
-  await expect(cenas.last().locator("h3").locator("..")).toHaveCSS("opacity", "0");
-  await capa.getByRole("link", { name: "Ver como funciona" }).click();
-  await expect(noticia).toHaveCSS("opacity", "1");
+  const depoimentos = secao.locator("xpath=following-sibling::*[1]").locator("#depoimentos");
+  await depoimentos.evaluate((elemento) => elemento.scrollIntoView({ behavior: "instant" }));
+  await expect(depoimentos).toBeInViewport();
+  await expect(capa).toHaveCSS("opacity", "0");
 
   await page.locator("#inicio").getByRole("link", { name: "Wisen, página inicial" }).click();
   await expect(page).toHaveURL(/\/$/);

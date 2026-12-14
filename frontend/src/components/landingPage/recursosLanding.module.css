@@ -1,5 +1,6 @@
 .secao {
   min-width: 0;
+  margin-block-end: calc(-1 * var(--espaco-final, 0px));
   padding-inline: clamp(1rem, 4vw, 3rem);
   color: #f8f2e5;
 }
@@ -145,5 +146,25 @@
 
   .area {
     font-size: clamp(0.56rem, 1.65vw, 0.76rem);
+  }
+}
+
+@media (width < 480px) and (height >= 680px) {
+  .cena {
+    align-self: center;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(1rem, 3svh, 1.5rem);
+  }
+
+  .texto h3,
+  .descricao {
+    font-size: clamp(1.25rem, 5.8vw, 1.65rem);
+  }
+
+  .visual {
+    justify-self: center;
+    max-width: 100%;
+    height: min(40svh, 19rem);
+    aspect-ratio: 430 / 740;
   }
 }

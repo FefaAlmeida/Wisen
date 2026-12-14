@@ -9,6 +9,12 @@ test("duas fileiras de notícias preenchem a largura e deslizam em sentidos opos
 
   const section = page.locator("#noticias");
   await section.scrollIntoViewIfNeeded();
+  await expect(section.getByRole("heading", { level: 2 })).toHaveCount(0);
+  await expect(
+    section.locator("xpath=preceding-sibling::*[1]").getByRole("heading", {
+      name: "Escolha seu plano e comece já",
+    }),
+  ).toBeAttached();
   await expect(section.getByRole("link", { name: "Explorar notícias" })).toHaveCount(0);
 
   const rows = section.locator("[data-animada]");

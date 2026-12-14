@@ -58,7 +58,7 @@ const paineis = [
   },
 ];
 
-const totalCenas = paineis.length + 2; // A mesma capa abre e encerra o percurso.
+const totalCenas = paineis.length + 1;
 
 function limitar(valor) {
   return Math.max(0, Math.min(1, valor));
@@ -77,6 +77,8 @@ export function RecursosLanding() {
     const percurso = percursoRef.current;
     const palco = palcoRef.current;
     const [capa, ...cenas] = palco.children;
+    const secao = percurso.parentElement;
+    const [textoFinal, visualFinal] = cenas.at(-1).children;
     const movimentoReduzido = window.matchMedia("(prefers-reduced-motion: reduce)");
     const ultimaCena = totalCenas - 1;
     let quadro = 0;
@@ -117,10 +119,7 @@ export function RecursosLanding() {
       }
       if (posicao === anterior) return;
 
-      const distanciaDaCapa = Math.min(posicao, ultimaCena - posicao);
-      const opacidadeCapa = reduzir
-        ? Number(distanciaDaCapa < 0.4)
-        : 1 - suavizar(distanciaDaCapa, 0.05, 0.4);
+      const opacidadeCapa = reduzir ? Number(posicao < 0.4) : 1 - suavizar(posicao, 0.05, 0.4);
       capa.style.opacity = opacidadeCapa;
       capa.inert = opacidadeCapa === 0;
 
@@ -144,6 +143,15 @@ export function RecursosLanding() {
       if (!quadro) quadro = requestAnimationFrame(atualizar);
     }
 
+    function ajustarEspacoFinal() {
+      const fimDoPalco = palco.getBoundingClientRect().bottom;
+      const fimDoConteudo = Math.max(
+        textoFinal.getBoundingClientRect().bottom,
+        visualFinal.getBoundingClientRect().bottom,
+      );
+      secao.style.setProperty("--espaco-final", `${Math.max(0, fimDoPalco - fimDoConteudo)}px`);
+    }
+
     function configurar() {
       cancelAnimationFrame(quadro);
       percurso.dataset.rolagem = "";
@@ -153,12 +161,17 @@ export function RecursosLanding() {
     }
 
     configurar();
+    ajustarEspacoFinal();
+    const observador = new ResizeObserver(ajustarEspacoFinal);
+    for (const elemento of [palco, textoFinal, visualFinal]) observador.observe(elemento);
     movimentoReduzido.addEventListener("change", configurar);
     window.addEventListener("scroll", agendar, { passive: true });
     window.addEventListener("resize", agendar);
 
     return () => {
       cancelAnimationFrame(quadro);
+      observador.disconnect();
+      secao.style.removeProperty("--espaco-final");
       delete percurso.dataset.rolagem;
       movimentoReduzido.removeEventListener("change", configurar);
       window.removeEventListener("scroll", agendar);

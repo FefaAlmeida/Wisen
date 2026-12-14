@@ -30,7 +30,11 @@ export function PlanosLanding() {
   }, []);
 
   return (
-    <section id="planos" aria-labelledby="planos-titulo" className="scroll-mt-24 text-wisen-titulo">
+    <section
+      id="planos"
+      aria-labelledby="planos-titulo"
+      className="scroll-mt-24 pb-[clamp(3.25rem,9vw,9rem)] text-wisen-titulo"
+    >
       <h2
         id="planos-titulo"
         data-scroll-reveal=""

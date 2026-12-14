@@ -2,16 +2,16 @@
 
 import { ChevronDown } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { obterPlano } from "@/lib/planos";
-import corujaFaq from "../../../public/coruja-wisen-faq.png";
+import corujaFaq from "../../../public/coruja-wisen-faq-frontal.png";
 import motion from "./landingMotion.module.css";
 
 const faqs = [
   {
     pergunta: "Por onde começo se ainda sei pouco de economia?",
     resposta:
-      "Escolha um assunto que já desperte sua curiosidade, como o preço dos alimentos. No Free, você pode filtrar as notícias por tema, ler o contexto, consultar as fontes e explorar a biblioteca de conceitos com exemplos.",
+      "Comece por uma notícia que chame sua atenção. Numa matéria sobre a alta do dólar, por exemplo, você pode ler o contexto e abrir o conceito de taxa de câmbio para entender o que mudou e por que isso pode encarecer produtos importados. Esse caminho está disponível no Free.",
   },
   {
     pergunta: "E se eu entender a notícia, mas travar em um trecho?",
@@ -36,31 +36,18 @@ const faqs = [
 
 export function PerguntasFrequentes() {
   const [abertoIndex, setAbertoIndex] = useState(null);
-  const owlPerchRef = useRef(null);
-
-  useEffect(() => {
-    if (typeof IntersectionObserver !== "function") return;
-
-    const perch = owlPerchRef.current;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.intersectionRatio >= 0.95) perch.dataset.owlFlight = "";
-        if (!entry.isIntersecting) delete perch.dataset.owlFlight;
-      },
-      { threshold: [0, 0.95] },
-    );
-
-    observer.observe(perch);
-    return () => observer.disconnect();
-  }, []);
 
   const toggleFaq = (index) => {
     setAbertoIndex((anterior) => (anterior === index ? null : index));
   };
 
   return (
-    <section id="faq" aria-labelledby="faq-titulo" className="relative w-full scroll-mt-24">
-      <div className="relative isolate overflow-hidden border-t border-[#293B5C] px-6 pb-6 pt-8 text-white sm:px-10 md:px-14 md:pb-7 md:pt-10">
+    <section
+      id="faq"
+      aria-labelledby="faq-titulo"
+      className="relative w-screen -mx-[calc(50vw-50%)] mt-0 scroll-mt-24"
+    >
+      <div className="relative isolate overflow-hidden px-6 py-8 text-white sm:px-10 md:px-14 md:py-10">
         <div className="relative z-10 mx-auto grid max-w-[1360px] grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-10">
           {/* Introdução */}
           <div
@@ -74,11 +61,7 @@ export function PerguntasFrequentes() {
               Ainda tem <br className="hidden sm:block" />
               perguntas<span className="text-primary">?</span>
             </h2>
-            <div
-              ref={owlPerchRef}
-              aria-hidden="true"
-              className="pointer-events-none w-20 shrink-0 sm:w-28 xl:w-32"
-            >
+            <div aria-hidden="true" className="pointer-events-none w-20 shrink-0 sm:w-28 xl:w-32">
               <div className={motion.faqOwl}>
                 <Image src={corujaFaq} alt="" unoptimized className="h-auto w-full" />
                 <Image
@@ -93,6 +76,8 @@ export function PerguntasFrequentes() {
                   unoptimized
                   className={`${motion.faqOwlWing} ${motion.faqOwlWingRight}`}
                 />
+                <span className={`${motion.faqOwlEye} ${motion.faqOwlEyeLeft}`} />
+                <span className={`${motion.faqOwlEye} ${motion.faqOwlEyeRight}`} />
               </div>
             </div>
           </div>

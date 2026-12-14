@@ -177,11 +177,48 @@
   height: auto;
 }
 
+.faqOwlEye {
+  position: absolute;
+  top: 26.25%;
+  width: 15.7%;
+  height: 15%;
+  border-radius: 50%;
+  background: #f6ead9;
+}
+
+.faqOwlEyeLeft {
+  left: 30.3%;
+}
+
+.faqOwlEyeRight {
+  left: 53.6%;
+}
+
+.faqOwlEye::before,
+.faqOwlEye::after {
+  position: absolute;
+  border-radius: 50%;
+  content: "";
+}
+
+.faqOwlEye::before {
+  inset: 3%;
+  background: linear-gradient(155deg, #fff6e8, #f3e2cb);
+  box-shadow: inset 0 0.065em #211d26;
+}
+
+.faqOwlEye::after {
+  inset: 17% 20%;
+  background:
+    radial-gradient(circle at 30% 27%, #fff 0 8%, transparent 11%),
+    radial-gradient(ellipse at 50% 44%, #141d2e 0 57%, #d59a28 61%, #f2ca62 77%);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .faqOwl {
     --flight-delay: 400ms;
-    --flight-duration: 3.6s;
-    --wingbeats: 9;
+    --flight-duration: 10.8s;
+    --wingbeat-duration: 400ms;
     --flight-out: 64%;
     --flight-back: -56%;
     --flight-rise: -14%;
@@ -206,34 +243,83 @@
     }
   }
 
-  [data-owl-flight] > .faqOwl {
-    animation: owl-flight var(--flight-duration) ease-in-out var(--flight-delay);
+  .faqOwl {
+    animation: owl-flight-cycle var(--flight-duration) ease-in-out var(--flight-delay) infinite;
   }
 
   /* Keep the shoulders on both layers so the wings stay attached as they rotate. */
-  [data-owl-flight] .faqOwl > img:first-child {
-    animation: owl-body var(--flight-duration) linear var(--flight-delay);
+  .faqOwl > img:first-child {
+    animation: owl-body var(--flight-duration) linear var(--flight-delay) infinite;
   }
 
-  [data-owl-flight] .faqOwlWing {
+  .faqOwlWing {
     display: block;
     visibility: hidden;
-    animation: owl-wingbeat calc(var(--flight-duration) / var(--wingbeats)) ease-in-out
-      var(--flight-delay) var(--wingbeats);
+    animation: owl-wingbeat var(--wingbeat-duration) ease-in-out var(--flight-delay) infinite;
+  }
+
+  .faqOwlEye::before {
+    animation: owl-blink 6.4s linear var(--flight-delay) infinite;
+  }
+
+  .faqOwlEye::after {
+    --closed-eye-opacity: 0;
+    animation:
+      owl-blink 6.4s linear var(--flight-delay) infinite,
+      owl-gaze 5s ease-in-out var(--flight-delay) infinite;
   }
 
   .faqOwlWingLeft {
     --wing-sweep: 78deg;
     --wing-fold: 18deg;
-    clip-path: polygon(0 58%, 25% 53%, 36% 55%, 38% 63%, 36% 72%, 26% 86%, 0 85%);
-    transform-origin: 31% 57%;
+    clip-path: polygon(0 59%, 25% 50%, 34% 50%, 38% 58%, 37% 68%, 34% 75%, 26% 82%, 0 82%);
+    transform-origin: 31% 54%;
   }
 
   .faqOwlWingRight {
     --wing-sweep: -78deg;
     --wing-fold: -18deg;
-    clip-path: polygon(66% 54%, 74% 52%, 100% 58%, 100% 85%, 73% 86%, 68% 77%, 66% 66%);
-    transform-origin: 69% 57%;
+    clip-path: polygon(66% 50%, 75% 50%, 100% 59%, 100% 82%, 74% 82%, 66% 75%, 63% 68%, 62% 58%);
+    transform-origin: 69% 54%;
+  }
+}
+
+@keyframes owl-blink {
+  0%,
+  31%,
+  34%,
+  79%,
+  82%,
+  100% {
+    scale: 1;
+    opacity: 1;
+  }
+
+  32.5%,
+  80.5% {
+    scale: 1 0.06;
+    opacity: var(--closed-eye-opacity, 1);
+  }
+}
+
+@keyframes owl-gaze {
+  0%,
+  18%,
+  35%,
+  56%,
+  76%,
+  100% {
+    translate: 0 0;
+  }
+
+  22%,
+  30% {
+    translate: 27% -9%;
+  }
+
+  61%,
+  71% {
+    translate: -27% 6%;
   }
 }
 
@@ -243,43 +329,79 @@
     clip-path: polygon(
       0 0,
       100% 0,
-      100% 53%,
-      69% 54%,
-      69% 67%,
-      71% 78%,
-      74% 86%,
-      100% 86%,
+      100% 50%,
+      66% 50%,
+      64% 58%,
+      64% 68%,
+      67% 75%,
+      74% 82%,
+      100% 82%,
       100% 100%,
       0 100%,
-      0 86%,
-      25% 86%,
-      34% 71%,
-      34% 62%,
-      30% 54%,
-      0 53%
+      0 82%,
+      26% 82%,
+      33% 75%,
+      36% 68%,
+      36% 58%,
+      34% 50%,
+      0 50%
     );
   }
 }
 
-@keyframes owl-flight {
-  18% {
+@keyframes owl-flight-cycle {
+  0%,
+  33.333%,
+  66.667%,
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+
+  /* Side-to-side flight. */
+  6% {
     transform: translate(calc(var(--flight-out) * 0.45), var(--flight-rise)) rotate(10deg);
   }
 
-  38% {
+  12.667% {
     transform: translate(var(--flight-out), -12%) rotate(4deg);
   }
 
-  58% {
+  19.333% {
     transform: translate(calc(var(--flight-out) * 0.4), 15%) rotate(-9deg);
   }
 
-  77% {
+  25.667% {
     transform: translate(var(--flight-back), calc(var(--flight-rise) * 0.45)) rotate(-11deg);
   }
 
-  92% {
+  30.667% {
     transform: translate(calc(var(--flight-back) * 0.25), -4%) rotate(3deg);
+  }
+
+  /* Climb, hover, and ease back down. */
+  43% {
+    transform: translate(0, -24%) rotate(-5deg);
+  }
+
+  49% {
+    transform: translate(calc(var(--flight-out) * 0.15), -19%) rotate(4deg);
+  }
+
+  55% {
+    transform: translate(0, -23%) rotate(-3deg);
+  }
+
+  /* Dip low and bank upward before returning. */
+  73% {
+    transform: translate(calc(var(--flight-out) * 0.25), 14%) rotate(14deg);
+  }
+
+  81% {
+    transform: translate(calc(var(--flight-out) * 0.85), 7%) rotate(-8deg);
+  }
+
+  90% {
+    transform: translate(calc(var(--flight-out) * 0.55), var(--flight-rise)) rotate(-14deg);
   }
 }
 

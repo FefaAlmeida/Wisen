@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WisenLogo } from "@/components/app/wisenLogo";
 
 export function Footer({
   variant = "plataforma",
@@ -27,9 +28,10 @@ export function Footer({
         <Link
           href="/"
           aria-label="Wisen, página inicial"
-          className="inline-flex min-h-11 items-center rounded-sm font-(family-name:--landing-display-font) text-2xl leading-none text-[#f8f2e5] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+          className="inline-flex min-h-11 items-center gap-2 rounded-sm font-(family-name:--landing-display-font) text-2xl leading-none font-normal text-[#f8f2e5] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
         >
-          Wisen
+          <WisenLogo alt="" width={28} height={26} className="h-auto w-7 shrink-0" />
+          <span>Wisen</span>
         </Link>
         <p className="text-xs text-[#bdcadb]">© 2026 Wisen. Todos os direitos reservados.</p>
       </div>

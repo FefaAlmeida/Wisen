@@ -240,10 +240,13 @@
 }
 .textButton {
   color: var(--page-muted);
-  text-decoration: underline;
   text-underline-offset: 3px;
   min-height: 44px;
   font-size: 12px;
+}
+.textButton:is(:hover, :focus-visible) {
+  color: var(--color-wisen-link-hover);
+  text-decoration: underline;
 }
 .progresso {
   width: 100%;
@@ -533,10 +536,12 @@
   margin-bottom: 20px;
 }
 .stat {
-  border: 1px solid var(--wisen-destaque);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
   border-radius: 16px;
-  background: var(--review-accent);
-  padding: 0 20px 20px;
+  background: var(--surface);
+  padding: 18px 20px 16px;
   min-width: 0;
 }
 .statHeading {
@@ -544,37 +549,36 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 56px;
-  border-bottom: 1px solid var(--border);
+  min-height: 36px;
 }
 .statHeading h2 {
-  font-size: 13px;
+  font-family: var(--wisen-font-family), sans-serif;
+  font-size: 14px;
   font-weight: 600;
+  line-height: 1.25;
 }
-.statHeading svg {
-  color: var(--page-muted);
+.statIcon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-wisen-destaque) 25%, var(--surface));
+  color: var(--color-wisen-destaque-texto);
 }
-.statFlame {
-  width: 52px;
-  height: 48px;
-  flex-shrink: 0;
-  color: var(--color-wisen-titulo);
-}
-.statValue {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
+.statIcon svg {
+  width: 20px;
+  height: 20px;
 }
 .statBody {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 24px 0 16px;
+  padding: 16px 0 12px;
 }
 .statBody strong {
-  color: var(--color-wisen-link);
+  color: var(--ink);
   font-size: 38px;
   font-weight: 600;
   line-height: 1;
@@ -588,7 +592,8 @@
 }
 .stat > p {
   border-top: 1px solid var(--border);
-  padding-top: 12px;
+  margin-top: auto;
+  padding-top: 10px;
 }
 .ritmoResumo {
   display: flex;
@@ -742,11 +747,11 @@
   font-weight: 600;
 }
 .voltar[data-wisen-hover="preserve"]:focus-visible {
-  color: var(--color-wisen-destaque);
+  color: var(--color-wisen-link-hover);
 }
 @media (hover: hover) and (pointer: fine) {
   .voltar[data-wisen-hover="preserve"]:hover {
-    color: var(--color-wisen-destaque);
+    color: var(--color-wisen-link-hover);
   }
 }
 .wizard {
@@ -884,10 +889,16 @@
     padding-inline: 14px;
   }
   .statHeading h2 {
-    font-size: 12px;
+    font-size: 13px;
   }
-  .statHeading svg {
-    display: none;
+  .statIcon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+  .statIcon svg {
+    width: 17px;
+    height: 17px;
   }
   .statBody strong {
     font-size: 30px;

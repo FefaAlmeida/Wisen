@@ -4,6 +4,7 @@ const systemQuery = "(prefers-color-scheme: dark)";
 const themeChange = "wisen-theme-change";
 const brandAppearanceSections = [
   "",
+  "como-funciona",
   "auth",
   "conta",
   "demo",
@@ -78,7 +79,7 @@ export const initializeTheme = `
     function apply() {
       const section = window.location.pathname.split('/')[1];
       const useBrand = brandSections.includes(section);
-      const theme = section === '' ? 'dark' : useBrand ? 'system' : savedTheme;
+      const theme = section === '' || section === 'como-funciona' ? 'dark' : useBrand ? 'system' : savedTheme;
       const preference = theme === 'light' || theme === 'dark' ? theme : 'system';
       root.dataset.theme = preference;
       root.classList.toggle('dark', preference === 'dark' || (preference === 'system' && system.matches));

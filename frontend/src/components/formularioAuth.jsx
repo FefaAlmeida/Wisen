@@ -152,7 +152,7 @@ export default function FormularioAuth({
       data-auth-plans={flowStep || undefined}
       className={`w-full gap-0 rounded-2xl border-t-[3px] border-t-wisen-destaque py-0 ${
         glass
-          ? `${styles.glass} ${showOnboarding ? styles.onboardingStep : flowStep ? styles.flowStep : mode !== null ? styles.passwordStep : ""}`
+          ? `${styles.glass} ${showOnboarding ? styles.onboardingStep : flowStep ? styles.flowStep : mode !== null ? styles.passwordStep : ""} ${mode === "reset" ? styles.resetStep : ""}`
           : `${flowStep ? "max-w-5xl" : "max-w-[450px]"} border-0 bg-card shadow-[0_20px_60px_rgba(37,53,77,0.14)]`
       }`}
     >
@@ -432,15 +432,11 @@ export default function FormularioAuth({
                 <Button
                   type="submit"
                   disabled={waiting}
-                  className="mt-1 h-11 w-full rounded-md bg-wisen-destaque-suave font-semibold text-[#273651] shadow-none transition-colors hover:bg-wisen-hover dark:hover:bg-wisen-destaque"
+                  className={`mt-1 h-11 w-full ${glass ? styles.submitButton : "rounded-md bg-wisen-destaque-suave font-semibold text-[#273651] shadow-none transition-colors hover:bg-wisen-hover dark:hover:bg-wisen-destaque"}`}
                 >
                   {waiting ? "Aguarde…" : mode === "login" ? "Entrar" : "Continuar"}
-                  {waiting ? (
-                    <LoaderCircle aria-hidden="true" className="ml-2 motion-safe:animate-spin" />
-                  ) : (
-                    <span aria-hidden="true" className="ml-2 text-lg">
-                      {glass ? "↗" : "→"}
-                    </span>
+                  {waiting && (
+                    <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />
                   )}
                 </Button>
               </form>

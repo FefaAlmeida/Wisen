@@ -1,113 +1,148 @@
 import { expect, test } from "@playwright/test";
 
-const primeiraCarta = "Vá além da manchete";
-const tempoPorTroca = 2600;
-const meioDoCruzamento = 1250;
+async function rolarAteCena(percurso, posicao) {
+  await percurso.evaluate((elemento, ponto) => {
+    const palco = elemento.lastElementChild;
+    const distancia = elemento.offsetHeight - palco.offsetHeight;
+    const progresso = (ponto + 0.5) / Number(elemento.style.getPropertyValue("--cenas"));
+    const inicio = window.scrollY + elemento.getBoundingClientRect().top;
+    window.scrollTo({ top: inicio + progresso * distancia, behavior: "instant" });
+  }, posicao);
+}
 
-async function abrirBaralho(page) {
-  await page.goto("/");
-  const pilha = page.locator("#sobre [aria-hidden=true]").filter({
-    has: page.locator("article"),
+async function transformacaoVisual(cena) {
+  return cena.evaluate((elemento) => {
+    const midia = elemento.children[1].firstElementChild;
+    const { m12, m41: x, m42: y } = new DOMMatrixReadOnly(getComputedStyle(midia).transform);
+    return { x, y, angulo: Math.asin(m12) };
   });
-  await pilha.scrollIntoViewIfNeeded();
-  await expect(pilha).toHaveAttribute("data-girando", "");
-  const cartas = pilha.locator("article");
-  await expect(cartas).toHaveCount(3);
-  return cartas;
 }
 
-async function lerPosicoes(cartas, instante) {
-  return cartas.evaluateAll((elementos, tempo) => {
-    for (const carta of elementos) {
-      for (const animacao of carta.getAnimations()) {
-        animacao.pause();
-        animacao.currentTime = tempo;
-      }
-    }
+test("a imagem anterior desce e a próxima entra inclinada enquanto o texto aparece", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/#sobre");
+  await expect(page.locator("#sobre h2")).toHaveText("A notícia passa.O entendimento fica.");
+  const secao = page.locator("#sobre");
+  const percurso = secao.locator("[data-rolagem]");
+  const palco = percurso.locator(":scope > div").last();
+  const capa = palco.locator(":scope > div").first();
+  const cenas = percurso.locator("article");
+  const noticia = cenas.nth(0).locator("h3").locator("..");
+  const conceito = cenas.nth(1).locator("h3").locator("..");
 
-    return elementos.map((carta) => {
-      const estilo = getComputedStyle(carta);
-      const matriz = new DOMMatrixReadOnly(estilo.transform);
-      return {
-        x: matriz.m41,
-        y: matriz.m42,
-        profundidade: matriz.m43,
-        camada: Number(estilo.zIndex),
-        opacidade: Number(estilo.opacity),
-        brilho: estilo.filter,
-      };
-    });
-  }, instante);
-}
+  await expect(capa).toHaveCSS("opacity", "1");
+  await expect(noticia).toHaveCSS("opacity", "0");
+  await page.mouse.move(1100, 450);
+  await page.mouse.wheel(0, 780);
+  await expect(capa).toHaveCSS("opacity", "0");
+  await expect(noticia).toHaveCSS("opacity", "1");
 
-test("o leque se abre antes de trocar as três cartas", async ({ page }) => {
-  const cartas = await abrirBaralho(page);
-  const elementosIniciais = await cartas.elementHandles();
-  const [centro, esquerda, direita] = await lerPosicoes(cartas, 0);
-  const [, , pontaDireita] = await lerPosicoes(cartas, 806);
-  const [saindo, entrando, atras] = await lerPosicoes(cartas, meioDoCruzamento);
-  const [, pontaEsquerda] = await lerPosicoes(cartas, 1300);
-  const [pontaCentro] = await lerPosicoes(cartas, 1534);
-  const [novaDireita, novoCentro, novaEsquerda] = await lerPosicoes(cartas, tempoPorTroca);
+  await rolarAteCena(percurso, 0);
+  await page.locator("#sobre").getByRole("link", { name: "Ver como funciona" }).click();
+  await expect(page).toHaveURL(/\/#funcionalidades$/);
+  await expect(noticia).toHaveCSS("opacity", "1");
 
-  expect(centro.x).toBeCloseTo(0);
-  expect(esquerda.x).toBeLessThan(0);
-  expect(direita.x).toBeGreaterThan(0);
-  expect(pontaDireita.x).toBeGreaterThan(direita.x);
-  expect(pontaCentro.x).toBeGreaterThan(direita.x);
-  expect(pontaEsquerda.x).toBeLessThan(esquerda.x);
-  expect(Math.abs(atras.x)).toBeLessThan(direita.x * 0.35);
-  expect(atras.y).toBeLessThan(esquerda.y);
-  expect(atras.profundidade).toBeLessThan(direita.profundidade);
-  expect(atras.camada).toBeLessThan(saindo.camada);
-  expect(atras.camada).toBeLessThan(entrando.camada);
-  expect(atras.opacidade).toBeGreaterThan(0.5);
-  expect(atras.opacidade).toBeLessThan(direita.opacidade);
-  expect(entrando.opacidade).toBeGreaterThan(esquerda.opacidade);
-  expect(novaDireita.x).toBeCloseTo(direita.x);
-  expect(novoCentro.x).toBeCloseTo(0);
-  expect(novoCentro.camada).toBeGreaterThan(novaDireita.camada);
-  expect(novaEsquerda.x).toBeCloseTo(esquerda.x);
-  expect(centro.brilho).toBe("brightness(1)");
-  expect(novoCentro.brilho).toBe(centro.brilho);
-  expect(novoCentro.opacidade).toBe(1);
-  for (const lateral of [esquerda, direita, novaEsquerda, novaDireita]) {
-    expect(lateral.brilho).toBe("brightness(0.64)");
-    expect(lateral.opacidade).toBeLessThan(0.8);
-  }
-  await expect(cartas.first().locator("h3")).toHaveText(primeiraCarta);
-  expect(await elementosIniciais[2].evaluate((carta) => carta.isConnected)).toBe(true);
+  await expect(cenas).toHaveCount(3);
+  await expect(cenas.first()).toContainText("Ao ler");
+  await expect(cenas.nth(1)).toContainText("Na próxima notícia");
+  await expect(cenas.last()).toContainText("Na hora de revisar");
+  await expect(cenas.first().getByRole("heading")).toBeInViewport();
+  await rolarAteCena(percurso, 1);
+  await expect(noticia).toHaveCSS("opacity", "1");
+  await expect(conceito).toHaveCSS("opacity", "0");
 
-  const [centroEmNovaVolta] = await lerPosicoes(cartas, tempoPorTroca * 3);
-  expect(centroEmNovaVolta).toEqual(centro);
+  await expect(palco).toHaveCSS("position", "sticky");
+  const distanciaEntreCenas = await percurso.evaluate(
+    (elemento) =>
+      (elemento.offsetHeight - elemento.lastElementChild.offsetHeight) /
+      Number(elemento.style.getPropertyValue("--cenas")),
+  );
+  await page.mouse.move(1100, 450);
+  await page.mouse.wheel(0, Math.round(distanciaEntreCenas * 0.36));
+  await expect.poll(async () => (await transformacaoVisual(cenas.nth(0))).y).toBeGreaterThan(0);
+  expect((await transformacaoVisual(cenas.nth(0))).angulo).toBeLessThan(0);
+  const imagemEntrando = await transformacaoVisual(cenas.nth(1));
+  expect(imagemEntrando.y).toBeLessThan(0);
+  expect(imagemEntrando.angulo).toBeGreaterThan(0);
+  expect((await palco.boundingBox()).y).toBeCloseTo(0);
+  await expect(conceito).toHaveCSS("opacity", "0");
+
+  await rolarAteCena(percurso, 1.47);
+  await expect(noticia).toHaveCSS("opacity", "0");
+  await expect(conceito).toHaveCSS("opacity", /^0\.\d+$/);
+  expect((await transformacaoVisual(cenas.nth(1))).y).toBeLessThan(0);
+
+  await rolarAteCena(percurso, 1.64);
+  await expect.poll(() => transformacaoVisual(cenas.nth(1))).toEqual({ x: 0, y: 0, angulo: 0 });
+  await expect(conceito).toHaveCSS("opacity", "1");
+
+  await rolarAteCena(percurso, 2);
+  await expect(conceito).toHaveCSS("opacity", "1");
+  await rolarAteCena(percurso, 1);
+  await expect(noticia).toHaveCSS("opacity", "1");
+
+  await rolarAteCena(percurso, 3);
+  await expect(cenas.last()).toHaveAttribute("data-texto-visivel", "");
+  const telaAprendizado = cenas.last().getByRole("img", { name: /Tela de Aprendizado/ });
+  await expect(telaAprendizado).toBeInViewport();
+  await expect.poll(() => telaAprendizado.evaluate((image) => image.naturalWidth)).toBe(1280);
+  await expect(secao.getByRole("link", { name: "Explorar a demonstração" })).toHaveCount(0);
+
+  await secao.evaluate((elemento) => {
+    const fim = window.scrollY + elemento.getBoundingClientRect().bottom;
+    window.scrollTo({ top: fim + 20, behavior: "instant" });
+  });
+  await expect(secao).not.toBeInViewport();
+  await expect(capa).toHaveCSS("opacity", "1");
+
+  await rolarAteCena(percurso, 4);
+  await expect(capa.getByRole("heading")).toBeInViewport();
+  await expect(cenas.last().locator("h3").locator("..")).toHaveCSS("opacity", "0");
+  await capa.getByRole("link", { name: "Ver como funciona" }).click();
+  await expect(noticia).toHaveCSS("opacity", "1");
+
+  await page.locator("#inicio").getByRole("link", { name: "Wisen, página inicial" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator("#inicio")).toBeInViewport();
 });
 
-test("o embaralhamento continua animado com o movimento reduzido do sistema", async ({ page }) => {
+test("mesmo numa tela estreita e baixa o palco fica fixo com o texto ao lado", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 560 });
+  await page.goto("/como-funciona");
+  await expect(page).toHaveURL(/\/#funcionalidades$/);
+  const percurso = page.locator("#sobre [data-rolagem]");
+  const painel = percurso.locator("article").first();
+  await expect(painel).toHaveAttribute("data-texto-visivel", "");
+  await expect(painel).toBeAttached();
+  const telaNoticia = painel.getByRole("img");
+  await expect(telaNoticia).toBeInViewport();
+  await expect.poll(() => telaNoticia.evaluate((image) => image.naturalWidth)).toBe(430);
+  const visual = await telaNoticia.boundingBox();
+  const titulo = await painel.getByRole("heading").boundingBox();
+  expect(titulo.x + titulo.width).toBeLessThan(visual.x);
+  expect(visual.y).toBeLessThan(titulo.y + titulo.height);
+  expect(visual.y + visual.height).toBeGreaterThan(titulo.y);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test("com movimento reduzido o palco troca as cenas sem deslocamento gradual", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const cartas = await abrirBaralho(page);
-  const [, esquerda, direita] = await lerPosicoes(cartas, 0);
-  const [, entrando, atras] = await lerPosicoes(cartas, meioDoCruzamento);
-  const [, novoCentro, novaEsquerda] = await lerPosicoes(cartas, tempoPorTroca);
-
-  expect(Math.abs(atras.x)).toBeLessThan(direita.x * 0.35);
-  expect(atras.profundidade).toBeLessThan(direita.profundidade);
-  expect(atras.camada).toBeLessThan(entrando.camada);
-  expect(novoCentro.x).toBeCloseTo(0);
-  expect(novaEsquerda.x).toBeCloseTo(esquerda.x);
-});
-
-test("o baralho gira no celular e retoma do mesmo ponto ao voltar à seção", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  const cartas = await abrirBaralho(page);
-  for (const carta of await cartas.all()) {
-    await expect(carta).toBeInViewport();
-  }
-  await expect(cartas.nth(1)).toHaveCSS("z-index", "3");
-
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-  await expect(cartas.first()).toHaveCSS("animation-play-state", "paused, paused");
-
-  await cartas.nth(1).scrollIntoViewIfNeeded();
-  await expect(cartas.first()).toHaveCSS("animation-play-state", "running");
-  await expect(cartas.nth(2)).toHaveCSS("z-index", "3");
+  await page.goto("/#funcionalidades");
+  const secao = page.locator("#sobre");
+  const percurso = secao.locator("[data-rolagem]");
+  const cenas = percurso.locator("article");
+  const noticia = cenas.first().locator("h3").locator("..");
+  await expect(cenas).toHaveCount(3);
+  await rolarAteCena(percurso, 1.45);
+  await expect.poll(() => transformacaoVisual(cenas.first())).toEqual({ x: 0, y: 0, angulo: 0 });
+  await expect(noticia).toHaveCSS("opacity", "1");
+  await rolarAteCena(percurso, 1.7);
+  await expect.poll(() => transformacaoVisual(cenas.nth(1))).toEqual({ x: 0, y: 0, angulo: 0 });
+  await expect(noticia).toHaveCSS("opacity", "0");
+  await expect(cenas.nth(1).locator("h3").locator("..")).toHaveCSS("opacity", "1");
+  await rolarAteCena(percurso, 2);
+  await expect(cenas.nth(1).locator("h3").locator("..")).toHaveCSS("opacity", "1");
+  await expect(percurso.locator(":scope > div").last()).toHaveCSS("position", "sticky");
 });

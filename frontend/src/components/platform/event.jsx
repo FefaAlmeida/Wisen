@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowLeft,
   ArrowUpRight,
   BookOpen,
   CheckCircle2,
@@ -11,6 +10,7 @@ import {
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { BackLink } from "@/components/app/backLink";
 import { Button } from "@/components/ui/button";
 import ReadingTracker from "./readingTracker";
 import {
@@ -112,17 +112,12 @@ export default function EventPage() {
   }
 
   return (
-    <Frame active="Notícias" showConnections={false}>
+    <Frame active="Notícias">
       <ReadingTracker eventId={data?.id} />
       <div className={`mx-auto ${hasContext ? "max-w-[72rem]" : "max-w-[54rem]"}`}>
-        <Link
-          href="/paginaExplorar"
-          data-wisen-hover="preserve"
-          className="mb-3 inline-flex min-h-10 items-center gap-2 rounded-lg text-sm font-medium text-wisen-texto-suave underline-offset-4 hover:text-wisen-titulo hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-wisen-titulo sm:mb-5"
-        >
-          <ArrowLeft size={16} aria-hidden="true" />
+        <BackLink href="/paginaExplorar" className="mb-3 sm:mb-5">
           Voltar para notícias
-        </Link>
+        </BackLink>
         <State resource={resource}>
           {data && (
             <>

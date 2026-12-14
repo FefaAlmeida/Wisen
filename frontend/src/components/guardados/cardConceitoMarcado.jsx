@@ -28,7 +28,7 @@ export default function CardConceitoMarcado({ conceito, aoRemover }) {
         <h3 className="text-sm font-semibold text-wisen-titulo">
           <Link
             href={conceito.href ?? demoConceptHref(conceito.titulo)}
-            className="underline-offset-4 outline-none after:absolute after:inset-0 hover:text-wisen-destaque hover:underline focus-visible:underline"
+            className="underline-offset-4 outline-none after:absolute after:inset-0 hover:text-wisen-link-hover hover:underline focus-visible:text-wisen-link-hover focus-visible:underline"
           >
             {conceito.titulo}
           </Link>

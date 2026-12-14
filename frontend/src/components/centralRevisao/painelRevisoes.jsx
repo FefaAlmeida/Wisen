@@ -1,7 +1,9 @@
+import { cn } from "cn";
 import { ArrowRight, BookOpen, CheckCheck, ListChecks, Plus, Target } from "lucide-react";
 import { PageHeader } from "@/components/app/pageHeader";
 import { StreakFlame } from "@/components/app/streakFlame";
 import Link from "@/components/demo/link";
+import { buttonVariants } from "@/components/ui/button";
 import styles from "./revisoes.module.css";
 
 const semana = [
@@ -36,6 +38,17 @@ export default function PainelRevisoes({ areas = [], questoes = [], summary, pre
         total: s.total,
         quando: new Date(s.completed_at).toLocaleDateString("pt-BR"),
       })) ?? historico;
+  const sessionLinks = live
+    ? [
+        { href: "/paginaRevisoes/hoje", label: "Revisões pendentes para hoje" },
+        ...summary.history
+          .filter((session) => !session.completed_at)
+          .map((session) => ({
+            href: `/paginaSessaoRevisao?sessao=${session.id}`,
+            label: "Retomar revisão em andamento",
+          })),
+      ]
+    : [];
   return (
     <div className={preview ? `${styles.page} ${styles.previewContent}` : styles.page}>
       {!preview && (
@@ -79,18 +92,32 @@ export default function PainelRevisoes({ areas = [], questoes = [], summary, pre
           </div>
         </div>
       </Link>
-      {live && (
-        <Link href="/paginaRevisoes/hoje" data-wisen-hover="preserve" className={styles.voltar}>
-          Revisões pendentes para hoje <ArrowRight size={16} aria-hidden="true" />
-        </Link>
+      {sessionLinks.length > 0 && (
+        <ul
+          className="mb-4 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap"
+          aria-label="Atalhos de revisão"
+        >
+          {sessionLinks.map(({ href, label }) => (
+            <li key={href} className="min-w-0 only:col-span-2">
+              <Link
+                href={href}
+                data-wisen-hover="preserve"
+                className={cn(
+                  buttonVariants({ variant: "outline" }),
+                  "h-full min-h-11 w-full justify-between bg-card px-3 py-2 text-left whitespace-normal hover:border-wisen-link-hover hover:bg-wisen-cliente-hover hover:text-wisen-link-hover focus-visible:text-wisen-link-hover dark:hover:bg-wisen-cliente-hover sm:px-4",
+                )}
+              >
+                {label}
+                <ArrowRight
+                  size={16}
+                  aria-hidden="true"
+                  className="motion-safe:transition-transform motion-safe:group-hover/button:translate-x-1 motion-safe:group-focus-visible/button:translate-x-1"
+                />
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
-      {summary?.history
-        .filter((s) => !s.completed_at)
-        .map((s) => (
-          <Link key={s.id} href={`/paginaSessaoRevisao?sessao=${s.id}`} className={styles.voltar}>
-            Retomar revisão em andamento <ArrowRight size={16} aria-hidden="true" />
-          </Link>
-        ))}
       <section className={styles.stats} aria-label="Resumo das revisões">
         {[
           {
@@ -122,19 +149,18 @@ export default function PainelRevisoes({ areas = [], questoes = [], summary, pre
               (summary?.streak ?? 4) > 0
                 ? "A Zuzu está orgulhosa de você!"
                 : "Dias consecutivos de prática",
-            flame: true,
+            icon: StreakFlame,
           },
-        ].map(({ titulo, valor, unidade, detalhe, icon: Icon, flame }) => (
+        ].map(({ titulo, valor, unidade, detalhe, icon: Icon }) => (
           <article className={styles.stat} key={titulo}>
             <div className={styles.statHeading}>
               <h2>{titulo}</h2>
-              {Icon && <Icon size={17} aria-hidden="true" />}
+              <span className={styles.statIcon} aria-hidden="true">
+                <Icon />
+              </span>
             </div>
             <div className={styles.statBody}>
-              <div className={styles.statValue}>
-                {flame && <StreakFlame className={styles.statFlame} />}
-                <strong>{valor}</strong>
-              </div>
+              <strong>{valor}</strong>
               <span>{unidade}</span>
             </div>
             <p>{detalhe}</p>

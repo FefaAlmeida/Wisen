@@ -1,21 +1,6 @@
 .page {
   padding-block: 0;
 }
-.page .back {
-  border: 1px solid transparent;
-  padding-inline: 8px;
-  transition: color 160ms ease, border-color 160ms ease;
-}
-.page .back:focus-visible {
-  border-color: var(--color-wisen-link-hover);
-  color: var(--color-wisen-link-hover);
-}
-@media (hover: hover) and (pointer: fine) {
-  .page .back:hover {
-    border-color: var(--color-wisen-link-hover);
-    color: var(--color-wisen-link-hover);
-  }
-}
 .header {
   border-bottom: 1px solid var(--color-wisen-borda);
 }

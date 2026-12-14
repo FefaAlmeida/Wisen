@@ -11,6 +11,13 @@
 }
 
 .glass {
+  --auth-title-size: clamp(38px, 4.3vw, 56px);
+  --auth-body-size: 16px;
+  --auth-field-height: 64px;
+  --auth-field-radius: 11px;
+  --auth-control-padding: 20px;
+  --auth-action-height: 56px;
+  --auth-form-gap: 20px;
   position: relative;
   justify-content: center;
   width: 100%;
@@ -25,6 +32,7 @@
     0 32px 100px rgb(3 12 28 / 30%);
   backdrop-filter: blur(24px) saturate(115%);
   color: #f5f7fb;
+  font-family: var(--font-geist-sans);
 }
 
 .topbar {
@@ -87,10 +95,29 @@
   padding: 0 0 30px;
 }
 
-.headline {
+.onboardingDialog .onboardingTitle {
+  margin: 0;
+  max-width: 520px;
+  color: #f5f7fb;
+  font-family: inherit;
+  font-size: clamp(26px, 2.6vw, 30px);
+  font-weight: 500;
+  letter-spacing: -1.1px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.glass .brand,
+.glass .headline,
+.glass .onboarding .onboardingTitle {
+  font-family: var(--font-instrument-serif);
+}
+
+.glass .headline,
+.glass .onboarding .onboardingTitle {
   margin: 0 0 20px;
   color: #f5f7fb;
-  font-size: clamp(38px, 4.3vw, 56px);
+  font-size: var(--auth-title-size);
   font-weight: 400;
   letter-spacing: -2.2px;
   line-height: 1.08;
@@ -101,31 +128,13 @@
   color: var(--primary);
 }
 
-.headline.stepHeadline {
+.glass .stepHeadline {
   margin-bottom: 0;
-  font-size: clamp(30px, 4.5vw, 44px);
-  font-weight: 400;
-  letter-spacing: -1.8px;
-  line-height: 1.12;
-  text-wrap: balance;
-}
-
-.glass.passwordStep {
-  padding-top: 160px;
-  padding-bottom: 64px;
-}
-
-.passwordStep [data-slot="card-header"] {
-  padding-bottom: 36px;
-}
-
-.passwordStep form {
-  gap: 30px;
 }
 
 .passwordStep .fieldLabel {
   display: block;
-  margin-bottom: 14px;
+  margin-bottom: 8px;
   color: #b0bed1;
   font-size: 11px;
   font-weight: 600;
@@ -154,7 +163,6 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 16px;
-  padding-top: 24px;
   font-size: 14px;
 }
 
@@ -177,9 +185,14 @@
   border-radius: 3px;
 }
 
-.glass [data-slot="card-description"] span {
+.supportText {
+  font-family: var(--font-geist-sans);
+}
+
+.glass [data-slot="card-description"] span,
+.supportText {
   color: #c2ccda;
-  font-size: 16px;
+  font-size: var(--auth-description-size, var(--auth-body-size, 14px));
   line-height: 1.6;
 }
 
@@ -190,30 +203,33 @@
 .glass form {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--auth-form-gap);
 }
 
 .glass form > * {
   margin-block: 0;
 }
 
-.glass input {
-  height: 64px;
-  padding-inline: 20px;
+.glass :is(input:not([type="checkbox"], [type="radio"], [role="combobox"]), select, .secureCardField) {
+  width: 100%;
+  min-width: 0;
+  height: var(--auth-field-height);
+  padding-inline: var(--auth-control-padding);
   border: 1px solid rgb(255 255 255 / 20%);
-  border-radius: 11px;
+  border-radius: var(--auth-field-radius);
   background: rgb(255 255 255 / 7%);
   color: #f5f7fb;
   color-scheme: dark;
   box-shadow: none;
-  font-size: 16px;
+  font-size: var(--auth-body-size);
 }
 
 .glass input::placeholder {
   color: #b0bed1;
 }
 
-.glass input:focus-visible {
+.glass :is(input:not([type="checkbox"], [type="radio"]), select, .pixPayload):focus-visible,
+.glass .secureCardField:focus-within {
   border-color: var(--primary);
   outline: none;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent);
@@ -236,7 +252,7 @@
   text-overflow: ellipsis;
 }
 
-.glass form div > svg {
+.glass:not(.onboardingStep, .flowStep) form div > svg {
   display: none;
 }
 
@@ -250,37 +266,55 @@
   color: #b8c4d5;
 }
 
-.glass button[type="submit"] {
-  justify-content: space-between;
-  height: 56px;
-  padding-inline: 20px;
-  border-radius: 10px;
+.glass .submitButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--auth-action-height);
+  height: var(--auth-action-height);
+  padding-inline: var(--auth-control-padding);
+  border-radius: 9999px;
   border: 1px solid transparent;
   background: var(--primary);
   box-shadow: none;
   color: var(--primary-foreground);
-  font-size: 16px;
-  font-weight: 800;
+  font-size: var(--auth-body-size);
+  font-weight: 600;
+  background-image: linear-gradient(var(--wisen-destaque), var(--wisen-destaque));
+  background-position: left center;
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
+  transition-property: background-size, translate;
+  transition-duration: 500ms, 150ms;
 }
 
-.glass button[type="submit"]:hover {
-  background: var(--color-wisen-hover);
+.glass .submitButton:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
 }
 
-.glass button[type="submit"] span {
-  color: var(--primary-foreground);
-  font-size: 21px;
-  font-weight: 400;
+.glass .submitButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@media (hover: hover) {
+  .glass .submitButton:hover:not(:disabled) {
+    background-size: 100% 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass .submitButton {
+    transition-duration: 0ms;
+  }
 }
 
 .recovery {
   display: flex;
   flex-direction: column;
-  gap: 28px;
-}
-
-.glass.onboardingStep {
-  padding-top: 110px;
+  gap: 18px;
 }
 
 .onboardingEntrance:not([hidden]) {
@@ -528,18 +562,6 @@
   }
 }
 
-.onboarding .onboardingTitle {
-  margin: 0;
-  max-width: 520px;
-  color: #f5f7fb;
-  font-family: inherit;
-  font-size: clamp(26px, 2.6vw, 30px);
-  font-weight: 500;
-  letter-spacing: -1.1px;
-  line-height: 1.2;
-  text-wrap: balance;
-}
-
 .onboarding .onboardingBody {
   flex: 1;
   min-height: 0;
@@ -552,10 +574,9 @@
   scrollbar-color: #526078 transparent;
 }
 
-.onboarding .onboardingNameForm input,
 .authDialog .dialogInput {
-  height: 58px;
-  padding-inline: 18px;
+  height: 48px;
+  padding-inline: 42px;
   border: 1px solid rgb(255 255 255 / 20%);
   border-radius: 10px;
   background: rgb(255 255 255 / 3%);
@@ -564,17 +585,10 @@
   box-shadow: none;
 }
 
-.authDialog .dialogInput {
-  height: 48px;
-  padding-inline: 42px;
-}
-
-.onboarding .onboardingNameForm input::placeholder,
 .authDialog .dialogInput::placeholder {
   color: #8999af;
 }
 
-.onboarding .onboardingNameForm input:focus-visible,
 .authDialog .dialogInput:focus-visible {
   border-color: var(--primary);
   outline: 2px solid color-mix(in srgb, var(--primary) 15%, transparent);
@@ -590,6 +604,12 @@
 .onboarding .onboardingNameForm {
   gap: 20px;
   padding-block: 8px;
+}
+
+.glass .onboarding .onboardingNameForm,
+.glass .onboardingStage,
+.glass .onboarding {
+  gap: var(--auth-form-gap);
 }
 
 .onboarding .onboardingNameForm > .onboardingTitle {
@@ -837,7 +857,7 @@
     gap: 22px;
   }
 
-  .onboarding .onboardingTitle {
+  .onboardingDialog .onboardingTitle {
     font-size: 26px;
   }
 
@@ -848,12 +868,6 @@
   }
 }
 
-.recoveryMessage {
-  color: #c2ccda;
-  font-size: 14px;
-  line-height: 1.7;
-}
-
 .backToLogin {
   align-self: center;
   font-size: 14px;
@@ -861,14 +875,10 @@
   text-underline-offset: 4px;
 }
 
-.recovery > [data-slot="button"] {
-  background: var(--primary);
-  color: var(--primary-foreground);
-  height: 56px;
-}
-
 @media (max-width: 640px) {
   .glass {
+    --auth-description-size: 14px;
+    --auth-field-height: 58px;
     min-height: min(560px, calc(100svh - 48px));
     padding: 100px 24px 32px;
     border-radius: 20px;
@@ -887,29 +897,9 @@
     height: 38px;
   }
 
-  .headline {
+  .glass .headline,
+  .glass .onboarding .onboardingTitle {
     letter-spacing: -1.5px;
-  }
-
-  .glass [data-slot="card-description"] span {
-    font-size: 14px;
-  }
-
-  .glass input {
-    height: 58px;
-  }
-
-  .glass.passwordStep {
-    padding-top: 120px;
-    padding-bottom: 36px;
-  }
-
-  .passwordStep form {
-    gap: 24px;
-  }
-
-  .loginOptions {
-    padding-top: 8px;
   }
 }
 
@@ -926,113 +916,78 @@
 
 /* Match the former 80% desktop view using layout sizes, preserving browser zoom. */
 @media (min-width: 641px) {
-  .glass:not(.onboardingStep) {
+  .glass {
+    --auth-title-size: clamp(30.4px, 3.44vw, 44.8px);
+    --auth-body-size: 13px;
+    --auth-field-height: 51px;
+    --auth-field-radius: 9px;
+    --auth-control-padding: 16px;
+    --auth-action-height: 45px;
+    --auth-form-gap: 16px;
     max-width: 528px;
     min-height: min(480px, calc(100svh - 80px));
     padding: 88px 35px 35px;
     border-radius: 19px;
   }
 
-  .glass:not(.onboardingStep) .topbar {
+  .glass .topbar {
     inset: 30px 35px auto;
   }
 
-  .glass:not(.onboardingStep) .brand {
+  .glass .brand {
     gap: 8px;
     font-size: 26px;
     letter-spacing: -1.4px;
   }
 
-  .glass:not(.onboardingStep) .brand img {
+  .glass .brand img {
     width: 35px;
     height: 35px;
   }
 
-  .glass:not(.onboardingStep) .close {
+  .glass .close {
     width: 29px;
     height: 29px;
   }
 
-  .glass:not(.onboardingStep) .close svg {
+  .glass .close svg {
     width: 19px;
     height: 19px;
   }
 
-  .glass:not(.onboardingStep) [data-slot="card-header"] {
+  .glass [data-slot="card-header"] {
     padding-bottom: 24px;
   }
 
-  .glass:not(.onboardingStep) .headline {
+  .glass .headline,
+  .glass .onboarding .onboardingTitle {
     margin-bottom: 16px;
-    font-size: clamp(30.4px, 3.44vw, 44.8px);
     letter-spacing: -1.76px;
   }
 
-  .glass:not(.onboardingStep) [data-slot="card-description"] span {
-    font-size: 13px;
-  }
-
-  .glass:not(.onboardingStep) form {
-    gap: 16px;
-  }
-
-  .glass:not(.onboardingStep) input {
-    height: 51px;
-    padding-inline: 16px;
-    border-radius: 9px;
-    font-size: 13px;
-  }
-
-  .glass:not(.onboardingStep) input[name="password"] {
-    padding-right: 48px;
-  }
-
-  .glass:not(.onboardingStep) .confirmedEmail input {
-    padding-right: 88px;
-  }
-
-  .glass:not(.onboardingStep) button[type="submit"] {
-    height: 45px;
-    padding-inline: 16px;
-    border-radius: 8px;
-    font-size: 13px;
-  }
-
-  .glass:not(.onboardingStep) button[type="submit"] span {
-    font-size: 17px;
-  }
-
-  .glass.passwordStep {
-    padding-block: 128px 51px;
-  }
-
-  .glass.passwordStep .stepHeadline {
+  .glass .stepHeadline {
     margin-bottom: 0;
-    font-size: clamp(24px, 3.6vw, 35.2px);
-    letter-spacing: -1.44px;
-  }
-
-  .glass.passwordStep [data-slot="card-header"] {
-    padding-bottom: 29px;
-  }
-
-  .glass.passwordStep .fieldLabel {
-    margin-bottom: 11px;
   }
 
   .glass.passwordStep .loginOptions {
     gap: 13px;
-    padding-top: 19px;
     font-size: 13px;
   }
+}
+
+.glass.resetStep {
+  padding-block: 88px 28px;
+}
+
+.glass.resetStep [data-slot="card-header"] {
+  padding-bottom: 16px;
 }
 
 .glass.flowStep {
   justify-content: flex-start;
   max-width: 1140px;
   min-height: 0;
-  padding: 20px;
-  background: color-mix(in srgb, var(--wisen-banner-start) 86%, transparent);
+  padding: 24px;
 }
 
 .glass.flowStep .topbar {
@@ -1046,14 +1001,7 @@
 }
 
 .glass.flowStep [data-slot="card-header"] {
-  padding: 0 0 16px;
-}
-
-.glass.flowStep .stepHeadline {
-  margin: 0;
-  font-size: 2.25rem;
-  line-height: 1.12;
-  letter-spacing: -0.035em;
+  padding: 0 0 var(--auth-form-gap);
 }
 
 .glass.flowStep .stepHeadline:focus {
@@ -1069,18 +1017,10 @@
   padding-block: clamp(0.75rem, 3svh, 2rem);
 }
 
-.glass.checkoutStep .topbar {
-  margin-bottom: 10px;
-}
-
-.glass.checkoutStep .stepHeadline {
-  font-size: 1.875rem;
-}
-
 .checkoutGrid {
   display: grid;
   align-items: start;
-  gap: 16px;
+  gap: var(--auth-form-gap);
 }
 
 .paymentPanel {
@@ -1183,18 +1123,10 @@
     padding: 24px 28px;
   }
 
-  .glass.flowStep .stepHeadline {
-    font-size: 2.75rem;
-  }
-
   .checkoutGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;
     gap: clamp(24px, 4vw, 48px);
-  }
-
-  .glass.checkoutStep .stepHeadline {
-    font-size: 2.5rem;
   }
 
   .checkoutGrid .paymentPanel {
@@ -1216,20 +1148,12 @@
     padding-block: 12px;
   }
 
-  .glass.checkoutStep .topbar {
-    margin-bottom: 4px;
-  }
-
   .glass.flowStep {
     padding-block: 16px;
   }
 
   .glass.flowStep .topbar {
     margin-bottom: 0;
-  }
-
-  .glass.flowStep .stepHeadline {
-    font-size: 2.25rem;
   }
 
   .glass.flowStep fieldset article {
@@ -1282,50 +1206,18 @@
   }
 }
 
-.glass .cardPaymentForm {
-  gap: 12px;
-}
-
 .glass .checkoutField {
   display: grid;
   min-width: 0;
   gap: 5px;
   color: #f5f7fb;
-  font-size: 0.875rem;
+  font-size: var(--auth-body-size);
   font-weight: 500;
   line-height: 1.25;
 }
 
-.glass.flowStep .cardPaymentForm input,
-.cardPaymentForm select,
-.secureCardField {
-  width: 100%;
-  height: 44px;
-  min-width: 0;
-  padding-inline: 12px;
-  border: 1px solid #becada;
-  border-radius: 8px;
-  background: white;
-  color: var(--color-wisen-titulo);
-  color-scheme: light;
-  font-size: 1rem;
-}
-
 .secureCardField {
   padding-block: 5px;
-}
-
-.glass.flowStep .cardPaymentForm input:focus-visible,
-.cardPaymentForm select:focus-visible,
-.secureCardField:focus-within {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-
-.glass .cardPaymentForm input:-webkit-autofill {
-  -webkit-text-fill-color: var(--color-wisen-titulo);
-  box-shadow: 0 0 0 1000px #fff inset;
-  caret-color: var(--color-wisen-titulo);
 }
 
 .paymentError {
@@ -1358,32 +1250,7 @@
   outline-offset: 2px;
 }
 
-.glass.flowStep .paymentAction {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 44px;
-  padding-inline: 16px;
-  border-radius: 8px;
-  background: var(--primary);
-  color: var(--color-wisen-titulo);
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-
-.glass.flowStep .paymentAction:hover:not(:disabled) {
-  background: var(--wisen-destaque);
-}
-
-.paymentAction:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 3px;
-}
-
-.backToPlans:disabled,
-.paymentAction:disabled {
+.backToPlans:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
@@ -1531,7 +1398,7 @@
 
 .methodDescription {
   color: var(--secondary-foreground);
-  font-size: 0.875rem;
+  font-size: var(--auth-description-size, var(--auth-body-size));
   line-height: 1.35;
 }
 
@@ -1603,10 +1470,10 @@
   width: 100%;
   min-width: 0;
   resize: none;
-  padding: 9px 12px;
-  border: 1px solid #a2afc3;
-  border-radius: 8px;
-  background: var(--wisen-banner-start);
+  padding: 9px var(--auth-control-padding);
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: var(--auth-field-radius);
+  background: rgb(255 255 255 / 7%);
   color: #f5f7fb;
   overflow-wrap: anywhere;
 }

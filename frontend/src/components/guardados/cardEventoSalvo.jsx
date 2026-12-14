@@ -23,7 +23,7 @@ export default function CardEventoSalvo({ evento, aoRemover }) {
         <h3 className="text-sm leading-snug font-semibold text-wisen-titulo sm:text-base sm:leading-snug">
           <Link
             href={evento.href ?? "/paginaEvento"}
-            className="underline-offset-4 outline-none after:absolute after:inset-0 hover:text-wisen-destaque hover:underline focus-visible:underline"
+            className="underline-offset-4 outline-none after:absolute after:inset-0 hover:text-wisen-link-hover hover:underline focus-visible:text-wisen-link-hover focus-visible:underline"
           >
             {evento.titulo}
           </Link>

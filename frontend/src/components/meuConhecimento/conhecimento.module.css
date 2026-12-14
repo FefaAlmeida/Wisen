@@ -344,7 +344,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .textButton:hover {
-    color: var(--color-wisen-destaque);
+    color: var(--color-wisen-link-hover);
   }
 }
 .historyFooter {
@@ -404,7 +404,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .topic :where(summary:hover > svg:last-child) {
-    color: var(--color-wisen-destaque);
+    color: var(--color-wisen-link-hover);
   }
 }
 .topic[open] summary > svg:last-child {

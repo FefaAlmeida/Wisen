@@ -110,7 +110,7 @@ export function MercadoPagoCardForm({
             placeholder: field.placeholder,
             srLabel: field.label,
             ariaRequired: true,
-            style: { fontSize: "16px", color: "#101a40" },
+            style: { fontSize: "16px", color: "#f5f7fb" },
           });
           mounts.push(secureField);
           secureField.on("ready", () => {

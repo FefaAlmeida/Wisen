@@ -97,7 +97,8 @@ export default function PainelRevisoes() {
                           {id ? (
                             <Link
                               href={`/paginaRevisoes/hoje?id=${id}`}
-                              className="break-words text-[14px] font-semibold text-white underline underline-offset-4"
+                              data-wisen-hover="preserve"
+                              className="break-words text-[14px] font-semibold text-white underline underline-offset-4 transition-colors hover:text-primary focus-visible:text-primary"
                             >
                               {name}
                             </Link>

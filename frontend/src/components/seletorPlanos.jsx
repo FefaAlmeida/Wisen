@@ -174,13 +174,12 @@ export function SeletorPlanos({
           </button>
           <button
             type="button"
-            className={`${actionClass} min-w-37 bg-primary text-wisen-titulo hover:bg-wisen-destaque focus-visible:outline-current sm:w-52 dark:text-primary-foreground`}
+            className={`${styles.submitButton} min-w-37 sm:w-52`}
             disabled={!selecionado || busy}
             aria-busy={busy}
             onClick={() => onContinue(selecionado)}
           >
             Continuar
-            <ArrowRight aria-hidden="true" className="size-4" />
           </button>
         </div>
       )}

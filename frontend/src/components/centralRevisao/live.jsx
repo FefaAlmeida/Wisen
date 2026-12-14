@@ -211,7 +211,7 @@ export default function LiveReviews({ view = "painel" }) {
                   {current.format === "quiz" ? "Questão" : "Cartão"} {position + 1} de{" "}
                   {items.length}
                 </span>
-                <Link href="/paginaRevisoes" className={styles.textButton}>
+                <Link href="/paginaRevisoes" data-wisen-hover="preserve" className={styles.textButton}>
                   Sair da revisão
                 </Link>
               </div>

@@ -1,46 +1,21 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { requisitar } from "@/services/api";
+import { buscarPorSignificado } from "@/services/buscaSemantica";
 export default function SemanticResults({ query }) {
   const [state, setState] = useState({ status: "pending", items: [], error: "" });
   useEffect(() => {
     const controller = new AbortController();
-    let timer;
-    let attempts = 0;
     setState({ status: "pending", items: [], error: "" });
-    const fail = (e) => {
-      if (!controller.signal.aborted) setState({ status: "failed", items: [], error: e.message });
-    };
-    async function poll(id) {
-      try {
-        const data = await requisitar(`/search/${id}`, { signal: controller.signal });
-        if (controller.signal.aborted) return;
-        if (data.status === "completed")
-          setState({ status: "completed", items: data.results ?? [], error: "" });
-        else if (data.status === "failed")
-          setState({ status: "failed", items: [], error: data.error ?? "Busca indisponível" });
-        else if (++attempts < 40) timer = setTimeout(() => poll(id), 1500);
-        else
-          setState({
-            status: "failed",
-            items: [],
-            error:
-              "A busca está demorando mais que o esperado. Tente novamente em alguns instantes.",
-          });
-      } catch (e) {
-        fail(e);
-      }
-    }
-    requisitar("/search", { method: "POST", body: { query, limit: 12 }, signal: controller.signal })
-      .then((data) => {
-        if (!controller.signal.aborted) poll(data.id);
+    buscarPorSignificado(query, { limit: 12, signal: controller.signal })
+      .then((items) => {
+        if (!controller.signal.aborted) setState({ status: "completed", items, error: "" });
       })
-      .catch(fail);
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
+      .catch((error) => {
+        if (!controller.signal.aborted)
+          setState({ status: "failed", items: [], error: error.message });
+      });
+    return () => controller.abort();
   }, [query]);
   return (
     <section className="mt-8">

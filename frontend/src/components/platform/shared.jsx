@@ -67,7 +67,6 @@ export function Frame({
   description,
   active = "Início",
   admin = false,
-  showConnections = true,
   pageSearch,
   onPageSearchChange,
   children,
@@ -79,7 +78,7 @@ export function Frame({
     >
       {admin ? <AdminSidebar activeItem={active} /> : <Sidebar activeItem={active} />}
       <main className="relative isolate min-h-screen min-w-0 pt-[76px] sm:ml-[76px] lg:ml-[240px]">
-        {showConnections && <ConnectionsBackground fadeTop={false} />}
+        <ConnectionsBackground uniformDistribution={!admin} />
         <AppTopBar admin={admin} value={pageSearch} onQueryChange={onPageSearchChange} />
         <div className="wisen-container relative z-10 pt-7 pb-12">
           {title && <PageHeader title={title} description={description} className="mb-7" />}

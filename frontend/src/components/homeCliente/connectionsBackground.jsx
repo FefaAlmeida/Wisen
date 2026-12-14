@@ -7,6 +7,7 @@ export function ConnectionsBackground({
   fullSpread = true,
   opacity,
   particleDensity = 1,
+  uniformDistribution = true,
 } = {}) {
   const canvasRef = useRef(null);
   const maskImage = fadeTop
@@ -39,18 +40,48 @@ export function ConnectionsBackground({
       sync();
     }
 
-    function createParticle() {
+    function createParticle(bounds) {
       const heroHeight = fullSpread ? 0 : Math.min(height * 0.26, 390);
       return {
-        x: Math.random() * width,
-        y: fullSpread
-          ? Math.random() * height
-          : Math.random() < 0.08
-            ? Math.random() * heroHeight
-            : heroHeight + Math.random() * (height - heroHeight),
+        bounds,
+        x: bounds
+          ? bounds.left + (bounds.right - bounds.left) * (0.2 + Math.random() * 0.6)
+          : Math.random() * width,
+        y: bounds
+          ? bounds.top + (bounds.bottom - bounds.top) * (0.2 + Math.random() * 0.6)
+          : fullSpread
+            ? Math.random() * height
+            : Math.random() < 0.08
+              ? Math.random() * heroHeight
+              : heroHeight + Math.random() * (height - heroHeight),
         vx: (Math.random() - 0.5) * 0.28 * motionScale,
         vy: (Math.random() - 0.5) * 0.28 * motionScale,
       };
+    }
+
+    function createParticles(count) {
+      if (!uniformDistribution || !count) {
+        return Array.from({ length: count }, () => createParticle());
+      }
+
+      const rows = Math.max(1, Math.min(count, Math.round(Math.sqrt((count * height) / width))));
+      const rowHeight = height / rows;
+      const result = [];
+      for (let row = 0; row < rows; row += 1) {
+        const columns = Math.floor(((row + 1) * count) / rows) - Math.floor((row * count) / rows);
+        const columnWidth = width / columns;
+        for (let column = 0; column < columns; column += 1) {
+          result.push(
+            createParticle({
+              left: column * columnWidth,
+              right: (column + 1) * columnWidth,
+              top: row * rowHeight,
+              bottom: (row + 1) * rowHeight,
+            }),
+          );
+        }
+      }
+      return result;
     }
 
     function rebuildConnections() {
@@ -120,8 +151,8 @@ export function ConnectionsBackground({
         Math.max(minimumCount, Math.round(((width * height) / 8500) * particleDensity)),
       );
 
-      if (!previousWidth || !previousHeight) {
-        particles = Array.from({ length: count }, createParticle);
+      if (uniformDistribution || !previousWidth || !previousHeight) {
+        particles = createParticles(count);
       } else {
         const scaleX = width / previousWidth;
         const scaleY = height / previousHeight;
@@ -133,7 +164,9 @@ export function ConnectionsBackground({
         while (particles.length < count) particles.push(createParticle());
       }
 
-      if (!previousWidth || particles.length !== previousCount) rebuildConnections();
+      if (uniformDistribution || !previousWidth || particles.length !== previousCount) {
+        rebuildConnections();
+      }
 
       window.cancelAnimationFrame(frameId);
       frameId = 0;
@@ -163,12 +196,16 @@ export function ConnectionsBackground({
       context.fillStyle = dotColor;
 
       for (const particle of particles) {
+        const left = particle.bounds?.left ?? 0;
+        const right = particle.bounds?.right ?? width;
+        const top = particle.bounds?.top ?? 0;
+        const bottom = particle.bounds?.bottom ?? height;
         particle.x += particle.vx;
         particle.y += particle.vy;
-        if (particle.x < 0 || particle.x > width) particle.vx *= -1;
-        if (particle.y < 0 || particle.y > height) particle.vy *= -1;
-        particle.x = Math.max(0, Math.min(width, particle.x));
-        particle.y = Math.max(0, Math.min(height, particle.y));
+        if (particle.x < left || particle.x > right) particle.vx *= -1;
+        if (particle.y < top || particle.y > bottom) particle.vy *= -1;
+        particle.x = Math.max(left, Math.min(right, particle.x));
+        particle.y = Math.max(top, Math.min(bottom, particle.y));
       }
 
       for (const [first, second] of connectedPairs) {
@@ -226,7 +263,7 @@ export function ConnectionsBackground({
       visibilityObserver?.disconnect();
       document.removeEventListener("visibilitychange", sync);
     };
-  }, [fullSpread, particleDensity]);
+  }, [fullSpread, particleDensity, uniformDistribution]);
 
   return (
     <div

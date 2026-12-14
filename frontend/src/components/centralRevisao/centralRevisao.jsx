@@ -74,6 +74,7 @@ export default function CentralRevisao({
             </span>
             <button
               type="button"
+              data-wisen-hover="preserve"
               className={styles.textButton}
               onClick={() => {
                 router.push(demoHref("/paginaRevisoes"));

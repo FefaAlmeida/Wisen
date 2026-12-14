@@ -85,7 +85,7 @@ export function HeroLanding({ openingPlaying, onOpeningPlay, onOpeningFinish }) 
               href="#sobre"
               className={`${motion.heroAction} group inline-flex min-h-11 items-center justify-center gap-2.5 rounded-full border border-[#f3dfac]/55 bg-[#060a14]/60 px-4 py-2 text-sm font-medium text-[#f8f2e5] transition-colors hover:border-[#f3dfac] hover:bg-[#181b22] active:bg-[#24262c] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f3dfac]`}
             >
-              <span>Veja como funciona</span>
+              <span>Conheça o Wisen</span>
               <ArrowRight
                 aria-hidden="true"
                 className="size-4 text-[#f3dfac] motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:translate-x-1 motion-safe:group-focus-visible:translate-x-1"

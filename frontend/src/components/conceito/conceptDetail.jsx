@@ -1,4 +1,5 @@
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { BackLink } from "@/components/app/backLink";
 import Link from "@/components/demo/link";
 import news from "@/components/demo/newsDetail.module.css";
 import { coresStatusConceito } from "@/lib/coresStatusConceito";
@@ -30,18 +31,7 @@ export default function ConceptDetail({
   return (
     <div className={`${news.page} ${styles.page}`}>
       <nav className={news.toolbar} aria-label="Ações do conceito">
-        <Link
-          href="/paginaBiblioteca"
-          data-wisen-hover="preserve"
-          className={`${news.back} ${styles.back} group`}
-        >
-          <ArrowLeft
-            size={16}
-            aria-hidden="true"
-            className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:-translate-x-1"
-          />
-          Voltar para conceitos
-        </Link>
+        <BackLink href="/paginaBiblioteca">Voltar para conceitos</BackLink>
         <div className={news.actions}>{actions}</div>
       </nav>
       <div className={news.grid}>

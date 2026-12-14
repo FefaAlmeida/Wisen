@@ -1,5 +1,6 @@
 "use client";
 
+import { LoaderCircle } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,23 +56,23 @@ export default function FormularioRecuperacao({ action, token, initialEmail, onB
   return (
     <div className={styles.recovery}>
       {done ? (
-        <p role="status" className={styles.recoveryMessage}>
+        <p role="status" className={styles.supportText}>
           {reset
             ? "Senha redefinida. Entre com sua nova senha."
             : "Se a conta existir, enviaremos um link para redefinir a senha. Confira também a caixa de spam. O link é válido por 30 minutos."}
         </p>
       ) : missingToken || invalidLink ? (
         <>
-          <p role="alert" className={styles.recoveryMessage}>
+          <p role="alert" className={styles.supportText}>
             Este link é inválido, expirou ou já foi usado. Solicite um novo link para continuar.
           </p>
-          <Button type="button" onClick={() => onBack("forgot")}>
+          <Button type="button" className={styles.submitButton} onClick={() => onBack("forgot")}>
             Solicitar novo link
           </Button>
         </>
       ) : (
         <form aria-labelledby="login-title" onSubmit={submit}>
-          <p className={styles.recoveryMessage}>
+          <p className={styles.supportText}>
             {reset
               ? "Escolha uma nova senha para sua conta."
               : "Informe seu e-mail e enviaremos um link para você criar uma nova senha."}
@@ -113,7 +114,7 @@ export default function FormularioRecuperacao({ action, token, initialEmail, onB
                   disabled={busy}
                 />
               </div>
-              <p id="reset-hint" className={styles.recoveryMessage}>
+              <p id="reset-hint" className={styles.supportText}>
                 Use pelo menos 8 caracteres.
               </p>
             </>
@@ -135,13 +136,13 @@ export default function FormularioRecuperacao({ action, token, initialEmail, onB
             </div>
           )}
           {error && (
-            <p role="alert" className={styles.recoveryMessage}>
+            <p role="alert" className={styles.supportText}>
               {error}
             </p>
           )}
-          <Button type="submit" disabled={busy}>
+          <Button type="submit" disabled={busy} className={styles.submitButton}>
             {busy ? "Aguarde…" : reset ? "Salvar nova senha" : "Enviar link de recuperação"}
-            <span aria-hidden="true">↗</span>
+            {busy && <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />}
           </Button>
         </form>
       )}

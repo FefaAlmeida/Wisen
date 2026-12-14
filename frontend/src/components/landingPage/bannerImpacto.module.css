@@ -1,16 +1,30 @@
-.secao {
-  scroll-margin-top: 6rem;
-  padding-inline: clamp(1.5rem, 7vw, 8rem);
-  color: #f8f2e5;
+.conteudo {
+  display: grid;
+  justify-items: center;
+  gap: clamp(1.25rem, 3vw, 2rem);
+  padding-inline: clamp(0.5rem, 3vw, 3rem);
 }
 
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  gap: clamp(2.75rem, 5vw, 4rem);
-  max-width: 1440px;
-  margin-inline: auto;
+.link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.65rem;
+  border-radius: 2rem;
+  padding: 0.6rem 1rem;
+  background: #f3dfac;
+  color: #141923;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.link:hover {
+  background: #f8e9c6;
+}
+
+.link:focus-visible {
+  outline: 2px solid #f3dfac;
+  outline-offset: 4px;
 }
 
 .titulo {
@@ -29,173 +43,4 @@
 
 .titulo em {
   color: #f3dfac;
-}
-
-.baralho {
-  width: min(100%, 35rem);
-  min-width: 0;
-  padding-inline: 0.5rem;
-}
-
-.pilha {
-  --distancia-lateral: clamp(4.25rem, 27vw, 32rem);
-  --intervalo: 2.6s;
-  --duracao-giro: calc(var(--intervalo) * 3);
-  --impulso: cubic-bezier(0.5, 0, 0.35, 1);
-  --chegada: cubic-bezier(0.2, 0.75, 0.25, 1);
-  --centro: translate3d(0, 0, 0);
-  --direita: translate3d(var(--distancia-lateral), 1.45rem, -3rem) rotateY(-10deg) rotateZ(16deg)
-    scale(0.9);
-  --esquerda: translate3d(calc(-1 * var(--distancia-lateral)), 1.45rem, -3rem) rotateY(10deg)
-    rotateZ(-16deg) scale(0.9);
-  display: grid;
-  position: relative;
-  isolation: isolate;
-  perspective: 75rem;
-  padding-bottom: 3rem;
-}
-
-.pilha::before {
-  position: absolute;
-  inset: -3.5rem -1rem -1.5rem;
-  background:
-    radial-gradient(ellipse 27% 36% at 72% 37%, #65537c65, transparent),
-    radial-gradient(ellipse 36% 41% at 38% 57%, #304d8d80, transparent);
-  content: "";
-  pointer-events: none;
-}
-
-.card {
-  --atraso: 0s;
-  grid-area: 1 / 1;
-  position: relative;
-  display: flex;
-  min-height: clamp(13rem, 31vw, 16rem);
-  align-items: center;
-  padding: clamp(1.25rem, 4vw, 3rem);
-  border: 1px solid #becef268;
-  border-radius: 1.5rem;
-  background: linear-gradient(125deg, #52668f3d, #91aee522), #101b2e;
-  box-shadow: 0 18px 38px #05081150;
-  animation:
-    abrir-leque var(--duracao-giro) linear var(--atraso) infinite paused,
-    ordenar var(--duracao-giro) step-end var(--atraso) infinite paused;
-}
-
-.card:nth-child(2) {
-  --atraso: calc(var(--intervalo) * -2);
-}
-
-.card:nth-child(3) {
-  --atraso: calc(-1 * var(--intervalo));
-}
-
-.pilha[data-girando] .card {
-  animation-play-state: running;
-}
-
-@supports (backdrop-filter: blur(1px)) {
-  .card {
-    background: linear-gradient(125deg, #52668f38, #91aee518), #101b2eae;
-    backdrop-filter: blur(20px) saturate(140%);
-  }
-}
-
-.conteudo h3 {
-  margin-bottom: 0.75rem;
-  font-size: clamp(1.375rem, 3vw, 1.875rem);
-  font-weight: 600;
-  line-height: 1.18;
-  letter-spacing: -0.03em;
-}
-
-.conteudo p {
-  max-width: 36ch;
-  margin: 0;
-  color: #d5d8e1;
-  font-size: clamp(1rem, 1.8vw, 1.125rem);
-  line-height: 1.55;
-}
-
-/* A mesma carta vai do centro à direita, passa por trás até a esquerda e volta ao centro. */
-@keyframes abrir-leque {
-  from,
-  8% {
-    transform: var(--centro);
-    opacity: 1;
-    filter: brightness(1);
-    animation-timing-function: var(--impulso);
-  }
-
-  19.6667% {
-    transform: translate3d(calc(var(--distancia-lateral) * 1.21), 1.8rem, -1.75rem) rotateY(-22deg)
-      rotateZ(29deg) scale(0.91);
-    opacity: 0.76;
-    filter: brightness(0.72);
-    animation-timing-function: var(--chegada);
-  }
-
-  28%,
-  38% {
-    transform: var(--direita);
-    opacity: 0.72;
-    filter: brightness(0.64);
-    animation-timing-function: var(--chegada);
-  }
-
-  43.6667% {
-    transform: translate3d(calc(var(--distancia-lateral) * 1.21), -2.6rem, -6.9rem) rotateY(42deg)
-      rotateZ(32deg) scale(0.9);
-    opacity: 0.62;
-    filter: brightness(0.56);
-    animation-timing-function: var(--impulso);
-  }
-
-  52.3333% {
-    transform: translate3d(calc(var(--distancia-lateral) * -0.96), -3.6rem, -7.5rem) rotateY(-36deg)
-      rotateZ(-30deg) scale(0.86);
-    opacity: 0.62;
-    filter: brightness(0.56);
-    animation-timing-function: var(--chegada);
-  }
-
-  60%,
-  77.6667% {
-    transform: var(--esquerda);
-    opacity: 0.72;
-    filter: brightness(0.64);
-    animation-timing-function: var(--chegada);
-  }
-
-  83.3333% {
-    transform: translate3d(calc(var(--distancia-lateral) * -1.2), 1rem, -0.4rem) rotateY(20deg)
-      rotateZ(-30deg) scale(0.95);
-    opacity: 0.82;
-    filter: brightness(0.76);
-    animation-timing-function: var(--impulso);
-  }
-
-  98.3333%,
-  to {
-    transform: var(--centro);
-    opacity: 1;
-    filter: brightness(1);
-  }
-}
-
-@keyframes ordenar {
-  from,
-  85%,
-  to {
-    z-index: 3;
-  }
-
-  17.3333%,
-  77.6667% {
-    z-index: 2;
-  }
-
-  38% {
-    z-index: 1;
-  }
 }

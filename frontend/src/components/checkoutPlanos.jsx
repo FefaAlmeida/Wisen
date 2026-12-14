@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, CreditCard, QrCode } from "lucide-react";
+import { ArrowLeft, Check, CreditCard, QrCode } from "lucide-react";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import { AuthBrandBar } from "@/components/authBrandBar";
@@ -123,7 +123,7 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
               </button>
             </div>
           ) : (
-            <p role="status" className="text-sm">
+            <p role="status" className={styles.supportText}>
               Carregando assinatura…
             </p>
           ))}
@@ -209,7 +209,7 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
                       </p>
                     )}
                     {billing.plan === "free" && !billing.subscription?.pix && (
-                      <p className="mt-2 max-w-[42ch] text-sm leading-relaxed text-[#C2CCDA]">
+                      <p className={`${styles.supportText} mt-2 max-w-[42ch]`}>
                         Assim que o pagamento for aprovado, seu plano será liberado. Você pode
                         acompanhar a situação pelo perfil.
                       </p>
@@ -217,11 +217,10 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
                     <Link
                       href={exitHref}
                       className={
-                        pixCode ? `${styles.backToPlans} mt-4` : `${styles.paymentAction} mt-6`
+                        pixCode ? `${styles.backToPlans} mt-4` : `${styles.submitButton} mt-6 w-full`
                       }
                     >
                       {exitLabel}
-                      <ArrowRight aria-hidden="true" className="size-4" />
                     </Link>
                   </>
                 ) : billing.enabled && method === "card" ? (
@@ -272,7 +271,7 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
                     ))}
                   </fieldset>
                 ) : (
-                  <p className="max-w-[42ch] text-sm leading-relaxed text-[#C2CCDA]">
+                  <p className={`${styles.supportText} max-w-[42ch]`}>
                     O checkout está indisponível. Volte aos planos para continuar com Free.
                   </p>
                 )}
@@ -294,10 +293,9 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
                     type="button"
                     disabled={!methodChoice}
                     onClick={() => chooseMethod(methodChoice)}
-                    className={`${styles.paymentAction} ${styles.checkoutContinue}`}
+                    className={`${styles.submitButton} ${styles.checkoutContinue}`}
                   >
                     Continuar
-                    <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
                   </button>
                 )}
                 {method && (
@@ -307,10 +305,9 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
                     disabled={!billing.enabled || (method === "card" && !cardReady) || busy}
                     aria-busy={busy}
                     aria-describedby={priceId}
-                    className={`${styles.paymentAction} ${styles.checkoutContinue}`}
+                    className={`${styles.submitButton} ${styles.checkoutContinue}`}
                   >
                     {busy ? "Processando…" : method === "pix" ? "Gerar código Pix" : "Continuar"}
-                    <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
                   </button>
                 )}
               </footer>

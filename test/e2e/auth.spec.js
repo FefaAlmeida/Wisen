@@ -180,8 +180,6 @@ test("landing oferece entrada unificada em desktop e celular", async ({ page }) 
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/");
     const navigation = page.getByRole("navigation", { name: "Navegação da plataforma" });
-    await expect(navigation.getByRole("link")).toHaveCount(1);
-    await expect(page.getByRole("button", { name: "Abrir menu", exact: true })).toHaveCount(0);
     await navigation.getByRole("link", { name: "Entrar", exact: true }).click();
     await expect(page).toHaveURL(/\/auth$/);
     await expect(page.getByRole("button", { name: "Continuar", exact: true })).toBeVisible();
@@ -195,23 +193,35 @@ test("landing oferece acesso e navegação funcional em desktop e celular", asyn
     const navigation = page.getByRole("navigation", { name: "Navegação da plataforma" });
     await expect(navigation.getByRole("link", { name: "Entrar", exact: true })).toBeVisible();
     await expect(navigation.getByRole("link")).toHaveCount(1);
-    await expect(page.getByRole("button", { name: "Abrir menu", exact: true })).toHaveCount(0);
+    const menu = navigation.getByRole("button", { name: "Abrir menu", exact: true });
+    if (width === 390) {
+      await expect(menu).toBeVisible();
+    } else {
+      await expect(menu).toBeHidden();
+    }
 
     const heroImage = page.locator('#inicio img[src="/globoWisen-landing-2048.webp"]');
     await expect.poll(() => heroImage.evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
-    await page.getByRole("link", { name: "Veja como funciona" }).click();
+    await page.getByRole("link", { name: "Conheça o Wisen" }).click();
     await expect(page).toHaveURL(/\/#sobre$/);
-    await expect(page.getByRole("heading", { name: /Transforme informação/ })).toBeInViewport();
-    const startLink = page.getByRole("link", { name: "Começar a usar o Wisen" });
-    await startLink.scrollIntoViewIfNeeded();
-    await expect(page.locator("#inicio")).not.toBeInViewport();
+    await expect(page.locator("#sobre h2")).toBeInViewport();
+    await page.getByRole("link", { name: "Ver como funciona", exact: true }).click();
+    await expect(page).toHaveURL(/\/#funcionalidades$/);
+    await expect(page.getByRole("heading", { name: /Acompanhe assuntos/ })).toBeInViewport();
+
+    if (width === 390) {
+      await menu.click();
+      const mobileMenu = navigation.getByRole("list");
+      await expect(mobileMenu.getByRole("link")).toHaveCount(6);
+      await mobileMenu.getByRole("link", { name: "Sobre", exact: true }).click();
+      await expect(page).toHaveURL(/\/#sobre$/);
+      await expect(mobileMenu).toBeHidden();
+    }
+
     await navigation.getByRole("link", { name: "Entrar", exact: true }).click();
-    await expect(page).toHaveURL(/\/auth$/);
-    await page.goto("/");
-    await startLink.click();
     await expect(page).toHaveURL(/\/auth$/);
   }
   await page.goto("/");

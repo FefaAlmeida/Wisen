@@ -469,10 +469,12 @@ export function InitialInterestDialog({ embedded = false, onComplete, onReady })
                 setError("");
               } else completeOnboarding();
             }}
-            className={styles.onboardingPrimaryAction}
+            className={embedded ? `${styles.submitButton} w-full` : styles.onboardingPrimaryAction}
           >
             {saving ? "Salvando..." : step <= 0 ? "Continuar" : "Concluir"}
-            {!saving && step <= 0 && <ArrowRight aria-hidden="true" className="ml-1 size-4" />}
+            {!embedded && !saving && step <= 0 && (
+              <ArrowRight aria-hidden="true" className="ml-1 size-4" />
+            )}
           </Button>
         </div>
       </Footer>

@@ -11,7 +11,7 @@ const faqs = [
   {
     pergunta: "Por onde começo se ainda sei pouco de economia?",
     resposta:
-      "Comece por uma notícia que chame sua atenção. Numa matéria sobre a alta do dólar, por exemplo, você pode ler o contexto e abrir o conceito de taxa de câmbio para entender o que mudou e por que isso pode encarecer produtos importados. Esse caminho está disponível no Free.",
+      "Escolha um assunto que já desperte sua curiosidade, como o preço dos alimentos. No Free, você pode filtrar as notícias por tema, ler o contexto, consultar as fontes e explorar a biblioteca de conceitos com exemplos.",
   },
   {
     pergunta: "E se eu entender a notícia, mas travar em um trecho?",
@@ -59,11 +59,7 @@ export function PerguntasFrequentes() {
   };
 
   return (
-    <section
-      id="faq"
-      aria-labelledby="faq-titulo"
-      className="relative w-screen -mx-[calc(50vw-50%)] mt-0 scroll-mt-24"
-    >
+    <section id="faq" aria-labelledby="faq-titulo" className="relative w-full scroll-mt-24">
       <div className="relative isolate overflow-hidden border-t border-[#293B5C] px-6 pb-6 pt-8 text-white sm:px-10 md:px-14 md:pb-7 md:pt-10">
         <div className="relative z-10 mx-auto grid max-w-[1360px] grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-10">
           {/* Introdução */}

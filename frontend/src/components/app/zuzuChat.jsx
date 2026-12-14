@@ -8,114 +8,9 @@ import Link from "@/components/demo/link";
 import { usePublicDemo } from "@/components/demo/mode";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { requisitar } from "@/services/api";
+import { activityReply, planZuzuReply, zuzuPrompts } from "./zuzuReplies";
 
 export const zuzuPortrait = "/tour-cliente/boas-vindas.png";
-
-const progress = {
-  text: "Em Aprendizado você pode acompanhar o que já consolidou e o que vale a pena revisar.",
-  href: "/paginaConhecimento",
-  label: "Abrir Aprendizado",
-};
-const revisions = {
-  text: "Na Central de revisões você pode acompanhar suas sessões e começar uma nova.",
-  href: "/paginaRevisoes",
-  label: "Abrir Central de revisões",
-};
-const topics = [
-  { match: /\b(progresso|aprendizado|desempenho|evolucao)\b/, reply: progress },
-  {
-    match: /\b(salvos?|guardad[oa]s?|favoritos?)\b/,
-    reply: {
-      text: "Em Salvos você encontra as notícias e os conceitos que guardou com o ícone de marcador.",
-      href: "/paginaGuardados",
-      label: "Abrir Salvos",
-    },
-  },
-  { match: /\b(revis[a-z]*|quiz|flashcards)\b/, reply: revisions },
-  {
-    match: /\b(conceitos?|biblioteca)\b/,
-    reply: {
-      text: "Abra Conceitos para buscar termos, ver explicações e explorar assuntos relacionados.",
-      href: "/paginaBiblioteca",
-      label: "Abrir Conceitos",
-    },
-  },
-  {
-    match: /\b(noticias?|feed)\b/,
-    reply: {
-      text: "Em Notícias você pode buscar por assunto, filtrar por tema e consultar as fontes.",
-      href: "/paginaExplorar",
-      label: "Abrir Notícias",
-    },
-  },
-];
-
-function activityReply(activity) {
-  if (!activity) return { text: "Abra uma questão ou um flashcard para pedir uma dica." };
-  if (activity.hint?.trim()) return { text: activity.hint.trim() };
-  const topic = activity.title ? `o tema “${activity.title}”` : "o conceito da questão";
-  if (activity.format === "flashcards")
-    return {
-      text: `Antes de virar o cartão, tente explicar ${topic} em uma frase e pensar em um exemplo seu.`,
-    };
-  if (activity.hasContext)
-    return {
-      text: "Releia o contexto e procure o trecho ligado ao que a pergunta pede. Use esse trecho para eliminar as alternativas que entram em conflito com ele.",
-    };
-  return {
-    text: `Identifique o que a pergunta pede e pense em um exemplo que ajude a explicar ${topic}. Use esse exemplo para comparar as alternativas.`,
-  };
-}
-
-async function todayReply(demo) {
-  if (demo)
-    return {
-      ...revisions,
-      text: "Na demonstração você pode visitar Revisões. Entre na sua conta para consultar suas revisões de hoje.",
-    };
-  try {
-    const { total, items } = await requisitar("/reviews/today");
-    if (!Number.isInteger(total)) throw new Error("Total de revisões indisponível");
-    if (total === 0)
-      return {
-        ...revisions,
-        text: "Você não tem revisões pendentes para hoje. Se quiser praticar, abra a Central de revisões.",
-      };
-    return {
-      text:
-        total === 1
-          ? "Você tem 1 revisão pendente para hoje."
-          : `Você tem ${total} revisões pendentes para hoje.`,
-      items,
-      href: "/paginaRevisoes/hoje",
-      label: "Abrir revisões de hoje",
-    };
-  } catch (error) {
-    return {
-      ...revisions,
-      text:
-        error.code === "PLAN_REQUIRED"
-          ? "As revisões de hoje estão disponíveis nos planos Pro e Max."
-          : "Não consegui carregar suas revisões agora. Você pode tentar de novo ou abrir a Central de revisões.",
-    };
-  }
-}
-
-function answer(question, activity, demo) {
-  const normalized = question.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  if (/\b(dicas?|pistas?)\b/.test(normalized)) return activityReply(activity);
-  if (
-    /\bhoje\b/.test(normalized) &&
-    /\b(estud[a-z]*|revis[a-z]*|atividades?|fazer)\b/.test(normalized)
-  )
-    return todayReply(demo);
-  return (
-    topics.find(({ match }) => match.test(normalized))?.reply ?? {
-      text: "Ainda não tenho uma resposta para essa pergunta. Posso ajudar com progresso, revisões de hoje, notícias, conceitos ou itens salvos.",
-    }
-  );
-}
 
 export function ZuzuChat({
   open,
@@ -129,6 +24,7 @@ export function ZuzuChat({
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState([]);
   const sequence = useRef(0);
+  const context = useRef(null);
   const transcript = useRef(null);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: new turns and replies change the scroll height.
@@ -140,20 +36,25 @@ export function ZuzuChat({
     const question = value.trim();
     if (!question) return;
     const id = sequence.current++;
-    const reply = answer(question, activity, demo);
-    if (!(reply instanceof Promise)) {
+    const { reply, load, pending, nextContext } = planZuzuReply(question, {
+      activity,
+      demo,
+      context: context.current,
+    });
+    if (nextContext !== undefined) context.current = nextContext;
+    if (!load) {
       setTurns((previous) => [...previous, { id, question, reply }]);
       return;
     }
-    setTurns((previous) => [...previous, { id, question }]);
-    const resolved = await reply;
+    setTurns((previous) => [...previous, { id, question, pending }]);
+    const resolved = await load();
+    if (resolved.context && context.current === nextContext) context.current = resolved.context;
     setTurns((previous) =>
       previous.map((turn) => (turn.id === id ? { ...turn, reply: resolved } : turn)),
     );
   }
 
-  const prompts = ["Onde vejo meu progresso?", "O que tenho para estudar hoje?"];
-  if (activity) prompts.push("Pode me dar uma dica?");
+  const prompts = turns.at(-1)?.reply?.prompts ?? zuzuPrompts(activity);
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -177,9 +78,9 @@ export function ZuzuChat({
             <p className="rounded-xl bg-muted px-3 py-2">
               {startWithHint
                 ? activityReply(activity).text
-                : "Oi! Posso ajudar você a encontrar coisas no Wisen e a planejar suas revisões."}
+                : "Oi, sou a Zuzu! Quer revisar, acompanhar seu progresso ou buscar um assunto?"}
             </p>
-            {turns.map(({ id, question, reply }) => (
+            {turns.map(({ id, question, reply, pending }) => (
               <div key={id} className="space-y-2 break-words">
                 <p className="ml-9 rounded-xl border border-wisen-borda px-3 py-2">
                   <span className="sr-only">Você. </span>
@@ -188,17 +89,14 @@ export function ZuzuChat({
                 <div className="mr-9 space-y-2 rounded-xl bg-muted px-3 py-2">
                   <p>
                     <span className="sr-only">Zuzu. </span>
-                    {reply?.text ?? "Consultando suas revisões…"}
+                    {reply?.text ?? pending}
                   </p>
                   {!!reply?.items?.length && (
                     <ul className="list-disc pl-5">
-                      {reply.items.map(({ id, concept_id, name }) => (
-                        <li key={id ?? concept_id}>
-                          {id ? (
-                            <Link
-                              className="underline"
-                              href={`/paginaRevisoes/hoje?id=${encodeURIComponent(id)}`}
-                            >
+                      {reply.items.map(({ key, href, name }) => (
+                        <li key={key}>
+                          {href ? (
+                            <Link className="underline" href={href}>
                               {name}
                             </Link>
                           ) : (
@@ -212,6 +110,20 @@ export function ZuzuChat({
                     <Link className="inline-block font-medium underline" href={reply.href}>
                       {reply.label}
                     </Link>
+                  )}
+                  {!!reply?.related?.length && (
+                    <div className="space-y-1">
+                      <p className="font-medium">Conexões no Wisen</p>
+                      <ul className="list-disc pl-5">
+                        {reply.related.map(({ key, href, name }) => (
+                          <li key={key}>
+                            <Link className="underline" href={href}>
+                              {name}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
                 </div>
               </div>
@@ -249,7 +161,7 @@ export function ZuzuChat({
                 onChange={(event) => setDraft(event.target.value)}
                 maxLength={240}
                 aria-label="Mensagem para a Zuzu"
-                placeholder="Escreva uma pergunta"
+                placeholder="Escreva uma mensagem"
               />
               <Button
                 type="submit"

@@ -264,7 +264,7 @@
   --wisen-acao: var(--palette-base);
   --wisen-acao-hover: var(--wisen-banner-end);
   --wisen-link: light-dark(var(--palette-base), color-mix(in srgb, var(--palette-base), white 72%));
-  --wisen-link-hover: light-dark(var(--wisen-banner-start), var(--primary));
+  --wisen-link-hover: light-dark(color-mix(in srgb, var(--primary) 55%, black), var(--primary));
   --wisen-hover: var(--accent);
   --wisen-logo-surface-accent: light-dark(
     color-mix(in srgb, var(--primary), var(--foreground) 40%),
@@ -289,6 +289,13 @@
   }
   html {
     font-family: var(--wisen-font-family);
+  }
+  :root:has([data-wisen-area="cliente"]) {
+    font-family: var(--font-geist-sans);
+  }
+  :root:has([data-wisen-area="cliente"])
+    :where(h1, h2, h3, h4, h5, h6, [data-slot="dialog-title"]) {
+    font-family: var(--font-instrument-serif);
   }
   thead {
     @apply bg-[var(--wisen-table-heading)] dark:bg-secondary;

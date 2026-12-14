@@ -1,6 +1,5 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import styles from "./authForm.module.css";
 
@@ -15,7 +14,7 @@ export function CheckoutPixForm({ id, busy, onSubmit, error }) {
         if (!busy && cpf.length === 11) void onSubmit(cpf);
       }}
     >
-      <label htmlFor={`${id}-cpf`} className="text-sm font-semibold">
+      <label htmlFor={`${id}-cpf`} className={styles.checkoutField}>
         CPF de quem vai pagar
       </label>
       <input
@@ -28,9 +27,8 @@ export function CheckoutPixForm({ id, busy, onSubmit, error }) {
         placeholder="11 dígitos"
         disabled={busy}
         required
-        className="h-12 min-w-0 rounded-lg border border-white/30 bg-card px-3 text-base text-wisen-titulo"
       />
-      <p className="text-sm leading-relaxed text-[#C2CCDA]">
+      <p className={styles.supportText}>
         Depois de gerar o Pix, pague pelo app do seu banco.
       </p>
       {error && (
@@ -73,7 +71,7 @@ export function CheckoutPixCode({ pix, status }) {
 
   if (expired) {
     return (
-      <p role="status" className="text-sm text-[#C2CCDA]">
+      <p role="status" className={styles.supportText}>
         O código venceu. Aguarde a confirmação do status para gerar outro Pix.
       </p>
     );
@@ -95,27 +93,22 @@ export function CheckoutPixCode({ pix, status }) {
           {status}
         </p>
         <h3 className={styles.pixTitle}>Escaneie para pagar</h3>
-        <p className="text-sm leading-relaxed text-[#C2CCDA]">
+        <p className={styles.supportText}>
           Abra o app do seu banco e escaneie o QR Code. No celular, copie o código abaixo e cole na
           opção Pix Copia e Cola.
         </p>
-        <label className="grid min-w-0 gap-1 text-sm">
+        <label className={styles.checkoutField}>
           Pix Copia e Cola
           <textarea ref={code} readOnly value={pix.code} rows={3} className={styles.pixPayload} />
         </label>
-        <button type="button" onClick={copy} className={styles.paymentAction}>
+        <button type="button" onClick={copy} className={`${styles.submitButton} w-full`}>
           {copyStatus === "Código copiado" ? "Código copiado" : "Copiar código Pix"}
-          {copyStatus === "Código copiado" ? (
-            <Check size={16} aria-hidden="true" />
-          ) : (
-            <Copy size={16} aria-hidden="true" />
-          )}
         </button>
         <p className="sr-only" role="status">
           {copyStatus}
         </p>
         {Number.isFinite(expiry) && (
-          <p className="text-sm text-[#C2CCDA]">
+          <p className={styles.supportText}>
             Pix válido até <time dateTime={pix.expiresAt}>{expirationFormat.format(expiry)}</time>{" "}
             (Brasília).
           </p>

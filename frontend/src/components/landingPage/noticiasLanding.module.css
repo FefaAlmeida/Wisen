@@ -1,24 +1,8 @@
 .secao {
-  --respiro: clamp(1.25rem, 4vw, 3.5rem);
   --intervalo: clamp(0.625rem, 1.4vw, 1.5rem);
   min-width: 0;
-  padding: 0 0 clamp(2.5rem, 5vw, 5rem);
   color: #f8f2e5;
   scroll-margin-top: 6rem;
-}
-
-.cabecalho {
-  max-width: 85rem;
-  margin: 0 auto clamp(1.75rem, 3vw, 2.5rem);
-  padding-inline: var(--respiro);
-}
-
-.cabecalho h2 {
-  font:
-    400 clamp(2rem, 3.2vw, 3.5rem) / 1.02 var(--landing-display-font),
-    Georgia,
-    serif;
-  letter-spacing: -0.025em;
 }
 
 .faixas {
@@ -137,16 +121,9 @@
   font-weight: 400;
 }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .capa::before,
-  .conteudo {
-    transition: opacity 200ms ease-out;
-  }
-
-  .capa:not(:hover, :focus-visible)::before,
-  .capa:not(:hover, :focus-visible) .conteudo {
-    opacity: 0;
-  }
+.capa[data-acompanhada] {
+  outline: 2px solid #f2d283;
+  outline-offset: -2px;
 }
 
 .capa:focus-visible {

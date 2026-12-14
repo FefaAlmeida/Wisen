@@ -2,27 +2,85 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { noticiasDeReserva } from "@/data/noticiasLanding";
 import { escolherCapasNoticias } from "@/lib/capas-noticias";
 import { publicDemoPrefix } from "@/lib/public-demo";
 import { requisitar } from "@/services/api";
-import annotationStyles from "./apresentacaoLanding.module.css";
 import styles from "./noticiasLanding.module.css";
 
 const minimoDeCards = 14;
 
+function ConteudoNoticia({ noticia: { title, date, topics, source, imagem } }) {
+  return (
+    <>
+      <Image src={imagem} alt="" fill sizes="(max-width: 640px) 58vw, max(192px, 19.5vw)" />
+      <div className={styles.conteudo}>
+        <p className={styles.metadados}>
+          {source ?? topics?.[0] ?? "Atualidades"}
+          {date && <span>{date}</span>}
+        </p>
+        <h3>{title}</h3>
+      </div>
+    </>
+  );
+}
+
 function FaixaNoticias({ noticias, reversa = false }) {
+  const [destaque, setDestaque] = useState(null);
+  const trilhoRef = useRef(null);
+  const acompanhando = destaque !== null;
+
+  useEffect(() => {
+    if (!acompanhando) return;
+
+    const [animacao] = trilhoRef.current.getAnimations();
+    animacao?.updatePlaybackRate(0.65);
+
+    function encerrarComEscape(event) {
+      if (event.key === "Escape") setDestaque(null);
+    }
+
+    window.addEventListener("keydown", encerrarComEscape);
+    return () => {
+      animacao?.updatePlaybackRate(1);
+      window.removeEventListener("keydown", encerrarComEscape);
+    };
+  }, [acompanhando]);
+
+  useEffect(() => {
+    if (!destaque) return;
+
+    const observador = new IntersectionObserver(
+      ([entrada]) => {
+        if (!entrada.isIntersecting) {
+          setDestaque((atual) => (atual === destaque ? null : atual));
+        }
+      },
+      { root: destaque.closest("[data-animada]") },
+    );
+    observador.observe(destaque);
+    return () => observador.disconnect();
+  }, [destaque]);
+
   function renderizarCards(copia = false) {
-    return noticias.map(({ id, title, date, topics, source, imagem, href }) => (
-      <li key={id} className={styles.card}>
+    return noticias.map((noticia) => (
+      <li key={noticia.id} className={styles.card}>
         <Link
-          href={href}
+          href={noticia.href}
           prefetch={false}
           tabIndex={copia ? -1 : undefined}
           className={styles.capa}
+          data-noticia={noticia.id}
+          data-copia={copia || undefined}
+          data-acompanhada={
+            (destaque?.dataset.noticia === String(noticia.id) &&
+              Boolean(destaque.dataset.copia) === copia) ||
+            undefined
+          }
           onFocus={({ currentTarget }) => {
             if (currentTarget.matches(":focus-visible")) {
+              setDestaque(null);
               currentTarget.scrollIntoView({
                 block: "nearest",
                 inline: "nearest",
@@ -35,14 +93,7 @@ function FaixaNoticias({ noticias, reversa = false }) {
             if (faixa && !faixa.contains(relatedTarget)) faixa.scrollLeft = 0;
           }}
         >
-          <Image src={imagem} alt="" fill sizes="(max-width: 640px) 58vw, max(192px, 19.5vw)" />
-          <div className={styles.conteudo}>
-            <p className={styles.metadados}>
-              {source ?? topics?.[0] ?? "Atualidades"}
-              {date && <span>{date}</span>}
-            </p>
-            <h3>{title}</h3>
-          </div>
+          <ConteudoNoticia noticia={noticia} />
         </Link>
       </li>
     ));
@@ -54,8 +105,14 @@ function FaixaNoticias({ noticias, reversa = false }) {
       data-animada=""
       data-reversa={reversa || undefined}
       style={{ "--duracao-faixa": `${noticias.length * 6}s` }}
+      onPointerLeave={() => setDestaque(null)}
+      onPointerMove={({ currentTarget, target, pointerType }) => {
+        if (pointerType === "mouse" && !currentTarget.querySelector(":focus-visible")) {
+          setDestaque(target.closest("a[data-noticia]"));
+        }
+      }}
     >
-      <div className={styles.trilho}>
+      <div ref={trilhoRef} className={styles.trilho}>
         <ul className={styles.grupo}>{renderizarCards()}</ul>
         <ul className={`${styles.grupo} ${styles.copia}`} aria-hidden="true">
           {renderizarCards(true)}
@@ -66,25 +123,7 @@ function FaixaNoticias({ noticias, reversa = false }) {
 }
 
 export function NoticiasLanding() {
-  const tituloRef = useRef(null);
   const [noticias, setNoticias] = useState([]);
-
-  useLayoutEffect(() => {
-    if (typeof IntersectionObserver !== "function") return;
-
-    const titulo = tituloRef.current;
-    titulo.dataset.underline = "pending";
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        titulo.dataset.underline = "visible";
-      } else if (entry.boundingClientRect.top >= window.innerHeight) {
-        titulo.dataset.underline = "pending";
-      }
-    });
-    observer.observe(titulo);
-
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -112,14 +151,11 @@ export function NoticiasLanding() {
   const segundaFaixa = cards.filter((_, index) => index % 2 === 1);
 
   return (
-    <section id="noticias" aria-labelledby="noticias-titulo" className={styles.secao}>
-      <div className={styles.cabecalho}>
-        <h2 id="noticias-titulo">
-          <span ref={tituloRef} className={annotationStyles.underline}>
-            Notícias em contexto
-          </span>
-        </h2>
-      </div>
+    <section
+      id="noticias"
+      aria-label="Notícias em contexto"
+      className={`${styles.secao} -mt-10 md:-mt-12 lg:-mt-16`}
+    >
       <div className={styles.faixas}>
         <FaixaNoticias noticias={primeiraFaixa} reversa />
         <FaixaNoticias noticias={segundaFaixa} />

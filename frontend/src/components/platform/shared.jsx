@@ -75,7 +75,7 @@ export function Frame({
   return (
     <div
       data-wisen-area={admin ? "admin" : undefined}
-      className="min-h-screen bg-wisen-superficie font-[family-name:var(--font-geist-sans)] text-wisen-titulo"
+      className="min-h-screen bg-wisen-superficie text-wisen-titulo"
     >
       {admin ? <AdminSidebar activeItem={active} /> : <Sidebar activeItem={active} />}
       <main className="relative isolate min-h-screen min-w-0 pt-[76px] sm:ml-[76px] lg:ml-[240px]">

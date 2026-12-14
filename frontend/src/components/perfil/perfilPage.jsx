@@ -228,7 +228,7 @@ export default function PerfilPage({ admin = false } = {}) {
 
   if (admin) {
     return (
-      <section className="relative min-w-0 font-[family-name:var(--font-geist-sans)]">
+      <section className="relative min-w-0">
         <div className="relative z-10 mx-auto w-full max-w-[1600px]">{profileContent}</div>
       </section>
     );
@@ -237,7 +237,7 @@ export default function PerfilPage({ admin = false } = {}) {
   return (
     <div className="min-h-screen">
       <Sidebar activeItem="Configurações" />
-      <main className="relative isolate min-h-screen min-w-0 pt-[156px] bg-wisen-superficie font-[family-name:var(--font-geist-sans)] sm:ml-[76px] sm:pt-[76px] lg:ml-[240px]">
+      <main className="relative isolate min-h-screen min-w-0 pt-[156px] bg-wisen-superficie sm:ml-[76px] sm:pt-[76px] lg:ml-[240px]">
         <ConnectionsBackground />
         <div className="relative z-10 mx-auto w-full max-w-[1600px]">
           <AppTopBar />

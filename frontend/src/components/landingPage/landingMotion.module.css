@@ -1,5 +1,5 @@
 .hero {
-  --opening-handoff: 5050ms;
+  --opening-handoff: 4000ms;
   --scene-image-offset: 0.76;
   --scene-width: max(100cqw, calc(100cqh * 2048 / 1467));
 }
@@ -206,16 +206,16 @@
     }
   }
 
-  [data-reveal-state="visible"] .faqOwl {
+  [data-owl-flight] > .faqOwl {
     animation: owl-flight var(--flight-duration) ease-in-out var(--flight-delay);
   }
 
   /* Keep the shoulders on both layers so the wings stay attached as they rotate. */
-  [data-reveal-state="visible"] .faqOwl > img:first-child {
+  [data-owl-flight] .faqOwl > img:first-child {
     animation: owl-body var(--flight-duration) linear var(--flight-delay);
   }
 
-  [data-reveal-state="visible"] .faqOwlWing {
+  [data-owl-flight] .faqOwlWing {
     display: block;
     visibility: hidden;
     animation: owl-wingbeat calc(var(--flight-duration) / var(--wingbeats)) ease-in-out

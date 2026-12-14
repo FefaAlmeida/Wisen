@@ -1,19 +1,17 @@
 .secao {
   position: relative;
-  isolation: isolate;
   padding-block: clamp(3.5rem, 8vw, 8rem);
 }
 
 .fundo {
   position: absolute;
   z-index: -1;
-  inset-block: -8%;
+  inset-block: calc(-1 * clamp(10rem, 16vw, 15rem));
   inset-inline-start: 50%;
   inline-size: min(100vw, 100rem);
   translate: -50%;
   pointer-events: none;
-  background: radial-gradient(ellipse 60% 55% at 50% 50%, rgb(22 38 68 / 30%), transparent);
-  mask-image: radial-gradient(ellipse 53% 65% at 50% 50%, #000 38%, transparent 100%);
+  background: radial-gradient(ellipse closest-side, rgb(22 38 68 / 30%), transparent);
 }
 
 .luz {
@@ -21,8 +19,14 @@
   inset: 0;
   isolation: isolate;
   background: rgb(145 166 201 / var(--intensidade-luz, 70%));
-  mask-image: radial-gradient(ellipse closest-side, #000 4%, rgb(0 0 0 / 49%) 43%, transparent);
-  mask-size: 54% 150%;
+  mask-image: radial-gradient(
+    ellipse closest-side,
+    #000 4%,
+    rgb(0 0 0 / 49%) 43%,
+    rgb(0 0 0 / 12%) 78%,
+    transparent
+  );
+  mask-size: 54% 82%;
   mask-repeat: no-repeat;
   mask-position: -15% 50%;
   animation: orbita 18s linear infinite;
@@ -45,17 +49,17 @@
   }
 
   12.5% {
-    mask-position: 4% 85%;
+    mask-position: 4% 15%;
     opacity: 0.77;
   }
 
   25% {
-    mask-position: 50% 100%;
+    mask-position: 50% 0%;
     opacity: 0.72;
   }
 
   37.5% {
-    mask-position: 96% 85%;
+    mask-position: 96% 15%;
     opacity: 0.77;
   }
 
@@ -65,17 +69,17 @@
   }
 
   62.5% {
-    mask-position: 96% 15%;
+    mask-position: 96% 85%;
     opacity: 0.96;
   }
 
   75% {
-    mask-position: 50% 0%;
+    mask-position: 50% 100%;
     opacity: 1;
   }
 
   87.5% {
-    mask-position: 4% 15%;
+    mask-position: 4% 85%;
     opacity: 0.96;
   }
 }

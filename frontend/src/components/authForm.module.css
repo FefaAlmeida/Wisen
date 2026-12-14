@@ -90,7 +90,6 @@
 .headline {
   margin: 0 0 20px;
   color: #f5f7fb;
-  font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(38px, 4.3vw, 56px);
   font-weight: 400;
   letter-spacing: -2.2px;
@@ -316,7 +315,6 @@
 }
 
 .onboardingLoading p {
-  font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(24px, 4.5vw, 36px);
   line-height: 1.15;
   text-wrap: balance;

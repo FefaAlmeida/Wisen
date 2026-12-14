@@ -2,11 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { noticiasDeReserva } from "@/data/noticiasLanding";
 import { escolherCapasNoticias } from "@/lib/capas-noticias";
 import { publicDemoPrefix } from "@/lib/public-demo";
 import { requisitar } from "@/services/api";
+import annotationStyles from "./apresentacaoLanding.module.css";
 import styles from "./noticiasLanding.module.css";
 
 const minimoDeCards = 14;
@@ -65,7 +66,25 @@ function FaixaNoticias({ noticias, reversa = false }) {
 }
 
 export function NoticiasLanding() {
+  const tituloRef = useRef(null);
   const [noticias, setNoticias] = useState([]);
+
+  useLayoutEffect(() => {
+    if (typeof IntersectionObserver !== "function") return;
+
+    const titulo = tituloRef.current;
+    titulo.dataset.underline = "pending";
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        titulo.dataset.underline = "visible";
+      } else if (entry.boundingClientRect.top >= window.innerHeight) {
+        titulo.dataset.underline = "pending";
+      }
+    });
+    observer.observe(titulo);
+
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -95,7 +114,11 @@ export function NoticiasLanding() {
   return (
     <section id="noticias" aria-labelledby="noticias-titulo" className={styles.secao}>
       <div className={styles.cabecalho}>
-        <h2 id="noticias-titulo">Notícias em contexto</h2>
+        <h2 id="noticias-titulo">
+          <span ref={tituloRef} className={annotationStyles.underline}>
+            Notícias em contexto
+          </span>
+        </h2>
       </div>
       <div className={styles.faixas}>
         <FaixaNoticias noticias={primeiraFaixa} reversa />

@@ -69,7 +69,6 @@
   z-index: 80;
   width: var(--anchor-width);
   max-width: calc(100vw - 32px);
-  font-family: var(--font-geist-sans), sans-serif;
 }
 
 .popup {

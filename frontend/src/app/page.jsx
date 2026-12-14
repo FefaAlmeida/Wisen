@@ -38,7 +38,7 @@ export default function PaginaLanding() {
         </LandingIntro>
         <BannerImpacto />
 
-        <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-[inherit] px-4 sm:px-6 lg:px-10 xl:px-12">
+        <div className="isolate mx-auto flex w-full max-w-[1360px] flex-col gap-[inherit] px-4 sm:px-6 lg:px-10 xl:px-12">
           <RecursosLanding />
           <div className="relative -mx-[calc(50vw-50%)] w-screen px-4 sm:px-6 lg:px-10 xl:px-12">
             <div className="mx-auto max-w-[1360px]">

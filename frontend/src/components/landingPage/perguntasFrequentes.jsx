@@ -2,7 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { obterPlano } from "@/lib/planos";
 import corujaFaq from "../../../public/coruja-wisen-faq.png";
 import motion from "./landingMotion.module.css";
@@ -36,6 +36,23 @@ const faqs = [
 
 export function PerguntasFrequentes() {
   const [abertoIndex, setAbertoIndex] = useState(null);
+  const owlPerchRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver !== "function") return;
+
+    const perch = owlPerchRef.current;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.intersectionRatio >= 0.95) perch.dataset.owlFlight = "";
+        if (!entry.isIntersecting) delete perch.dataset.owlFlight;
+      },
+      { threshold: [0, 0.95] },
+    );
+
+    observer.observe(perch);
+    return () => observer.disconnect();
+  }, []);
 
   const toggleFaq = (index) => {
     setAbertoIndex((anterior) => (anterior === index ? null : index));
@@ -61,7 +78,11 @@ export function PerguntasFrequentes() {
               Ainda tem <br className="hidden sm:block" />
               perguntas<span className="text-primary">?</span>
             </h2>
-            <div aria-hidden="true" className="pointer-events-none w-20 shrink-0 sm:w-28 xl:w-32">
+            <div
+              ref={owlPerchRef}
+              aria-hidden="true"
+              className="pointer-events-none w-20 shrink-0 sm:w-28 xl:w-32"
+            >
               <div className={motion.faqOwl}>
                 <Image src={corujaFaq} alt="" unoptimized className="h-auto w-full" />
                 <Image

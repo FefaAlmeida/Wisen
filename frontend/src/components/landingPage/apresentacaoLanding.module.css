@@ -82,7 +82,9 @@
   [data-typing="pending"] .circle::before,
   [data-typing="pending"] .circle::after,
   [data-typing="pending"] .underline::before,
-  [data-typing="pending"] .underline::after {
+  [data-typing="pending"] .underline::after,
+  .underline[data-underline="pending"]::before,
+  .underline[data-underline="pending"]::after {
     visibility: hidden;
   }
 
@@ -102,12 +104,26 @@
     animation-delay: 240ms, 480ms;
   }
 
-  [data-typing="complete"] .underline::before {
-    animation: draw-line 180ms 480ms ease-in-out backwards;
+  .underline[data-underline="visible"] {
+    --underline-delay: 0ms;
   }
 
-  [data-typing="complete"] .underline::after {
-    animation: draw-return-line 140ms 660ms ease-out backwards;
+  [data-typing="complete"] .underline::before,
+  .underline[data-underline="visible"]::before {
+    animation: draw-line 180ms var(--underline-delay, 480ms) ease-in-out backwards;
+  }
+
+  [data-typing="complete"] .underline::after,
+  .underline[data-underline="visible"]::after {
+    animation: draw-return-line 140ms calc(var(--underline-delay, 480ms) + 180ms) ease-out backwards;
+  }
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+  .underline[data-underline]::before,
+  .underline[data-underline]::after {
+    visibility: visible;
+    animation: none;
   }
 }
 

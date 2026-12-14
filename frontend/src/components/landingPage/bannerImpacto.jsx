@@ -1,10 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { EffectCreative } from "swiper/modules";
-import { Swiper, SwiperSlide } from "swiper/react";
-import "swiper/css";
-import "swiper/css/effect-creative";
+import { useEffect, useRef } from "react";
 import styles from "./bannerImpacto.module.css";
 
 const diferenciais = [
@@ -24,65 +20,29 @@ const diferenciais = [
   },
 ];
 
-const modulos = [EffectCreative];
-const duracaoDaTransicao = 1550;
-const tempoDeLeitura = 1700;
-const perspectiva = {
-  prev: {
-    translate: ["calc(-1 * var(--distancia-lateral))", "16%", -160],
-    rotate: [8, 40, -28],
-    opacity: 0.52,
-    scale: 0.85,
-  },
-  next: {
-    translate: ["var(--distancia-lateral)", "12%", -120],
-    rotate: [-7, -34, 24],
-    opacity: 0.62,
-    scale: 0.87,
-  },
-};
-// As duas voltas dão espaço para o Swiper reposicionar as cartas fora da área visível.
-const cartas = [...diferenciais, ...diferenciais];
-
 export function BannerImpacto() {
-  const [swiper, setSwiper] = useState(null);
+  const pilhaRef = useRef(null);
 
   useEffect(() => {
-    if (!swiper) return;
-
-    const movimentoReduzido = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const pilha = pilhaRef.current;
     let visivel = false;
-    let temporizador;
-
-    function avancarCarta() {
-      if (swiper.destroyed || !visivel || document.hidden) return;
-
-      const duracao = movimentoReduzido.matches ? 0 : duracaoDaTransicao;
-      swiper.slideNext(duracao);
-      // O próximo avanço independe de o navegador emitir transitionend.
-      temporizador = window.setTimeout(avancarCarta, duracao + tempoDeLeitura);
-    }
 
     function atualizarRotacao() {
-      window.clearTimeout(temporizador);
-      if (visivel && !document.hidden) {
-        temporizador = window.setTimeout(avancarCarta, tempoDeLeitura);
-      }
+      pilha.toggleAttribute("data-girando", visivel && !document.hidden);
     }
 
     const observador = new IntersectionObserver(([entrada]) => {
       visivel = entrada.isIntersecting;
       atualizarRotacao();
     });
-    observador.observe(swiper.el);
+    observador.observe(pilha);
     document.addEventListener("visibilitychange", atualizarRotacao);
 
     return () => {
       observador.disconnect();
       document.removeEventListener("visibilitychange", atualizarRotacao);
-      window.clearTimeout(temporizador);
     };
-  }, [swiper]);
+  }, []);
 
   return (
     <section id="sobre" aria-labelledby="impacto-titulo" className={styles.secao}>
@@ -93,34 +53,16 @@ export function BannerImpacto() {
         </h2>
 
         <div className={styles.baralho} data-scroll-reveal="">
-          <Swiper
-            className={styles.pilha}
-            aria-hidden="true"
-            modules={modulos}
-            effect="creative"
-            creativeEffect={perspectiva}
-            initialSlide={diferenciais.length}
-            centeredSlides
-            loop
-            loopAdditionalSlides={1}
-            loopPreventsSliding={false}
-            allowTouchMove={false}
-            onSwiper={setSwiper}
-          >
-            {cartas.map(({ titulo, descricao }, indice) => (
-              <SwiperSlide
-                key={`${indice < diferenciais.length ? "primeira" : "segunda"}-${titulo}`}
-                className={styles.slide}
-              >
-                <article className={`swiper-slide-transform ${styles.card}`}>
-                  <div className={styles.conteudo}>
-                    <h3>{titulo}</h3>
-                    <p>{descricao}</p>
-                  </div>
-                </article>
-              </SwiperSlide>
+          <div className={styles.pilha} aria-hidden="true" ref={pilhaRef}>
+            {diferenciais.map(({ titulo, descricao }) => (
+              <article key={titulo} className={styles.card}>
+                <div className={styles.conteudo}>
+                  <h3>{titulo}</h3>
+                  <p>{descricao}</p>
+                </div>
+              </article>
             ))}
-          </Swiper>
+          </div>
 
           <ul className="sr-only">
             {diferenciais.map(({ titulo, descricao }) => (

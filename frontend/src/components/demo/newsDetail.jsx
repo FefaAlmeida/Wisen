@@ -81,7 +81,7 @@ export default function NewsDetail({ reading = false, story }) {
   return (
     <div className="min-h-screen bg-wisen-superficie">
       <Sidebar activeItem="Notícias" />
-      <main className="relative isolate min-h-screen min-w-0 pt-[76px] font-[family-name:var(--font-geist-sans)] sm:ml-[76px] lg:ml-[240px]">
+      <main className="relative isolate min-h-screen min-w-0 pt-[76px] sm:ml-[76px] lg:ml-[240px]">
         <ConnectionsBackground fadeTop={false} />
         <AppTopBar />
         <div className={`wisen-container relative z-10 ${styles.page}`}>

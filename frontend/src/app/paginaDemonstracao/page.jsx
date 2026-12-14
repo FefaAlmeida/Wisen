@@ -2,7 +2,7 @@ import { Eye, Layout } from "lucide-react";
 
 export default function PaginaDemonstracao() {
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-muted font-sans text-foreground">
+    <div className="min-h-screen flex flex-col justify-between bg-muted text-foreground">
       {/* Área Principal de Teste / Demonstração */}
       <main className="flex-1 p-6 md:p-12 max-w-5xl mx-auto w-full space-y-8">
         {/* Banner de Teste */}

@@ -3,7 +3,7 @@ import styles from "./authForm.module.css";
 
 export function AuthBackdrop({ children }) {
   return (
-    <div className="relative isolate min-h-svh overflow-hidden font-[family-name:var(--font-geist-sans)]">
+    <div className="relative isolate min-h-svh overflow-hidden">
       <div
         aria-hidden="true"
         className="absolute inset-0 -z-20 bg-cover bg-[position:center_top] bg-no-repeat"

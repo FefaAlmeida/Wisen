@@ -62,15 +62,34 @@ test("a mesma Terra gira na abertura e se encaixa na apresentação", async ({ p
   expect(await page.evaluate(() => window.scrollY)).toBe(scrollPosition);
 });
 
-test("a abertura desenha a logo oficial depois da Terra", async ({ page }) => {
+test("a abertura termina o W primeiro e desenha a logo em 1,32 segundo", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "domcontentloaded" });
 
   const opening = page.locator("[data-landing-opening]");
   const logo = page.locator("[data-opening-logo]");
-  const stroke = logo.locator('[data-logo-part="w-left"] path');
+  const monogram = logo.locator("svg");
+  const left = monogram.locator('[data-logo-stroke="w-left"]');
+  const right = monogram.locator('[data-logo-stroke="w-right"]');
+  const iTop = monogram.locator('[data-logo-stroke="i-top"]');
+  const curve = monogram.locator('[data-logo-stroke="curve"]');
+  const dot = monogram.locator('[data-logo-stroke="dot"]');
   await expect(opening).toBeVisible();
-  await expect(stroke).toHaveCSS("opacity", "0");
   await expect(opening).toHaveAttribute("data-logo-ready", "");
+  await expect(monogram.locator("image")).toHaveAttribute(
+    "href",
+    "/abertura-wisen/logo-wisen.webp",
+  );
+  const duration = await monogram.evaluate((element) => {
+    const timings = element
+      .getAnimations({ subtree: true })
+      .map(({ effect }) => effect.getTiming());
+    return (
+      Math.max(...timings.map(({ delay, duration }) => delay + duration)) -
+      Math.min(...timings.map(({ delay }) => delay))
+    );
+  });
+  expect(duration).toBe(1320);
 
   const seekLogo = (time) =>
     logo.evaluate((element, time) => {
@@ -79,23 +98,22 @@ test("a abertura desenha a logo oficial depois da Terra", async ({ page }) => {
         animation.currentTime = time;
       }
     }, time);
-  await seekLogo(2700);
+  await seekLogo(2400);
+  await expect(left).toHaveCSS("opacity", "0");
+  await expect(right).toHaveCSS("opacity", "0");
+  await seekLogo(2701);
+  await expect(left).toHaveCSS("stroke-dashoffset", "0.5px");
+  await expect(right).toHaveCSS("stroke-dashoffset", "0.5px");
+  await expect(dot).toHaveCSS("opacity", "0");
+  await seekLogo(3000);
+  await expect(left).toHaveCSS("stroke-dashoffset", "0px");
+  await expect(right).toHaveCSS("stroke-dashoffset", "0px");
+  await expect(iTop).toHaveCSS("opacity", "0");
+  await expect(curve).toHaveCSS("opacity", "0");
+  await expect(dot).toHaveCSS("opacity", "0");
+  await seekLogo(3775);
+  await expect(dot).toHaveCSS("stroke-dashoffset", "0px");
   await expect(logo).toHaveCSS("opacity", "1");
-  const remainingInk = await stroke.evaluate((path) =>
-    Number.parseFloat(getComputedStyle(path).strokeDashoffset),
-  );
-  expect(remainingInk).toBeGreaterThan(0);
-  expect(remainingInk).toBeLessThan(1);
-  await expect(stroke).toHaveCSS("stroke-width", "0.85px");
-  await expect(logo.locator("image")).toHaveAttribute("href", "/abertura-wisen/logo-wisen.webp");
-  await expect(logo.locator("mask rect")).toHaveCount(0);
-  await seekLogo(3435);
-  await expect(logo.locator('[data-logo-part="w-left"] use')).toHaveCSS("opacity", "1");
-  await expect(logo.locator('[data-logo-part="w-right"] use')).toHaveCSS("opacity", "1");
-  await expect(logo.locator('[data-logo-part="i-top"] path')).toHaveCSS("opacity", "0");
-  await seekLogo(4085);
-  await expect(logo.locator('[data-logo-part="i-base"] use')).toHaveCSS("opacity", "1");
-  await expect(logo.locator('[data-logo-part="curve"] path')).toHaveCSS("opacity", "0");
 });
 
 test("a abertura segue com a Terra estática se o mapa falhar", async ({ page }) => {

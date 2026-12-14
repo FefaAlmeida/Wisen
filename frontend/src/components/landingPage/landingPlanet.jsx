@@ -85,14 +85,14 @@ export function LandingPlanet({ openingPlaying, openingFinished }) {
     let animation;
     let lastFrame;
     let render;
-    let speed = element.hasAttribute("data-earth-centered") ? openingSpeed : 1;
 
     function tick(time) {
       if (lastFrame === undefined || time - lastFrame >= 30) {
         const delta = lastFrame === undefined ? 0 : Math.min(time - lastFrame, 64);
-        const target = element.hasAttribute("data-earth-centered") ? openingSpeed : 1;
-        speed += (target - speed) * (1 - Math.exp(-delta / 200));
-        elapsed.current += delta * speed;
+        const inOpening =
+          element.hasAttribute("data-earth-centered") ||
+          element.hasAttribute("data-earth-traveling");
+        elapsed.current += delta * (inOpening ? openingSpeed : 1);
         render(elapsed.current);
         lastFrame = time;
       }

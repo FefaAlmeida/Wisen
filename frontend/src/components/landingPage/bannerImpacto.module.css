@@ -37,46 +37,22 @@
   padding-inline: 0.5rem;
 }
 
-.baralho .pilha {
-  --distancia-lateral: clamp(11rem, 38vw, 46rem);
-  --intervalo: 3s;
+.pilha {
+  --distancia-lateral: clamp(4.25rem, 27vw, 32rem);
+  --intervalo: 2.6s;
   --duracao-giro: calc(var(--intervalo) * 3);
-  --cartao-direita: translate(var(--distancia-lateral), 1.5rem) rotate(24deg) scale(0.87);
-  --cartao-esquerda: translate(calc(-1 * var(--distancia-lateral)), 2rem) rotate(-28deg) scale(0.85);
-  position: relative;
-  overflow: visible;
-  padding-bottom: 3rem;
-}
-
-.slide {
-  --atraso: calc(var(--intervalo) * -0.4);
-}
-
-.pilha .slide {
-  display: flex;
-  height: auto;
-  overflow: visible;
-}
-
-.pilha:not([class~="swiper-initialized"]) [class~="swiper-wrapper"] {
+  --impulso: cubic-bezier(0.5, 0, 0.35, 1);
+  --chegada: cubic-bezier(0.2, 0.75, 0.25, 1);
+  --centro: translate3d(0, 0, 0);
+  --direita: translate3d(var(--distancia-lateral), 1.45rem, -3rem) rotateY(-10deg) rotateZ(16deg)
+    scale(0.9);
+  --esquerda: translate3d(calc(-1 * var(--distancia-lateral)), 1.45rem, -3rem) rotateY(10deg)
+    rotateZ(-16deg) scale(0.9);
   display: grid;
-}
-
-.pilha:not([class~="swiper-initialized"]) .slide {
-  grid-area: 1 / 1;
-}
-
-.pilha:not([class~="swiper-initialized"]) .slide:nth-child(n + 4) {
-  display: none;
-}
-
-.pilha[class~="swiper-initialized"]
-  .slide:not(
-    [class~="swiper-slide-active"],
-    [class~="swiper-slide-prev"],
-    [class~="swiper-slide-next"]
-  ) {
-  visibility: hidden;
+  position: relative;
+  isolation: isolate;
+  perspective: 75rem;
+  padding-bottom: 3rem;
 }
 
 .pilha::before {
@@ -89,10 +65,11 @@
   pointer-events: none;
 }
 
-.pilha .card {
+.card {
+  --atraso: 0s;
+  grid-area: 1 / 1;
   position: relative;
   display: flex;
-  width: 100%;
   min-height: clamp(13rem, 31vw, 16rem);
   align-items: center;
   padding: clamp(1.25rem, 4vw, 3rem);
@@ -100,19 +77,25 @@
   border-radius: 1.5rem;
   background: linear-gradient(125deg, #52668f3d, #91aee522), #101b2e;
   box-shadow: 0 18px 38px #05081150;
-  transition-timing-function: cubic-bezier(0.46, 0.08, 0.28, 1);
+  animation:
+    abrir-leque var(--duracao-giro) linear var(--atraso) infinite paused,
+    ordenar var(--duracao-giro) step-end var(--atraso) infinite paused;
 }
 
-.slide:nth-child(2) {
-  --atraso: calc(var(--intervalo) * -2.4);
+.card:nth-child(2) {
+  --atraso: calc(var(--intervalo) * -2);
 }
 
-.slide:nth-child(3) {
-  --atraso: calc(var(--intervalo) * -1.4);
+.card:nth-child(3) {
+  --atraso: calc(-1 * var(--intervalo));
+}
+
+.pilha[data-girando] .card {
+  animation-play-state: running;
 }
 
 @supports (backdrop-filter: blur(1px)) {
-  .pilha .card {
+  .card {
     background: linear-gradient(125deg, #52668f38, #91aee518), #101b2eae;
     backdrop-filter: blur(20px) saturate(140%);
   }
@@ -134,96 +117,85 @@
   line-height: 1.55;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .pilha:not([class~="swiper-initialized"]) .slide {
-    animation:
-      embaralhar var(--duracao-giro) var(--atraso) infinite linear,
-      ordenar var(--duracao-giro) var(--atraso) infinite step-end;
+/* A mesma carta vai do centro à direita, passa por trás até a esquerda e volta ao centro. */
+@keyframes abrir-leque {
+  from,
+  8% {
+    transform: var(--centro);
+    opacity: 1;
+    filter: brightness(1);
+    animation-timing-function: var(--impulso);
   }
-}
 
-/* Cada terço do ciclo leva a carta da direita à frente, da frente ao fundo ou do fundo à direita. */
-@keyframes embaralhar {
-  from {
-    transform: var(--cartao-direita);
+  19.6667% {
+    transform: translate3d(calc(var(--distancia-lateral) * 1.21), 1.8rem, -1.75rem) rotateY(-22deg)
+      rotateZ(29deg) scale(0.91);
+    opacity: 0.76;
+    filter: brightness(0.72);
+    animation-timing-function: var(--chegada);
+  }
+
+  28%,
+  38% {
+    transform: var(--direita);
+    opacity: 0.72;
+    filter: brightness(0.64);
+    animation-timing-function: var(--chegada);
+  }
+
+  43.6667% {
+    transform: translate3d(calc(var(--distancia-lateral) * 1.21), -2.6rem, -6.9rem) rotateY(42deg)
+      rotateZ(32deg) scale(0.9);
     opacity: 0.62;
-    animation-timing-function: ease-in-out;
+    filter: brightness(0.56);
+    animation-timing-function: var(--impulso);
   }
 
-  12.5% {
-    transform: translate(0.5rem, -0.2rem) rotate(0.4deg);
-    opacity: 1;
+  52.3333% {
+    transform: translate3d(calc(var(--distancia-lateral) * -0.96), -3.6rem, -7.5rem) rotateY(-36deg)
+      rotateZ(-30deg) scale(0.86);
+    opacity: 0.62;
+    filter: brightness(0.56);
+    animation-timing-function: var(--chegada);
   }
 
-  33.3333% {
-    transform: none;
-    opacity: 1;
-    animation-timing-function: ease-in-out;
+  60%,
+  77.6667% {
+    transform: var(--esquerda);
+    opacity: 0.72;
+    filter: brightness(0.64);
+    animation-timing-function: var(--chegada);
   }
 
-  47% {
-    transform: var(--cartao-esquerda);
-    opacity: 0.52;
+  83.3333% {
+    transform: translate3d(calc(var(--distancia-lateral) * -1.2), 1rem, -0.4rem) rotateY(20deg)
+      rotateZ(-30deg) scale(0.95);
+    opacity: 0.82;
+    filter: brightness(0.76);
+    animation-timing-function: var(--impulso);
   }
 
-  58% {
-    transform: var(--cartao-esquerda);
-    opacity: 0;
-  }
-
-  66.6667% {
-    transform: translateY(2rem) scale(0.72);
-    opacity: 0;
-  }
-
-  90% {
-    transform: var(--cartao-direita);
-    opacity: 0;
-  }
-
+  98.3333%,
   to {
-    transform: var(--cartao-direita);
-    opacity: 0.62;
+    transform: var(--centro);
+    opacity: 1;
+    filter: brightness(1);
   }
 }
 
 @keyframes ordenar {
   from,
-  87%,
+  85%,
   to {
-    z-index: 2;
-  }
-
-  6% {
     z-index: 3;
   }
 
-  33.3333% {
-    z-index: 4;
+  17.3333%,
+  77.6667% {
+    z-index: 2;
   }
 
-  42% {
+  38% {
     z-index: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pilha:not([class~="swiper-initialized"]) .slide {
-    animation: trocar var(--duracao-giro) var(--atraso) infinite step-end;
-  }
-
-  .pilha .card {
-    transition: none;
-  }
-}
-
-@keyframes trocar {
-  from {
-    opacity: 1;
-  }
-
-  33.3333%,
-  to {
-    opacity: 0;
   }
 }

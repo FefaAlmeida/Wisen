@@ -15,7 +15,7 @@ export default function Home({ previewNews }) {
   return (
     <div className="min-h-screen">
       <HomeClientNavigation />
-      <main className="relative isolate min-h-screen min-w-0 pt-[76px] bg-wisen-superficie font-[family-name:var(--font-geist-sans)] sm:ml-[76px] lg:ml-[240px]">
+      <main className="relative isolate min-h-screen min-w-0 pt-[76px] bg-wisen-superficie sm:ml-[76px] lg:ml-[240px]">
         <ConnectionsBackground />
         <div className="relative z-10 mx-auto w-full max-w-[1600px]">
           <div className="wisen-container pt-7">

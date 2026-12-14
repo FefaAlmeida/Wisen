@@ -9,7 +9,7 @@
 
 .cabecalho {
   max-width: 85rem;
-  margin: 0 auto 1.125rem;
+  margin: 0 auto clamp(1.75rem, 3vw, 2.5rem);
   padding-inline: var(--respiro);
 }
 

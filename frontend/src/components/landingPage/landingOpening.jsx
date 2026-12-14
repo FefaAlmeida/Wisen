@@ -3,47 +3,60 @@ import { preload } from "react-dom";
 import styles from "./landingOpening.module.css";
 
 const logo = "/abertura-wisen/logo-wisen.webp";
+const wTiming = { delay: 0, duration: 502 };
 
-// Outlines follow the separate shapes in the official monogram.
-const logoParts = [
+// Each pen path reveals the original artwork inside its letter's silhouette.
+const logoStrokes = [
   {
     name: "w-left",
-    d: "M16 65H85C72 69 66 75 69 85L111.5 191 133.5 152V163.5L97.5 232H96L76.5 174.5 41 89.5C34 76 27 70 16 67Z",
-    delay: 0,
-    duration: 420,
+    outline:
+      "M16 65H85C72 69 66 75 69 85L111.5 191 133.5 152V163.5L97.5 232H96L76.5 174.5 41 89.5C34 76 27 70 16 67Z",
+    path: "M23 65H66L55 81L101 218L128 155",
+    width: 43,
+    ...wTiming,
   },
   {
     name: "w-right",
-    d: "M210 65H284V67C269 69 257 80 252.5 92 242 120 235 145 234.5 157V232.5H222.5L196.5 193.5C198 174 193 161 193 152L228 199.5V84C228 75 220 69 210 66.5Z",
-    delay: 520,
-    duration: 370,
+    outline:
+      "M210 65H284V67C269 69 257 80 252.5 92 242 120 235 145 234.5 157V232.5H222.5L196.5 193.5C198 174 193 161 193 152L228 199.5V84C228 75 220 69 210 66.5Z",
+    path: "M278 65H231L244 86L239 154L228 218L196 171",
+    width: 43,
+    ...wTiming,
   },
   {
     name: "i-top",
-    d: "M126.5 69H174.5L173.5 71C165 72 161 74 161 79L160.5 128.5 139.5 119.5 139 78C138 74 133 72 126.5 71Z",
-    delay: 990,
-    duration: 230,
-    gold: true,
+    outline:
+      "M126.5 69H174.5L173.5 71C165 72 161 74 161 79L160.5 128.5 139.5 119.5 139 78C138 74 133 72 126.5 71Z",
+    path: "M150 67L150 125",
+    width: 52,
+    delay: 572,
+    duration: 163,
   },
   {
     name: "i-base",
-    d: "M139.5 152.5L160.5 163.5 161 221.5C162 227 170 230 177.5 231V233.5L121.5 232.5 122.5 230.5C131 230 139 226 139 220Z",
-    delay: 1320,
-    duration: 220,
-    gold: true,
+    outline:
+      "M139.5 152.5L160.5 163.5 161 221.5C162 227 170 230 177.5 231V233.5L121.5 232.5 122.5 230.5C131 230 139 226 139 220Z",
+    path: "M150 154L150 233",
+    width: 58,
+    delay: 726,
+    duration: 180,
   },
   {
     name: "curve",
-    d: "M129.5 79L130.5 80.5C119 85 114 97 116 104 119 117 145 124 160.5 133 175 141 188 155 192 169.5 200 194 189 217 165 226 177 216 185 205 183.5 189 181 166 139 151 116 135 99 123 95 108 107 93 113 86 121 82 129.5 79Z",
-    delay: 1640,
-    duration: 440,
+    outline:
+      "M129.5 79L130.5 80.5C119 85 114 97 116 104 119 117 145 124 160.5 133 175 141 188 155 192 169.5 200 194 189 217 165 226 177 216 185 205 183.5 189 181 166 139 151 116 135 99 123 95 108 107 93 113 86 121 82 129.5 79Z",
+    path: "M131 79C114 90 96 104 115 122C133 141 179 146 187 181C195 205 179 219 165 227",
+    width: 28,
+    delay: 871,
+    duration: 317,
   },
   {
     name: "dot",
-    d: "M150 32.5A14.5 14.5 0 1 1 150 61.5 14.5 14.5 0 1 1 150 32.5Z",
-    delay: 2180,
-    duration: 180,
-    gold: true,
+    outline: "M150 32.5A14.5 14.5 0 1 1 150 61.5 14.5 14.5 0 1 1 150 32.5Z",
+    path: "M150 33L150 60",
+    width: 31,
+    delay: 1201,
+    duration: 119,
   },
 ];
 
@@ -55,34 +68,39 @@ function OpeningLogo() {
       <svg viewBox="0 0 300 274.16" className={styles.monogram} aria-hidden="true">
         <defs>
           <image id={artwork} href={logo} width="300" height="274.16" />
-          {logoParts.map(({ name, d }) => (
+          {logoStrokes.map(({ name, outline }) => (
+            <clipPath key={name} id={`${artwork}-${name}-clip`}>
+              <path d={outline} />
+            </clipPath>
+          ))}
+          {logoStrokes.map(({ name, path, width, delay, duration }) => (
             <mask
               key={name}
-              id={`${artwork}-${name}`}
+              id={`${artwork}-${name}-ink`}
               maskUnits="userSpaceOnUse"
               x="0"
               y="0"
               width="300"
               height="274.16"
             >
-              <path d={d} fill="white" stroke="white" strokeWidth="2.6" strokeLinejoin="round" />
+              <path
+                className={styles.pen}
+                data-logo-stroke={name}
+                d={path}
+                pathLength="1"
+                strokeWidth={width}
+                style={{ "--pen-delay": `${delay}ms`, "--pen-duration": `${duration}ms` }}
+              />
             </mask>
           ))}
         </defs>
-        {logoParts.map(({ name, d, delay, duration, gold }) => (
-          <g
+        {logoStrokes.map(({ name }) => (
+          <use
             key={name}
-            data-logo-part={name}
-            style={{ "--ink-delay": `${delay}ms`, "--ink-duration": `${duration}ms` }}
-            color={gold ? "#eaca75" : "#eceff7"}
-          >
-            <use
-              href={`#${artwork}`}
-              mask={`url(#${artwork}-${name})`}
-              className={styles.inkFill}
-            />
-            <path d={d} pathLength="1" className={styles.inkTrace} />
-          </g>
+            href={`#${artwork}`}
+            clipPath={`url(#${artwork}-${name}-clip)`}
+            mask={`url(#${artwork}-${name}-ink)`}
+          />
         ))}
       </svg>
     </div>

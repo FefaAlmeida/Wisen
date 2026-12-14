@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import HeroBackground from "./heroBackground";
 import motion from "./landingMotion.module.css";
 import { LandingNavbar } from "./landingNavbar";
@@ -12,10 +12,9 @@ function scrollProgress(value) {
   return progress * progress * (3 - 2 * progress);
 }
 
-export function HeroLanding() {
+export function HeroLanding({ openingPlaying, onOpeningPlay, onOpeningFinish }) {
   const headerRef = useRef(null);
   const heroRef = useRef(null);
-  const [openingPlaying, setOpeningPlaying] = useState(false);
 
   useEffect(() => {
     const header = headerRef.current;
@@ -58,7 +57,7 @@ export function HeroLanding() {
       data-opening-playing={openingPlaying ? "" : undefined}
       className={`${motion.hero} relative w-full overflow-x-clip bg-wisen-landing`}
     >
-      <LandingOpening onPlay={setOpeningPlaying} />
+      <LandingOpening onPlay={onOpeningPlay} onFinish={onOpeningFinish} />
 
       <HeroBackground />
 

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+﻿import { expect, test } from "@playwright/test";
 
 test("recarregar no rodapé mostra a abertura sobre a posição restaurada", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -30,39 +30,56 @@ test("recarregar no rodapé mostra a abertura sobre a posição restaurada", asy
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(scrollPosition, 0);
 });
 
-test("a Terra gira e traça conexões antes de desenhar a logo oficial", async ({ page }) => {
+test("a mesma Terra gira na abertura e se encaixa na apresentação", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  await page.reload({ waitUntil: "domcontentloaded" });
+  const opening = page.locator("[data-landing-opening]");
+  const planet = page.locator("[data-landing-planet]");
+  const globe = planet.locator("canvas");
+  const getFrame = () => globe.evaluate((canvas) => canvas.toDataURL());
+
+  await expect(opening).toBeVisible();
+  await expect(planet).toHaveAttribute("data-earth-centered", "");
+  await expect(planet).toHaveAttribute("data-earth-ready", "");
+  const initialFrame = await getFrame();
+  await expect.poll(getFrame).not.toBe(initialFrame);
+
+  const originalGlobe = await globe.elementHandle();
+  await page.getByRole("region", { name: "Sobre nós" }).evaluate((section) => {
+    section.scrollIntoView({ block: "center", behavior: "instant" });
+  });
+  const scrollPosition = await page.evaluate(() => window.scrollY);
+  await expect(planet).toHaveAttribute("data-earth-traveling", "");
+  await expect(planet).not.toHaveAttribute("data-earth-centered");
+  expect(await planet.evaluate((element) => getComputedStyle(element).transform)).not.toBe("none");
+
+  await expect(planet).not.toHaveAttribute("data-earth-traveling");
+  await expect(opening).toBeHidden({ timeout: 7000 });
+  await expect(planet).not.toHaveAttribute("data-earth-overlay");
+  await expect(globe).toBeInViewport();
+  expect(await globe.evaluate((canvas, original) => canvas === original, originalGlobe)).toBe(true);
+  const landedFrame = await getFrame();
+  await expect.poll(getFrame).not.toBe(landedFrame);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrollPosition);
+});
+
+test("a abertura desenha a logo oficial depois da Terra", async ({ page }) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" });
 
   const opening = page.locator("[data-landing-opening]");
-  const planet = opening.locator("[data-opening-planet]");
-  const globe = planet.locator("video");
-  const logo = opening.locator("[data-opening-logo]");
+  const logo = page.locator("[data-opening-logo]");
   const stroke = logo.locator('[data-logo-part="w-left"] path');
   await expect(opening).toBeVisible();
-  await expect(globe).toHaveJSProperty("paused", false);
-  const getFrame = () =>
-    globe.evaluate((video) => {
-      const frame = document.createElement("canvas");
-      frame.width = frame.height = 64;
-      frame.getContext("2d").drawImage(video, 0, 0, 64, 64);
-      return frame.toDataURL();
-    });
-  const initialFrame = await getFrame();
   await expect(stroke).toHaveCSS("opacity", "0");
-  await expect.poll(() => globe.evaluate((video) => video.currentTime)).toBeGreaterThan(0.9);
-  expect(await getFrame()).not.toBe(initialFrame);
-
   await expect(opening).toHaveAttribute("data-logo-ready", "");
-  const seekOpening = (time) =>
-    opening.evaluate((element, time) => {
+
+  const seekLogo = (time) =>
+    logo.evaluate((element, time) => {
       for (const animation of element.getAnimations({ subtree: true })) {
         animation.pause();
         animation.currentTime = time;
       }
     }, time);
-  await seekOpening(2700);
-  await expect(planet).toHaveCSS("opacity", "0");
+  await seekLogo(2700);
   await expect(logo).toHaveCSS("opacity", "1");
   const remainingInk = await stroke.evaluate((path) =>
     Number.parseFloat(getComputedStyle(path).strokeDashoffset),
@@ -72,57 +89,48 @@ test("a Terra gira e traça conexões antes de desenhar a logo oficial", async (
   await expect(stroke).toHaveCSS("stroke-width", "0.85px");
   await expect(logo.locator("image")).toHaveAttribute("href", "/abertura-wisen/logo-wisen.webp");
   await expect(logo.locator("mask rect")).toHaveCount(0);
-  await seekOpening(3435);
+  await seekLogo(3435);
   await expect(logo.locator('[data-logo-part="w-left"] use')).toHaveCSS("opacity", "1");
   await expect(logo.locator('[data-logo-part="w-right"] use')).toHaveCSS("opacity", "1");
   await expect(logo.locator('[data-logo-part="i-top"] path')).toHaveCSS("opacity", "0");
-  await seekOpening(4085);
+  await seekLogo(4085);
   await expect(logo.locator('[data-logo-part="i-base"] use')).toHaveCSS("opacity", "1");
   await expect(logo.locator('[data-logo-part="curve"] path')).toHaveCSS("opacity", "0");
-
-  await opening.evaluate((element) => {
-    for (const animation of element.getAnimations({ subtree: true })) animation.finish();
-  });
-  await expect(opening).toBeHidden();
 });
 
-test("o recarregamento revela a logo se o vídeo da Terra não carrega", async ({ page }) => {
-  await page.goto("/");
-  const releaseVideo = Promise.withResolvers();
-  await page.route(/\/abertura-wisen\/terra-3d\.(?:mp4|webm)$/, async (route) => {
-    await releaseVideo.promise;
-    await route.continue();
-  });
+test("a abertura segue com a Terra estática se o mapa falhar", async ({ page }) => {
+  await page.route("**/landing-mapa-terra.webp", (route) => route.abort());
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const opening = page.locator("[data-landing-opening]");
+  const planet = page.locator("[data-landing-planet]");
 
-  try {
-    await page.reload({ waitUntil: "domcontentloaded" });
-    const opening = page.locator("[data-landing-opening]");
-    await expect(opening).toBeVisible();
-    await expect(opening.locator("[data-opening-planet]")).toBeHidden();
-    releaseVideo.resolve();
-    await expect(opening).toHaveAttribute("data-logo-ready", "");
-    await expect(opening).toBeHidden();
-    await expect(page.getByRole("heading", { name: /Entenda o mundo/ })).toBeVisible();
-  } finally {
-    releaseVideo.resolve();
-  }
+  await expect(opening).toBeVisible();
+  await expect(planet).toHaveAttribute("data-earth-centered", "");
+  await expect(planet).toHaveCSS("background-image", /terra-conexoes\.webp/);
+  await expect(opening).toHaveAttribute("data-logo-ready", "");
+  await expect(opening).toBeHidden({ timeout: 7000 });
+  await expect(page.getByRole("heading", { name: /Entenda o mundo/ })).toBeVisible();
 });
 
-test("com movimento reduzido, a Terra fica estática e a logo ainda é desenhada", async ({
+test("com movimento reduzido, a Terra continua girando na abertura e na apresentação", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const opening = page.locator("[data-landing-opening]");
-  await expect(opening).toBeVisible();
-  const globe = opening.locator("video");
-  await expect(opening).toHaveAttribute("data-planet-still", "");
-  await expect(globe).toBeHidden();
+  const planet = page.locator("[data-landing-planet]");
+  const globe = planet.locator("canvas");
+  const getFrame = () => globe.evaluate((canvas) => canvas.toDataURL());
 
-  const logo = opening.locator("[data-opening-logo]");
-  const stroke = logo.locator('[data-logo-part="w-left"] path');
-  await expect(stroke).toHaveCSS("opacity", "0");
-  await expect(stroke).toHaveCSS("opacity", "1");
-  await expect(globe).toHaveJSProperty("currentTime", 0);
-  await expect(opening).toBeHidden();
+  await expect(opening).toBeVisible();
+  await expect(planet).toHaveAttribute("data-earth-centered", "");
+  await expect(planet).toHaveCSS("animation-name", "none");
+  await expect(planet).toHaveAttribute("data-earth-ready", "");
+  const initialFrame = await getFrame();
+  await expect.poll(getFrame).not.toBe(initialFrame);
+  await expect(planet).toHaveAttribute("data-earth-traveling", "");
+  await expect(opening).toBeHidden({ timeout: 7000 });
+  await planet.scrollIntoViewIfNeeded();
+  const landedFrame = await getFrame();
+  await expect.poll(getFrame).not.toBe(landedFrame);
 });

@@ -3,7 +3,6 @@ import { preload } from "react-dom";
 import styles from "./landingOpening.module.css";
 
 const logo = "/abertura-wisen/logo-wisen.webp";
-const earthClip = "/abertura-wisen/terra-3d";
 
 // Outlines follow the separate shapes in the official monogram.
 const logoParts = [
@@ -52,7 +51,7 @@ function OpeningLogo() {
   const artwork = useId();
 
   return (
-    <div className={styles.logo} data-opening-logo>
+    <div className={styles.logo} data-opening-logo aria-hidden="true">
       <svg viewBox="0 0 300 274.16" className={styles.monogram} aria-hidden="true">
         <defs>
           <image id={artwork} href={logo} width="300" height="274.16" />
@@ -90,31 +89,17 @@ function OpeningLogo() {
   );
 }
 
-export function LandingOpening({ onPlay }) {
+export function LandingOpening({ onPlay, onFinish }) {
   const opening = useRef(null);
-  const globe = useRef(null);
 
   preload(logo, { as: "image", fetchPriority: "high" });
 
   useEffect(() => {
     const element = opening.current;
-    const video = globe.current;
     const controller = new AbortController();
     const { signal } = controller;
     const reloading = performance.getEntriesByType("navigation")[0]?.type === "reload";
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let unavailable = false;
-    let starting = false;
     let logoReady = false;
-
-    if (still) element.dataset.planetStill = "";
-
-    const finish = (showPlanet) => {
-      controller.abort();
-      clearTimeout(artworkTimeout);
-      if (!showPlanet) element.dataset.planetUnavailable = "";
-      onPlay(true);
-    };
 
     const startWhenVisible = () => {
       if (
@@ -126,41 +111,17 @@ export function LandingOpening({ onPlay }) {
         return;
       }
 
-      if (still || unavailable) {
-        finish(still);
-        return;
-      }
-      if (starting || video.readyState < HTMLMediaElement.HAVE_ENOUGH_DATA) return;
-      starting = true;
-      video.play().then(() => {
-        if (signal.aborted) {
-          video.pause();
-          return;
-        }
-        finish(true);
-      }, skipPlanet);
+      controller.abort();
+      clearTimeout(artworkTimeout);
+      onPlay(true);
     };
 
-    function skipPlanet() {
-      if (signal.aborted) return;
-      unavailable = true;
-      startWhenVisible();
-    }
     const artworkTimeout = window.setTimeout(() => {
-      if (logoReady) skipPlanet();
-      else controller.abort();
+      if (!logoReady) controller.abort();
     }, 2700);
 
     document.addEventListener("visibilitychange", startWhenVisible, { signal });
     window.addEventListener("scroll", startWhenVisible, { passive: true, signal });
-    video.addEventListener("canplaythrough", startWhenVisible, { signal });
-    video.addEventListener("error", skipPlanet, { signal });
-    if (!still) {
-      video.muted = true;
-      video.preload = "auto";
-      video.load();
-    }
-    startWhenVisible();
 
     const logoImage = new window.Image();
     logoImage.src = logo;
@@ -177,19 +138,19 @@ export function LandingOpening({ onPlay }) {
     return () => {
       controller.abort();
       clearTimeout(artworkTimeout);
-      video.pause();
     };
   }, [onPlay]);
 
   return (
-    <div ref={opening} className={styles.opening} data-landing-opening aria-hidden="true">
-      <div className={styles.planet} data-opening-planet>
-        <video ref={globe} className={styles.globe} preload="none" muted playsInline>
-          <source src={`${earthClip}.mp4`} type="video/mp4" />
-          <source src={`${earthClip}.webm`} type="video/webm" />
-        </video>
-      </div>
+    <>
+      <div
+        ref={opening}
+        className={styles.opening}
+        data-landing-opening
+        aria-hidden="true"
+        onAnimationEnd={() => onFinish(true)}
+      />
       <OpeningLogo />
-    </div>
+    </>
   );
 }

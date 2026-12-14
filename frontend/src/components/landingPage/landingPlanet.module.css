@@ -1,4 +1,4 @@
-.bridge {
+﻿.bridge {
   display: grid;
   place-items: center;
 }
@@ -11,28 +11,59 @@
   aspect-ratio: 1280 / 830;
 }
 
-.fallback {
-  display: none;
-  width: 100%;
-  height: auto;
-  mask-image: radial-gradient(ellipse 50% 70% at center, #000 68%, transparent 100%);
+.planet {
+  position: absolute;
+  display: grid;
+  width: 60%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 0 0 1.75rem #2285cf47;
+  pointer-events: none;
+}
+
+.planet:not([data-earth-ready]) {
+  background: #13233a url("/abertura-wisen/terra-conexoes.webp") center / cover;
+}
+
+.planet[data-earth-centered] {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: min(64vw, 55svh, 22rem);
+  translate: -50% -50%;
+  animation: planet-enter 360ms ease-out both;
+}
+
+.planet[data-earth-overlay] {
+  z-index: 31;
+}
+
+main:has(> [data-opening-playing] :focus-visible)
+  .planet:is([data-earth-centered], [data-earth-traveling]) {
+  visibility: hidden;
 }
 
 .globe {
-  position: absolute;
-  width: 60%;
-  height: auto;
-  border-radius: 50%;
-  box-shadow: 0 0 1.75rem #2285cf47;
-  filter: brightness(1.14) saturate(1.14);
-  opacity: 0;
-}
-
-.visual[data-earth-ready] .globe {
-  opacity: 1;
-  transition: opacity 280ms ease-out;
-}
-
-.visual[data-earth-fallback] .fallback {
   display: block;
+  width: 100%;
+  height: auto;
+  filter: brightness(1.14) saturate(1.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planet[data-earth-centered] {
+    animation: none;
+  }
+}
+
+@keyframes planet-enter {
+  from {
+    opacity: 0;
+    scale: 0.88;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
+  }
 }

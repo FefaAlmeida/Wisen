@@ -3,8 +3,7 @@ import { Footer } from "@/components/footer";
 import { ApresentacaoLanding } from "@/components/landingPage/apresentacaoLanding";
 import { BannerImpacto } from "@/components/landingPage/bannerImpacto";
 import { DepoimentosLanding } from "@/components/landingPage/depoimentosLanding";
-import { HeroLanding } from "@/components/landingPage/heroLanding";
-import { LandingPlanet } from "@/components/landingPage/landingPlanet";
+import { LandingIntro } from "@/components/landingPage/landingIntro";
 import { LandingScrollReveal } from "@/components/landingPage/landingScrollReveal";
 import { NoticiasLanding } from "@/components/landingPage/noticiasLanding";
 import { PerguntasFrequentes } from "@/components/landingPage/perguntasFrequentes";
@@ -34,11 +33,9 @@ export default function PaginaLanding() {
       className={`${displayFont.variable} relative isolate min-h-screen overflow-x-clip bg-wisen-landing text-foreground [--wisen-landing:#080e19] selection:bg-wisen-selecao selection:text-[#101A40]`}
     >
       <main className="relative flex w-full flex-col gap-24 md:gap-32 lg:gap-36">
-        <HeroLanding />
-        <div className="mx-auto grid w-full max-w-[1360px] items-center gap-8 px-5 sm:px-8 lg:grid-cols-2 lg:px-10 xl:px-12">
+        <LandingIntro>
           <ApresentacaoLanding />
-          <LandingPlanet />
-        </div>
+        </LandingIntro>
         <BannerImpacto />
 
         <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-[inherit] px-4 sm:px-6 lg:px-10 xl:px-12">

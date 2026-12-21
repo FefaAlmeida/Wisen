@@ -85,7 +85,7 @@ describe.each([
       "/paginaEvento?id=evento-1",
     );
     expect(screen.queryByRole("link", { name: /Ler notícia/ })).not.toBeInTheDocument();
-    expect(screen.getByText("2 fonte(s)")).toBeInTheDocument();
+    expect(screen.getByText("2 fontes")).toBeInTheDocument();
     expect(screen.getByText("Continuar lendo")).toBeInTheDocument();
     const button = screen.getByRole("button", { name: "Não tenho interesse" });
     expect(button.querySelector("svg")).toHaveAttribute("aria-hidden", "true");

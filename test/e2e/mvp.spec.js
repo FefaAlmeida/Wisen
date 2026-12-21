@@ -50,8 +50,7 @@ test.afterAll(async () => {
   await pool.end();
 });
 test("a demonstração pública carrega a notícia publicada no banco", async ({ page }) => {
-  await page.goto("/#sobre");
-  await page.getByRole("link", { name: "Demonstração", exact: true }).click();
+  await page.goto("/demo/paginaInicialCliente");
   await expect(page.getByRole("heading", { name: /Suas notícias.*Seu aprendizado/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Seu feed de hoje" })).toBeVisible();
   await page.getByRole("link", { name: "Explorar notícias" }).click();

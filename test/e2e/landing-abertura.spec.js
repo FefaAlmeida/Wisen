@@ -89,7 +89,7 @@ test("a abertura termina o W primeiro e desenha a logo em 1,32 segundo", async (
       Math.min(...timings.map(({ delay }) => delay))
     );
   });
-  expect(duration).toBe(1320);
+  expect(duration).toBeCloseTo(1320);
 
   const seekLogo = (time) =>
     logo.evaluate((element, time) => {

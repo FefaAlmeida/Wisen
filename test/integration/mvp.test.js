@@ -241,13 +241,19 @@ test("revisões de hoje mostram somente pendências da conta até o fim do dia",
   const response = await call(url);
   assert.equal(response.statusCode, 200, response.body);
   const today = response.json();
-  assert.deepEqual({ ...today, items: today.items.map(({ id, ...item }) => item) }, {
-    total: 4,
-    items: concepts.slice(0, 3).map(({ id, name }) => ({ concept_id: id, name, overdue: true })),
-  });
+  assert.deepEqual(
+    { ...today, items: today.items.map(({ id, ...item }) => item) },
+    {
+      total: 4,
+      items: concepts.slice(0, 3).map(({ id, name }) => ({ concept_id: id, name, overdue: true })),
+    },
+  );
   const scheduled = await call(`/api/reviews?today=true&id=${today.items[0].id}`);
   assert.equal(scheduled.statusCode, 200, scheduled.body);
-  assert.deepEqual(scheduled.json().items.map(({ id }) => id), [today.items[0].id]);
+  assert.deepEqual(
+    scheduled.json().items.map(({ id }) => id),
+    [today.items[0].id],
+  );
   assert.equal((await app.inject({ url })).statusCode, 401);
 
   const other = await app.inject({
@@ -723,7 +729,7 @@ test("interrupção real do processo conserva reserva e impede cobrança duplica
   try {
     await new Promise((resolve, reject) => {
       const timer = setTimeout(
-        () => reject(new Error("Worker não iniciou inferência: " + errors)),
+        () => reject(new Error(`Worker não iniciou inferência: ${errors}`)),
         10000,
       );
       child.once("message", () => {
@@ -732,7 +738,7 @@ test("interrupção real do processo conserva reserva e impede cobrança duplica
       });
       child.once("exit", () => {
         clearTimeout(timer);
-        reject(new Error("Worker encerrou: " + errors));
+        reject(new Error(`Worker encerrou: ${errors}`));
       });
     });
     const exited = new Promise((resolve) => child.once("exit", resolve));

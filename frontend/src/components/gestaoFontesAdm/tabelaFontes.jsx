@@ -6,7 +6,9 @@ function SourceStatus({ active }) {
   return (
     <span
       className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-        active ? "bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300" : "bg-red-100 dark:bg-red-950/70 text-red-800 dark:text-red-300"
+        active
+          ? "bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300"
+          : "bg-red-100 dark:bg-red-950/70 text-red-800 dark:text-red-300"
       }`}
     >
       {active ? "Ativa" : "Pausada"}

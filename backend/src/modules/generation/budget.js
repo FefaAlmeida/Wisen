@@ -31,9 +31,8 @@ export function budgetService(pool, config) {
         ).rows[0];
         const chargeUserId = taskRow.charge_user_id ?? taskRow.user_id;
         if (chargeUserId) {
-          const user = (
-            await c.query("SELECT * FROM users WHERE id=$1 FOR UPDATE", [chargeUserId])
-          ).rows[0];
+          const user = (await c.query("SELECT * FROM users WHERE id=$1 FOR UPDATE", [chargeUserId]))
+            .rows[0];
           if (!user?.active || !user.email_verified_at)
             throw Object.assign(new Error("Confirme seu e-mail para gerar explicações"), {
               code: "EMAIL_UNVERIFIED",

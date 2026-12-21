@@ -128,8 +128,12 @@ function LearningPanels({ items, evolution, activity }) {
         ))}
       </section>
       <div className="mb-5 grid min-w-0 items-start gap-5 xl:grid-cols-2">
-        <div className="min-w-0"><GraficoEvolucao history={evolution} /></div>
-        <div className="min-w-0"><HistoricoAtividades history={activity} /></div>
+        <div className="min-w-0">
+          <GraficoEvolucao history={evolution} />
+        </div>
+        <div className="min-w-0">
+          <HistoricoAtividades history={activity} />
+        </div>
       </div>
       <LearningPanel title="Seu conhecimento por conceito">
         {items.length ? (
@@ -244,7 +248,9 @@ export function ConceptPage() {
                 data.description?.trim() || "A definição deste conceito ainda não está disponível."
               }
               status={statusText[data.status]}
-              actions={<SaveButton key={id} type="concept" id={id} initialSavedId={data.saved_id} />}
+              actions={
+                <SaveButton key={id} type="concept" id={id} initialSavedId={data.saved_id} />
+              }
               connections={(data.relations ?? []).map((relation) => ({
                 name: relation.name,
                 href: `/paginaConceito?id=${relation.to_id}`,
@@ -334,7 +340,10 @@ export function Reviews({ reviewId }) {
   const resource = useResource(`/reviews?${query}`);
   return (
     <Frame title="Revisões de hoje" active="Revisões">
-      <Link href={reviewId ? "/paginaRevisoes/hoje" : "/paginaRevisoes"} className="mb-5 inline-block underline">
+      <Link
+        href={reviewId ? "/paginaRevisoes/hoje" : "/paginaRevisoes"}
+        className="mb-5 inline-block underline"
+      >
         {reviewId ? "Ver todas as revisões de hoje" : "Voltar à central de revisões"}
       </Link>
       <State resource={resource}>
@@ -352,7 +361,11 @@ export function Reviews({ reviewId }) {
                 unoptimized
               />
               <div>
-                <p>{reviewId ? "Esta revisão não está mais pendente." : "Você não tem revisões pendentes para hoje."}</p>
+                <p>
+                  {reviewId
+                    ? "Esta revisão não está mais pendente."
+                    : "Você não tem revisões pendentes para hoje."}
+                </p>
                 <p className="mt-1 text-sm text-wisen-texto-suave">
                   <span className="font-medium">Dica da Zuzu.</span> Explore conceitos e registre
                   suas dúvidas para começar.
@@ -424,7 +437,8 @@ function Review({ review, onDone }) {
   return (
     <Panel title={review.name}>
       <p className="mb-3 text-xs text-wisen-texto-suave">
-        Revisão prevista para {new Date(review.due_at).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}
+        Revisão prevista para{" "}
+        {new Date(review.due_at).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}
       </p>
       <p className="mb-5 text-lg font-medium">{review.question.prompt}</p>
       {!feedback && !task && (
@@ -463,7 +477,10 @@ function Review({ review, onDone }) {
           onChange={(e) => setAnswer(e.target.value)}
           className="my-3 min-h-24 w-full rounded-lg border p-3"
         />
-        <Button disabled={busy || !answer.trim() || !!task || !!feedback} onClick={() => submit(true)}>
+        <Button
+          disabled={busy || !answer.trim() || !!task || !!feedback}
+          onClick={() => submit(true)}
+        >
           Avaliar explicação
         </Button>
       </details>
@@ -472,7 +489,11 @@ function Review({ review, onDone }) {
           Consultar avaliação
         </Button>
       )}
-      {error && <p role="status" className="mt-4">{error}</p>}
+      {error && (
+        <p role="status" className="mt-4">
+          {error}
+        </p>
+      )}
       {feedback && (
         <div role="status" className="mt-5 space-y-3">
           <p>{feedback}</p>

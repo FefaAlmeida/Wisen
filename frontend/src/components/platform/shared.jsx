@@ -156,7 +156,9 @@ export function EventList({ items = [] }) {
                 {item.title}
               </Link>
             </h2>
-            <p className="mt-2 max-w-prose text-sm leading-7 text-wisen-texto-suave">{item.summary}</p>
+            <p className="mt-2 max-w-prose text-sm leading-7 text-wisen-texto-suave">
+              {item.summary}
+            </p>
             <button
               type="button"
               className="mt-3 text-xs underline"

@@ -56,7 +56,14 @@ export default function Saved() {
   }
 
   return (
-    <Frame title={<>Meus <span className="text-wisen-destaque">salvos</span></>} active="Salvos">
+    <Frame
+      title={
+        <>
+          Meus <span className="text-wisen-destaque">salvos</span>
+        </>
+      }
+      active="Salvos"
+    >
       <State resource={resource}>
         <CartoesGuardados
           eventosSalvos={news}

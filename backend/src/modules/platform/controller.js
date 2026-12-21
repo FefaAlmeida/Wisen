@@ -118,8 +118,16 @@ export function platformController(app, pool, boss, config) {
   app.get("/api/knowledge", paid, (req) => knowledgeOverview(pool, req.user.id));
   app.get(
     "/api/reviews",
-    { ...paid, schema: { querystring: z.object({ today: z.literal("true").optional(), id: id.optional() }) } },
-    async (req) => ({ items: await read.reviews(req.user.id, { ...req.query, mock: generationMode(config) === "mock" }) }),
+    {
+      ...paid,
+      schema: { querystring: z.object({ today: z.literal("true").optional(), id: id.optional() }) },
+    },
+    async (req) => ({
+      items: await read.reviews(req.user.id, {
+        ...req.query,
+        mock: generationMode(config) === "mock",
+      }),
+    }),
   );
   app.post(
     "/api/reviews/answer",
@@ -241,9 +249,10 @@ export function platformController(app, pool, boss, config) {
       if (!user.email_verified_at && generationMode(config) !== "mock")
         return reply.code(403).send({
           code: "EMAIL_UNVERIFIED",
-          message: req.body.operation === "questions"
-            ? "Confirme seu e-mail para preparar questões"
-            : "Confirme seu e-mail para gerar explicações",
+          message:
+            req.body.operation === "questions"
+              ? "Confirme seu e-mail para preparar questões"
+              : "Confirme seu e-mail para gerar explicações",
         });
       return reply.code(202).send(await tasks.create(req.user.id, req.body));
     },
@@ -757,7 +766,7 @@ export function platformController(app, pool, boss, config) {
       const rows = (await pool.query(dataset.sql, [config.OPERATIONS_TOKEN ?? "development"])).rows;
       const cell = (value) => {
         const text = String(value ?? "");
-        return '"' + (/^[=+@\-\t\r]/.test(text) ? "'" : "") + text.replaceAll('"', '""') + '"';
+        return `"${/^[=+@\-\t\r]/.test(text) ? "'" : ""}${text.replaceAll('"', '""')}"`;
       };
       return reply
         .header("Content-Type", "text/csv; charset=utf-8")

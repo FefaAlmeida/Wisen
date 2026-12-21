@@ -36,7 +36,13 @@ describe("painel de aprendizado conectado", () => {
         { id: "3", name: "Clima", status: "unassessed", mastery_score: "0" },
       ],
       activity: [
-        { id: "activity-1", kind: "gap", target_id: "2", title: "Inflação", occurred_at: "2026-12-07T10:00:00Z" },
+        {
+          id: "activity-1",
+          kind: "gap",
+          target_id: "2",
+          title: "Inflação",
+          occurred_at: "2026-12-07T10:00:00Z",
+        },
       ],
     });
     render(<LearningPage />);

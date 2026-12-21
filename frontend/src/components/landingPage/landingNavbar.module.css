@@ -1,7 +1,11 @@
 .surface {
   --reveal: var(--nav-reveal, 0);
   --darken: var(--nav-darken, 0);
-  --tint: color-mix(in srgb, color-mix(in srgb, var(--wisen-sidebar) 84%, transparent) calc(var(--darken) * 100%), rgb(255 255 255 / 8%));
+  --tint: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--wisen-sidebar) 84%, transparent) calc(var(--darken) * 100%),
+    rgb(255 255 255 / 8%)
+  );
 
   background-color: color-mix(in srgb, var(--tint) calc(var(--reveal) * 100%), transparent);
   border: 1px solid rgb(255 255 255 / calc(var(--reveal) * 0.2));

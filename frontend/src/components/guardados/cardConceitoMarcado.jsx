@@ -15,13 +15,13 @@ export default function CardConceitoMarcado({ conceito, aoRemover }) {
       className="relative flex-row items-center gap-2 rounded-xl bg-card px-3 py-2 shadow-none transition-colors hover:border-wisen-borda has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-wisen-destaque sm:gap-3 sm:px-4"
     >
       <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-wisen-superficie sm:h-14 sm:w-24">
-          <Image
-            src={imagem}
-            alt=""
-            fill
-            sizes="(min-width: 640px) 96px, 64px"
-            className="object-cover"
-          />
+        <Image
+          src={imagem}
+          alt=""
+          fill
+          sizes="(min-width: 640px) 96px, 64px"
+          className="object-cover"
+        />
       </div>
 
       <div className="min-w-0 flex-1">

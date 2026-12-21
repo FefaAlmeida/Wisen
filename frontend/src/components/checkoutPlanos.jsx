@@ -217,7 +217,9 @@ export function CheckoutPlanos({ planoInicial, chooseFirst, exitHref, signup }) 
                     <Link
                       href={exitHref}
                       className={
-                        pixCode ? `${styles.backToPlans} mt-4` : `${styles.submitButton} mt-6 w-full`
+                        pixCode
+                          ? `${styles.backToPlans} mt-4`
+                          : `${styles.submitButton} mt-6 w-full`
                       }
                     >
                       {exitLabel}

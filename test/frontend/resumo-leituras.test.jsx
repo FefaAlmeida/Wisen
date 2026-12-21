@@ -33,7 +33,10 @@ it("oculta o rótulo genérico de respostas antigas e mantém a base do percentu
   vi.stubGlobal("fetch", async () => ({
     ok: true,
     json: async () => ({
-      items: [{ topic: " Sem tema ", percentage: 25 }, { topic: "Economia", percentage: 75 }],
+      items: [
+        { topic: " Sem tema ", percentage: 25 },
+        { topic: "Economia", percentage: 75 },
+      ],
     }),
   }));
 

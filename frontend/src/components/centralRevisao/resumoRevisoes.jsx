@@ -24,7 +24,9 @@ export default function ResumoRevisoes({ concluidas = 4, total = 12 }) {
         <div>
           <p className="text-[25px] font-semibold leading-tight text-wisen-titulo">
             12
-            <span className="ml-2 text-[14px] font-normal text-wisen-texto-suave">questões hoje</span>
+            <span className="ml-2 text-[14px] font-normal text-wisen-texto-suave">
+              questões hoje
+            </span>
           </p>
           <p className="text-[13px] text-wisen-texto-suave">programadas para você</p>
         </div>

@@ -249,7 +249,10 @@
   --accent-foreground: var(--foreground);
   --ring: light-dark(var(--palette-base), var(--primary));
   --chart-1: light-dark(var(--palette-base), color-mix(in srgb, var(--palette-base), white 59%));
-  --chart-2: light-dark(color-mix(in srgb, var(--palette-highlight), var(--palette-base) 34%), var(--primary));
+  --chart-2: light-dark(
+    color-mix(in srgb, var(--palette-highlight), var(--palette-base) 34%),
+    var(--primary)
+  );
   --chart-3: color-mix(in srgb, var(--chart-1) 74%, var(--chart-2));
   --chart-4: color-mix(in srgb, var(--chart-1) 49%, var(--chart-2));
   --chart-5: color-mix(in srgb, var(--chart-1) 25%, var(--chart-2));
@@ -465,7 +468,9 @@ body:has([data-wisen-area="cliente"]) [data-slot="button"][data-variant="default
   --wisen-control-hover: var(--color-wisen-destaque);
 }
 
-.dark body:has([data-wisen-area="cliente"]) [data-slot="button"][data-variant="default"]:hover:not(:disabled) {
+.dark
+  body:has([data-wisen-area="cliente"])
+  [data-slot="button"][data-variant="default"]:hover:not(:disabled) {
   color: var(--primary-foreground);
 }
 

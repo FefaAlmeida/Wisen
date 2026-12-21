@@ -28,9 +28,7 @@ export function CheckoutPixForm({ id, busy, onSubmit, error }) {
         disabled={busy}
         required
       />
-      <p className={styles.supportText}>
-        Depois de gerar o Pix, pague pelo app do seu banco.
-      </p>
+      <p className={styles.supportText}>Depois de gerar o Pix, pague pelo app do seu banco.</p>
       {error && (
         <p role="alert" className={styles.paymentError}>
           {error}

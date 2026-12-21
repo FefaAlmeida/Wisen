@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  ArrowUpRight,
-  BookOpen,
-  CheckCircle2,
-  ChevronRight,
-  Newspaper,
-} from "lucide-react";
+import { ArrowUpRight, BookOpen, CheckCircle2, ChevronRight, Newspaper } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";

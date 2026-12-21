@@ -21,19 +21,29 @@ vi.mock("../../frontend/src/components/platform/shared.jsx", async (importOrigin
 
 it("agrupa os temas da API e dá acesso aos conceitos que aguardam questões", () => {
   useResource.mockImplementation((path) => ({
-    data: path === "/reviews/catalog" ? {
-      items: [
-        { id: "eco", name: "Inflação", area: "Economia", total: 1 },
-        { id: "bio", name: "Seleção natural", area: "Ciência", total: 2 },
-        { id: "sol", name: "Energia solar", area: "Meio ambiente", total: 0 },
-      ],
-    } : null,
+    data:
+      path === "/reviews/catalog"
+        ? {
+            items: [
+              { id: "eco", name: "Inflação", area: "Economia", total: 1 },
+              { id: "bio", name: "Seleção natural", area: "Ciência", total: 2 },
+              { id: "sol", name: "Energia solar", area: "Meio ambiente", total: 0 },
+            ],
+          }
+        : null,
   }));
   render(<LiveReviews view="nova" />);
-  expect(within(screen.getByRole("group", { name: "Economia" })).getByText("Inflação")).toBeVisible();
-  expect(within(screen.getByRole("group", { name: "Ciência" })).getByText("Seleção natural")).toBeVisible();
+  expect(
+    within(screen.getByRole("group", { name: "Economia" })).getByText("Inflação"),
+  ).toBeVisible();
+  expect(
+    within(screen.getByRole("group", { name: "Ciência" })).getByText("Seleção natural"),
+  ).toBeVisible();
   expect(screen.queryByRole("checkbox", { name: /Energia solar/ })).toBeNull();
-  expect(screen.getByText("Energia solar · Meio ambiente")).toHaveAttribute("href", "/paginaConceito?id=sol");
+  expect(screen.getByText("Energia solar · Meio ambiente")).toHaveAttribute(
+    "href",
+    "/paginaConceito?id=sol",
+  );
 });
 
 it("mostra as contagens do catálogo no cartão da próxima sessão", () => {
@@ -41,7 +51,11 @@ it("mostra as contagens do catálogo no cartão da próxima sessão", () => {
     <PainelRevisoes
       areas={[{ temas: [{ id: "juros" }] }]}
       questoes={[{ id: "q1" }, { id: "q2" }, { id: "q3" }]}
-      summary={{ week: [{ label: "Hoje", total: 0, quizzes: 0, correct: 0 }], streak: 0, history: [] }}
+      summary={{
+        week: [{ label: "Hoje", total: 0, quizzes: 0, correct: 0 }],
+        streak: 0,
+        history: [],
+      }}
     />,
   );
   const card = within(screen.getByRole("region", { name: "Sua próxima sessão" }));

@@ -389,7 +389,9 @@ export default function FormularioAuth({
                     {mode === "register" && (
                       <p
                         id="password-hint"
-                        className={glass ? "text-xs text-white/75" : "text-xs text-wisen-texto-suave"}
+                        className={
+                          glass ? "text-xs text-white/75" : "text-xs text-wisen-texto-suave"
+                        }
                       >
                         Use pelo menos 8 caracteres.
                       </p>

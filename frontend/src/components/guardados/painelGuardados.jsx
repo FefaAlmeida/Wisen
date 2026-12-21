@@ -99,10 +99,19 @@ export default function PainelGuardados() {
   const savedConcepts = useDemoSavedItems("concepts");
   const eventosSalvos = savedNews.items.flatMap((id) => {
     const story = stories.find((item) => item.id === id);
-    return story ? [{
-      id, titulo: story.title, descricao: story.summary, categoria: story.category,
-      data: story.age, imagem: story.image, href: `/paginaEvento?id=${id}`,
-    }] : [];
+    return story
+      ? [
+          {
+            id,
+            titulo: story.title,
+            descricao: story.summary,
+            categoria: story.category,
+            data: story.age,
+            imagem: story.image,
+            href: `/paginaEvento?id=${id}`,
+          },
+        ]
+      : [];
   });
   const conceitosSalvos = savedConcepts.items.flatMap((titulo) => {
     const conceito = conceitosDetalhados.find((item) => item.titulo === titulo);
@@ -112,14 +121,17 @@ export default function PainelGuardados() {
     <CartoesGuardados
       eventosSalvos={eventosSalvos}
       conceitosSalvos={conceitosSalvos}
-      onChange={(item, saved) =>
-        (item.href ? savedNews : savedConcepts).setSaved(item.id, saved)
-      }
+      onChange={(item, saved) => (item.href ? savedNews : savedConcepts).setSaved(item.id, saved)}
     />
   );
 }
 
-export function CartoesGuardados({ eventosSalvos, conceitosSalvos, onChange, initialTab = "eventos" }) {
+export function CartoesGuardados({
+  eventosSalvos,
+  conceitosSalvos,
+  onChange,
+  initialTab = "eventos",
+}) {
   const [aba, setAba] = useState(initialTab);
   const pendingUndo = useRef(new Set());
   const changing = useRef(new Set());
@@ -249,9 +261,7 @@ export function CartoesGuardados({ eventosSalvos, conceitosSalvos, onChange, ini
             <CardConceitoMarcado
               key={conceito.id}
               conceito={conceito}
-              aoRemover={() =>
-                removerSalvo(conceito, "Conceito removido dos salvos.")
-              }
+              aoRemover={() => removerSalvo(conceito, "Conceito removido dos salvos.")}
             />
           ))}
 

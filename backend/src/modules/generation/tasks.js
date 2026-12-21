@@ -16,10 +16,19 @@ export function taskService(pool, boss, config) {
       userId,
       { operation, eventId, articleId, conceptId, reviewId, passage, answer, requestId },
     ) {
-      const sharedConcept = Boolean(userId && operation === "concept" && conceptId && !eventId && !articleId && !passage && !reviewId);
-      const preferences = userId && !sharedConcept
-        ? (await pool.query("SELECT * FROM user_preferences WHERE user_id=$1", [userId])).rows[0]
-        : null;
+      const sharedConcept = Boolean(
+        userId &&
+          operation === "concept" &&
+          conceptId &&
+          !eventId &&
+          !articleId &&
+          !passage &&
+          !reviewId,
+      );
+      const preferences =
+        userId && !sharedConcept
+          ? (await pool.query("SELECT * FROM user_preferences WHERE user_id=$1", [userId])).rows[0]
+          : null;
       let context;
       if (operation === "grade") {
         const review = (
@@ -38,7 +47,9 @@ export function taskService(pool, boss, config) {
           requestId,
         };
       } else if (sharedConcept)
-        context = (await pool.query("SELECT id,name,description FROM concepts WHERE id=$1", [conceptId])).rows[0];
+        context = (
+          await pool.query("SELECT id,name,description FROM concepts WHERE id=$1", [conceptId])
+        ).rows[0];
       else if (eventId) context = await read.event(userId, eventId);
       else if (articleId) {
         context = await read.article(articleId);
@@ -93,7 +104,8 @@ export function taskService(pool, boss, config) {
       return transaction(pool, async (c) => {
         if (userId) await c.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [userId]);
         const period = userId ? await requirePaidPeriod(c, userId, config) : null;
-        if (sharedConcept) await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,1))", [cache]);
+        if (sharedConcept)
+          await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,1))", [cache]);
         async function giveAccess(task) {
           if (sharedConcept && task)
             await c.query(
@@ -169,12 +181,14 @@ export function taskService(pool, boss, config) {
           )
         ).rows[0];
         if (!task)
-          return giveAccess((
-            await c.query(
-              "SELECT id,status,result,error FROM generation_tasks WHERE cache_key=$1",
-              [cache],
-            )
-          ).rows[0]);
+          return giveAccess(
+            (
+              await c.query(
+                "SELECT id,status,result,error FROM generation_tasks WHERE cache_key=$1",
+                [cache],
+              )
+            ).rows[0],
+          );
         if (consumesQuota)
           await c.query(
             "INSERT INTO billing_generation_usage(task_id,subscription_id,period_start) VALUES($1,$2,$3)",

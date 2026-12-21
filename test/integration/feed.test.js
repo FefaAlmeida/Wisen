@@ -22,7 +22,9 @@ test("resumo calcula percentuais só sobre leituras com tema", async (t) => {
     }
   });
   await client.query("BEGIN");
-  const { rows: [user] } = await client.query(
+  const {
+    rows: [user],
+  } = await client.query(
     "INSERT INTO users(name,email) VALUES('Leituras por tema',$1) RETURNING id",
     [`${randomUUID()}@example.test`],
   );
@@ -44,7 +46,10 @@ test("resumo calcula percentuais só sobre leituras com tema", async (t) => {
     [user.id, events.slice(2).map(({ id }) => id)],
   );
   assert.deepEqual(await readingSummary(client, user.id), {
-    items: [{ topic: "Economia", percentage: 50 }, { topic: "Juros", percentage: 50 }],
+    items: [
+      { topic: "Economia", percentage: 50 },
+      { topic: "Juros", percentage: 50 },
+    ],
   });
 });
 test("feed vetorial, leitura idempotente, isolamento, descoberta e sessão estável", async () => {

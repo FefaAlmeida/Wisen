@@ -7,7 +7,9 @@ export function UserStatus({ status }) {
   return (
     <span
       className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-        status === "Ativo" ? "bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300" : "bg-red-100 dark:bg-red-950/70 text-red-800 dark:text-red-300"
+        status === "Ativo"
+          ? "bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300"
+          : "bg-red-100 dark:bg-red-950/70 text-red-800 dark:text-red-300"
       }`}
     >
       {status}

@@ -210,7 +210,8 @@
   margin-block: 0;
 }
 
-.glass :is(input:not([type="checkbox"], [type="radio"], [role="combobox"]), select, .secureCardField) {
+.glass
+  :is(input:not([type="checkbox"], [type="radio"], [role="combobox"]), select, .secureCardField) {
   width: 100%;
   min-width: 0;
   height: var(--auth-field-height);
@@ -361,7 +362,11 @@
   aspect-ratio: 1;
   place-items: center;
   border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--primary) 18%, transparent), color-mix(in srgb, var(--primary) 4%, transparent));
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--primary) 18%, transparent),
+    color-mix(in srgb, var(--primary) 4%, transparent)
+  );
   color: var(--wisen-destaque-texto);
 }
 

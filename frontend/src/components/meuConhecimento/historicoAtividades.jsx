@@ -85,13 +85,26 @@ const activityDate = new Intl.DateTimeFormat("pt-BR", {
 export function HistoricoAtividades({ history }) {
   const [filter, setFilter] = useState("Todas");
   const [expanded, setExpanded] = useState(false);
-  const records = history ? history.map(({ id, kind, target_id, title, occurred_at }) => {
-    const [type, filter, icon] = activityLabels[kind];
-    const href = kind === "reading" ? `/paginaEvento?id=${target_id}`
-      : kind === "quiz" || kind === "flashcards" ? `/paginaSessaoRevisao?sessao=${target_id}`
-      : `/paginaConceito?id=${target_id}`;
-    return { id: `${kind}:${id}`, type, filter, icon, href, detail: title, time: activityDate.format(new Date(occurred_at)) };
-  }) : activities;
+  const records = history
+    ? history.map(({ id, kind, target_id, title, occurred_at }) => {
+        const [type, filter, icon] = activityLabels[kind];
+        const href =
+          kind === "reading"
+            ? `/paginaEvento?id=${target_id}`
+            : kind === "quiz" || kind === "flashcards"
+              ? `/paginaSessaoRevisao?sessao=${target_id}`
+              : `/paginaConceito?id=${target_id}`;
+        return {
+          id: `${kind}:${id}`,
+          type,
+          filter,
+          icon,
+          href,
+          detail: title,
+          time: activityDate.format(new Date(occurred_at)),
+        };
+      })
+    : activities;
   const filtered = records.filter((item) => filter === "Todas" || item.filter === filter);
   const visible = expanded ? filtered : filtered.slice(0, 4);
   return (
@@ -115,7 +128,11 @@ export function HistoricoAtividades({ history }) {
         }}
       />
       <div className={styles.activityList} aria-live="polite">
-        {visible.length === 0 && <p className="py-4 text-sm text-wisen-texto-suave">Nenhuma atividade registrada neste filtro.</p>}
+        {visible.length === 0 && (
+          <p className="py-4 text-sm text-wisen-texto-suave">
+            Nenhuma atividade registrada neste filtro.
+          </p>
+        )}
         {visible.map((item) => {
           const Icon = item.icon;
           return (

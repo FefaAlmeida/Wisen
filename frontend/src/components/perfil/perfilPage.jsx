@@ -172,7 +172,10 @@ export default function PerfilPage({ admin = false } = {}) {
         <ProfileHeader />
       )}
       {loadError && (
-        <div role="alert" className="rounded-lg bg-red-50 dark:bg-red-950/70 p-4 text-sm text-red-700 dark:text-red-300">
+        <div
+          role="alert"
+          className="rounded-lg bg-red-50 dark:bg-red-950/70 p-4 text-sm text-red-700 dark:text-red-300"
+        >
           <p>{loadError}</p>
           <Button
             type="button"

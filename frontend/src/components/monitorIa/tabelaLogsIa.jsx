@@ -246,7 +246,10 @@ export function TabelaLogsIa() {
                     </td>
                     <td className="px-3 py-4 text-xs text-wisen-texto-suave">{log.operacao}</td>
                     {metrics.map(({ key }) => (
-                      <td key={key} className="px-3 py-4 text-xs tabular-nums text-wisen-texto-suave">
+                      <td
+                        key={key}
+                        className="px-3 py-4 text-xs tabular-nums text-wisen-texto-suave"
+                      >
                         {log[key]}
                       </td>
                     ))}
@@ -279,7 +282,9 @@ export function TabelaLogsIa() {
       ) : (
         <div className="border-t border-wisen-borda px-5 py-14 text-center">
           <h4 className="text-sm font-medium text-wisen-titulo">Nenhuma requisição encontrada</h4>
-          <p className="mt-2 text-sm text-wisen-texto-suave">Tente outro modelo, operação ou tipo.</p>
+          <p className="mt-2 text-sm text-wisen-texto-suave">
+            Tente outro modelo, operação ou tipo.
+          </p>
         </div>
       )}
       <AdminTableFooter

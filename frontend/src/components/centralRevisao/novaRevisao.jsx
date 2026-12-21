@@ -80,10 +80,14 @@ export default function NovaRevisao({
               <h2 id="assuntos-title">O que você quer revisar?</h2>
             </div>
             <p className={styles.descricao}>
-              {onStart ? `Escolha até ${maxTemas} temas. ${temas.length} selecionados.` : "Escolha uma área inteira ou combine os temas que quer reforçar."}
+              {onStart
+                ? `Escolha até ${maxTemas} temas. ${temas.length} selecionados.`
+                : "Escolha uma área inteira ou combine os temas que quer reforçar."}
             </p>
             <div className={styles.areas}>
-              {areas.length === 0 && <p role="status">Ainda não há questões disponíveis para uma nova sessão.</p>}
+              {areas.length === 0 && (
+                <p role="status">Ainda não há questões disponíveis para uma nova sessão.</p>
+              )}
               {areas.map((area) => {
                 const ids = area.temas.map((t) => t.id);
                 const marcados = ids.filter((id) => temas.includes(id)).length;
@@ -102,7 +106,9 @@ export default function NovaRevisao({
                         onChange={() => alternar(ids)}
                       />
                       <strong>{area.nome}</strong>
-                      <span>{total} {total === 1 ? "questão" : "questões"}</span>
+                      <span>
+                        {total} {total === 1 ? "questão" : "questões"}
+                      </span>
                     </label>
                     <div className={styles.temas}>
                       {area.temas.map((tema) => {
@@ -130,7 +136,9 @@ export default function NovaRevisao({
             {pendentes.length > 0 && (
               <details className="mt-4">
                 <summary>Assuntos sem questões disponíveis ({pendentes.length})</summary>
-                <p className={styles.descricao}>Abra um conceito para preparar questões de revisão.</p>
+                <p className={styles.descricao}>
+                  Abra um conceito para preparar questões de revisão.
+                </p>
                 <ul className="space-y-2">
                   {pendentes.map(({ id, name, area }) => (
                     <li key={id}>

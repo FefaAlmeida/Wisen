@@ -3,7 +3,13 @@ import { Card, CardContent } from "@/components/ui/card";
 
 const formatarPorcentagem = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 
-export default function CardInteresse({ imagem, titulo, porcentagem, cor, incluiLeiturasSemTema = false }) {
+export default function CardInteresse({
+  imagem,
+  titulo,
+  porcentagem,
+  cor,
+  incluiLeiturasSemTema = false,
+}) {
   const baseLeituras = incluiLeiturasSemTema ? "leituras" : "leituras com tema";
   return (
     <Card className="group relative isolate h-full min-h-[180px] min-w-0 sm:min-h-[190px] overflow-hidden rounded-2xl border border-white/20 bg-wisen-banner-start p-0 shadow-[0_12px_30px_-18px_rgba(16,26,64,0.55)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_38px_-16px_rgba(16,26,64,0.5)]">

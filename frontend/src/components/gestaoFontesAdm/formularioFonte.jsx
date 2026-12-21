@@ -109,7 +109,10 @@ export default function FormularioFonte({
               {demo ? (
                 <div className="admin-dialog-panel grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="categoriaFonte" className="text-xs font-medium text-wisen-texto-suave">
+                    <label
+                      htmlFor="categoriaFonte"
+                      className="text-xs font-medium text-wisen-texto-suave"
+                    >
                       Categoria principal
                     </label>
                     <select
@@ -132,7 +135,10 @@ export default function FormularioFonte({
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="frequenciaFonte" className="text-xs font-medium text-wisen-texto-suave">
+                    <label
+                      htmlFor="frequenciaFonte"
+                      className="text-xs font-medium text-wisen-texto-suave"
+                    >
                       Frequência de coleta
                     </label>
                     <select

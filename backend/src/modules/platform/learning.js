@@ -23,7 +23,14 @@ export function advanceKnowledge(current, verdict, now = new Date()) {
     nextReview: new Date(now.getTime() + days * 86400000),
   };
 }
-async function scheduleNextReview(client, userId, conceptId, nextReview, reviewId, allowMockQuestions) {
+async function scheduleNextReview(
+  client,
+  userId,
+  conceptId,
+  nextReview,
+  reviewId,
+  allowMockQuestions,
+) {
   await client.query(
     `INSERT INTO reviews(user_id,concept_id,due_at,format,question,question_id)
      SELECT $1,$2,$3,'recognition',jsonb_build_object('prompt',q.prompt,'options',q.options),q.id
@@ -42,11 +49,19 @@ async function scheduleNextReview(client, userId, conceptId, nextReview, reviewI
 export async function deferRepeatedReview(client, userId, review, allowMockQuestions = false) {
   await client.query("UPDATE reviews SET completed_at=now() WHERE id=$1", [review.id]);
   const nextReview = new Date(Math.max(Date.now() + 86400000, new Date(review.due_at).getTime()));
-  await client.query(
-    "UPDATE user_concepts SET next_review=$3 WHERE user_id=$1 AND concept_id=$2",
-    [userId, review.concept_id, nextReview],
+  await client.query("UPDATE user_concepts SET next_review=$3 WHERE user_id=$1 AND concept_id=$2", [
+    userId,
+    review.concept_id,
+    nextReview,
+  ]);
+  await scheduleNextReview(
+    client,
+    userId,
+    review.concept_id,
+    nextReview,
+    review.id,
+    allowMockQuestions,
   );
-  await scheduleNextReview(client, userId, review.concept_id, nextReview, review.id, allowMockQuestions);
 }
 
 export async function recordEvidence(
@@ -110,7 +125,14 @@ export async function recordEvidence(
       reviewId,
       userId,
     ]);
-  await scheduleNextReview(client, userId, conceptId, next.nextReview, reviewId, allowMockQuestions);
+  await scheduleNextReview(
+    client,
+    userId,
+    conceptId,
+    next.nextReview,
+    reviewId,
+    allowMockQuestions,
+  );
   return next;
 }
 export async function hasRecentQuestionEvidence(client, userId, questionId) {
@@ -128,7 +150,8 @@ export function learningService(pool, { allowMockQuestions = false } = {}) {
   return {
     async interact(userId, { conceptId, type, requestId }) {
       return transaction(pool, async (c) => {
-        if (type === "gap") return recordEvidence(c, userId, conceptId, "gap", requestId, null, allowMockQuestions);
+        if (type === "gap")
+          return recordEvidence(c, userId, conceptId, "gap", requestId, null, allowMockQuestions);
         await c.query(
           "INSERT INTO user_interactions(user_id,concept_id,type,request_id) VALUES($1,$2,$3,$4) ON CONFLICT(request_id) DO NOTHING",
           [userId, conceptId, type, requestId],

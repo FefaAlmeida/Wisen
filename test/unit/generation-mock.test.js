@@ -19,8 +19,12 @@ test("mock explica conteúdo e trecho sem rede ou consumo", async () => {
     passage: "Trecho do artigo",
     context: { title: "Inflação", content: "Contexto do artigo" },
   };
-  const result = await generateStructured({ NODE_ENV: "test", AI_PROVIDER: "mock" }, input, {}, "passage", () =>
-    assert.fail("Mock não chama rede"),
+  const result = await generateStructured(
+    { NODE_ENV: "test", AI_PROVIDER: "mock" },
+    input,
+    {},
+    "passage",
+    () => assert.fail("Mock não chama rede"),
   );
   assert.match(result.data.text, /Trecho do artigo/);
   assert.match(result.data.text, /demonstração/);

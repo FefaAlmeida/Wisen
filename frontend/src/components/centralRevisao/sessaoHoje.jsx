@@ -56,7 +56,9 @@ export default function SessaoHoje() {
                 </span>
 
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-semibold text-wisen-texto-forte">{conceito.nome}</p>
+                  <p className="text-[13px] font-semibold text-wisen-texto-forte">
+                    {conceito.nome}
+                  </p>
                   <p className="text-[12px] text-wisen-texto-suave">{conceito.questoes} questões</p>
                 </div>
 

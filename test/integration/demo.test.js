@@ -162,7 +162,9 @@ test("perguntas solicitadas pelo leitor alimentam o catálogo e agendam sua lacu
     )
   ).rows[0].id;
   const gap = await call("/api/interactions", "POST", {
-    conceptId, type: "gap", requestId: randomUUID(),
+    conceptId,
+    type: "gap",
+    requestId: randomUUID(),
   });
   assert.equal(gap.statusCode, 200, gap.body);
   const requested = await call("/api/generations", "POST", { operation: "questions", conceptId });
@@ -176,7 +178,9 @@ test("perguntas solicitadas pelo leitor alimentam o catálogo e agendam sua lacu
   const { items } = (await call("/api/reviews")).json();
   assert.ok(items.some((item) => item.concept_id === conceptId));
   const session = await call("/api/reviews/sessions", "POST", {
-    conceptIds: [conceptId], format: "quiz", requestId: randomUUID(),
+    conceptIds: [conceptId],
+    format: "quiz",
+    requestId: randomUUID(),
   });
   assert.equal(session.statusCode, 200, session.body);
   assert.ok(session.json().items.length);

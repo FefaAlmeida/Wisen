@@ -25,7 +25,12 @@
   overflow: hidden;
   border: 1px solid #667da3;
   border-radius: 14px;
-  background: linear-gradient(144deg, var(--wisen-banner-middle) 0%, var(--wisen-banner-end) 53%, var(--wisen-banner-start) 100%);
+  background: linear-gradient(
+    144deg,
+    var(--wisen-banner-middle) 0%,
+    var(--wisen-banner-end) 53%,
+    var(--wisen-banner-start) 100%
+  );
   color: #f5f7fb;
   backface-visibility: hidden;
 }

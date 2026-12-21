@@ -62,22 +62,46 @@ it("separa salvos da conta, abre o conceito pelo ID e desfaz uma exclusão no se
   requisitar.mockImplementation(async (path, config) => {
     if (config?.method === "POST") return { id: "novo-salvo" };
     if (config?.method === "DELETE") return { saved: false };
-    if (path === "/saved") return { items: [
-      { id: "salvo-1", concept_id: "conceito-1", title: "Taxa Selic", description: "Definição da conta", created_at: "2026-11-02T12:00:00Z" },
-      { id: "salvo-2", event_id: "noticia-1", title: "Notícia da conta", description: "Descrição da notícia", created_at: "2026-11-01T12:00:00Z" },
-    ] };
+    if (path === "/saved")
+      return {
+        items: [
+          {
+            id: "salvo-1",
+            concept_id: "conceito-1",
+            title: "Taxa Selic",
+            description: "Definição da conta",
+            created_at: "2026-11-02T12:00:00Z",
+          },
+          {
+            id: "salvo-2",
+            event_id: "noticia-1",
+            title: "Notícia da conta",
+            description: "Descrição da notícia",
+            created_at: "2026-11-01T12:00:00Z",
+          },
+        ],
+      };
     return {};
   });
   const user = userEvent.setup();
   renderWithToasts(<SavedPage />);
-  expect(await screen.findByRole("link", { name: "Notícia da conta" })).toHaveAttribute("href", "/paginaEvento?id=noticia-1");
+  expect(await screen.findByRole("link", { name: "Notícia da conta" })).toHaveAttribute(
+    "href",
+    "/paginaEvento?id=noticia-1",
+  );
   await user.click(screen.getByRole("tab", { name: /^Conceitos marcados/ }));
-  expect(screen.getByRole("link", { name: "Taxa Selic" })).toHaveAttribute("href", "/paginaConceito?id=conceito-1");
+  expect(screen.getByRole("link", { name: "Taxa Selic" })).toHaveAttribute(
+    "href",
+    "/paginaConceito?id=conceito-1",
+  );
   expect(screen.getByText("Definição da conta")).toBeVisible();
   expect(screen.getByRole("article").querySelector("img")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Remover dos salvos: Taxa Selic" }));
   expect(requisitar).toHaveBeenCalledWith("/saved/salvo-1", { method: "DELETE" });
   await user.click(await screen.findByRole("button", { name: "Desfazer" }));
-  expect(requisitar).toHaveBeenCalledWith("/saved", { method: "POST", body: { id: "conceito-1", type: "concept" } });
+  expect(requisitar).toHaveBeenCalledWith("/saved", {
+    method: "POST",
+    body: { id: "conceito-1", type: "concept" },
+  });
   expect(await screen.findByRole("link", { name: "Taxa Selic" })).toBeVisible();
 });

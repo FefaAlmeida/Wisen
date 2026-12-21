@@ -47,11 +47,12 @@ export default function LiveReviews({ view = "painel" }) {
   const grouped = new Map();
   for (const { id, name, area } of ready) {
     const key = area?.toLocaleLowerCase("pt-BR") ?? "";
-    if (!grouped.has(key)) grouped.set(key, { id: key, nome: area ?? "Outros assuntos", temas: [] });
+    if (!grouped.has(key))
+      grouped.set(key, { id: key, nome: area ?? "Outros assuntos", temas: [] });
     grouped.get(key).temas.push({ id, nome: name });
   }
-  const areas = [...grouped.values()].sort((a, b) =>
-    (a.id === "") - (b.id === "") || a.nome.localeCompare(b.nome, "pt-BR"),
+  const areas = [...grouped.values()].sort(
+    (a, b) => (a.id === "") - (b.id === "") || a.nome.localeCompare(b.nome, "pt-BR"),
   );
   const questions = ready.flatMap((c) =>
     Array.from({ length: c.total }, (_, i) => ({ id: `${c.id}-${i}`, temaId: c.id })),
@@ -211,7 +212,11 @@ export default function LiveReviews({ view = "painel" }) {
                   {current.format === "quiz" ? "Questão" : "Cartão"} {position + 1} de{" "}
                   {items.length}
                 </span>
-                <Link href="/paginaRevisoes" data-wisen-hover="preserve" className={styles.textButton}>
+                <Link
+                  href="/paginaRevisoes"
+                  data-wisen-hover="preserve"
+                  className={styles.textButton}
+                >
                   Sair da revisão
                 </Link>
               </div>

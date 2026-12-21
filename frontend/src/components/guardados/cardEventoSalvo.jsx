@@ -34,7 +34,12 @@ export default function CardEventoSalvo({ evento, aoRemover }) {
         </p>
 
         <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-xs text-wisen-texto-suave">
-          {evento.categoria && <><span>{evento.categoria}</span><span aria-hidden="true">·</span></>}
+          {evento.categoria && (
+            <>
+              <span>{evento.categoria}</span>
+              <span aria-hidden="true">·</span>
+            </>
+          )}
           <span>{evento.data}</span>
         </div>
       </div>

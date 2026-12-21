@@ -83,9 +83,15 @@ test("catálogo retorna a área da notícia e indica conceitos que precisam de q
   assert.equal(catalog.statusCode, 200, catalog.body);
   const items = catalog.json().items;
   assert.equal(items.find(({ id }) => id === conceptId).area, "Ciência");
-  assert.deepEqual(items.find(({ id }) => id === pending), {
-    id: pending, name, area: "Ciência", total: 0,
-  });
+  assert.deepEqual(
+    items.find(({ id }) => id === pending),
+    {
+      id: pending,
+      name,
+      area: "Ciência",
+      total: 0,
+    },
+  );
   const detail = await call(`/api/concepts/${pending}`);
   assert.equal(detail.statusCode, 200, detail.body);
   assert.equal(detail.json().has_review_questions, false);
@@ -93,7 +99,9 @@ test("catálogo retorna a área da notícia e indica conceitos que precisam de q
 
 test("uma lacuna melhora com acertos espaçados mesmo com uma única questão", async () => {
   const concept = (
-    await pool.query("INSERT INTO concepts(name) VALUES($1) RETURNING id", [`Lacuna ${randomUUID()}`])
+    await pool.query("INSERT INTO concepts(name) VALUES($1) RETURNING id", [
+      `Lacuna ${randomUUID()}`,
+    ])
   ).rows[0].id;
   await pool.query(
     `INSERT INTO question_bank(concept_id,prompt,options,correct_index,explanation,rubric)
@@ -101,19 +109,22 @@ test("uma lacuna melhora com acertos espaçados mesmo com uma única questão", 
     [concept],
   );
   const gap = await call("/api/interactions", "POST", {
-    conceptId: concept, type: "gap", requestId: randomUUID(),
+    conceptId: concept,
+    type: "gap",
+    requestId: randomUUID(),
   });
   assert.equal(gap.statusCode, 200, gap.body);
   assert.equal(gap.json().status, "gap");
 
-  const pendingReview = async () => (
-    await pool.query(
-      `SELECT r.id,r.due_at,uc.next_review FROM reviews r
+  const pendingReview = async () =>
+    (
+      await pool.query(
+        `SELECT r.id,r.due_at,uc.next_review FROM reviews r
        JOIN user_concepts uc USING(user_id,concept_id)
        WHERE r.user_id=$1 AND r.concept_id=$2 AND r.completed_at IS NULL`,
-      [userId, concept],
-    )
-  ).rows[0];
+        [userId, concept],
+      )
+    ).rows[0];
   let review = await pendingReview();
   assert.ok(review);
   for (const [answer, status, days, score] of [
@@ -129,7 +140,9 @@ test("uma lacuna melhora com acertos espaçados mesmo com uma única questão", 
     );
     await pool.query("UPDATE reviews SET due_at=now() WHERE id=$1", [review.id]);
     const result = await call("/api/reviews/answer", "POST", {
-      reviewId: review.id, answer, requestId: randomUUID(),
+      reviewId: review.id,
+      answer,
+      requestId: randomUUID(),
     });
     assert.equal(result.statusCode, 200, result.body);
     const knowledge = result.json().knowledge;

@@ -19,15 +19,19 @@
 .percurso {
   --intervalo-cena: 58svh;
   position: relative;
+  /* Reserve the scroll distance before the browser restores its position on reload. */
+  min-height: calc(100svh + var(--cenas) * var(--intervalo-cena));
+}
+
+@media (scripting: none) {
+  .percurso {
+    min-height: 0;
+  }
 }
 
 .ancora {
   position: absolute;
   inset-block-start: calc(1.5 * var(--intervalo-cena));
-}
-
-.percurso[data-rolagem] {
-  min-height: calc(100svh + var(--cenas) * var(--intervalo-cena));
 }
 
 .percurso[data-rolagem] .palco {

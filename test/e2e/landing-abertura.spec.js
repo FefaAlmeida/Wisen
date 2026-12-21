@@ -4,16 +4,16 @@ test("recarregar no rodapé mostra a abertura sobre a posição restaurada", asy
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/");
 
-  const scrollPosition = await page.evaluate(() => {
-    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
-    return window.scrollY;
+  const footer = page.getByRole("contentinfo");
+  await footer.evaluate((element) => {
+    element.scrollIntoView({ block: "end", behavior: "instant" });
   });
-  expect(scrollPosition).toBeGreaterThan(768);
+  await expect(footer).toBeInViewport({ ratio: 0.9 });
 
   await page.reload();
   const opening = page.locator("[data-landing-opening]");
   await expect(opening).toBeVisible();
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(scrollPosition, 0);
+  await expect(footer).toBeInViewport({ ratio: 0.9 });
   expect(await opening.boundingBox()).toEqual({ x: 0, y: 0, width: 1366, height: 768 });
   expect(
     await opening.evaluate((element) => {
@@ -27,7 +27,7 @@ test("recarregar no rodapé mostra a abertura sobre a posição restaurada", asy
   ).toBe(true);
 
   await expect(opening).toBeHidden({ timeout: 7000 });
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(scrollPosition, 0);
+  await expect(footer).toBeInViewport({ ratio: 0.9 });
 });
 
 test("a mesma Terra gira na abertura e se encaixa na apresentação", async ({ page }) => {

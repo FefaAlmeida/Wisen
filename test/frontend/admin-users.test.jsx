@@ -56,7 +56,41 @@ describe("gestão de contas", () => {
       }),
     );
     await user.click(screen.getByRole("tab", { name: "Histórico de alterações 1" }));
-    expect(screen.getByText("Perfil: Usuário → Administrador")).toBeVisible();
+    expect(await screen.findByText("Perfil: Usuário → Administrador")).toBeVisible();
+  });
+
+  it("atualiza o histórico ao abrir a aba depois de uma alteração feita em outra sessão", async () => {
+    const user = userEvent.setup();
+    const account = {
+      id: "person",
+      name: "Pessoa",
+      email: "pessoa@example.test",
+      role: "user",
+      active: true,
+      generation_limit: 15,
+    };
+    const history = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
+      url === "/api/admin/users/audit"
+        ? Response.json({ items: history })
+        : Response.json({ items: [account], defaultGenerationLimit: 57 }),
+    );
+
+    renderWithToasts(<GestaoUsuarios />);
+    await user.click(screen.getByRole("tab", { name: /Histórico de alterações/ }));
+    expect(await screen.findByText("Nenhuma alteração registrada")).toBeVisible();
+    await user.click(screen.getByRole("tab", { name: /^Contas cadastradas/ }));
+
+    history.push({
+      id: "limit-change",
+      target_id: account.id,
+      before_data: { ...account },
+      after_data: { role: account.role, active: account.active, generationLimit: 17 },
+    });
+    account.generation_limit = 17;
+
+    await user.click(screen.getByRole("tab", { name: /Histórico de alterações/ }));
+    expect(await screen.findByText("Limite diário: 15 → 17")).toBeVisible();
   });
 
   it("busca contas reais além das primeiras 100 mesmo quando o histórico falha", async () => {
@@ -85,7 +119,7 @@ describe("gestão de contas", () => {
     expect(screen.getByText("1 conta encontrada")).toBeVisible();
     expect(screen.getAllByRole("button", { name: "Gerenciar Pessoa 101" })[0]).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: /^Histórico de alterações/ }));
-    expect(screen.getByText("Histórico indisponível")).toBeVisible();
+    expect(await screen.findByText("Histórico indisponível")).toBeVisible();
   });
 
   it("seleciona a data pelo teclado no calendário e limpa o filtro", async () => {

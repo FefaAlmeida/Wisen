@@ -147,3 +147,50 @@
     font-size: clamp(0.56rem, 1.65vw, 0.76rem);
   }
 }
+
+.abertura {
+  display: grid;
+  justify-items: center;
+  gap: clamp(1.25rem, 3vw, 2rem);
+  padding-inline: clamp(0.5rem, 3vw, 3rem);
+}
+
+.link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.65rem;
+  border-radius: 2rem;
+  padding: 0.6rem 1rem;
+  background: #f3dfac;
+  color: #141923;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.link:hover {
+  background: #f8e9c6;
+}
+
+.link:focus-visible {
+  outline: 2px solid #f3dfac;
+  outline-offset: 4px;
+}
+
+.titulo {
+  font-family: var(--landing-display-font), Georgia, serif;
+  font-size: clamp(2.625rem, 7vw, 6rem);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+  text-align: center;
+}
+
+.titulo span,
+.titulo em {
+  display: block;
+}
+
+.titulo em {
+  color: #f3dfac;
+}

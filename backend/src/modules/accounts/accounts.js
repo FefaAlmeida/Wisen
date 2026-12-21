@@ -172,6 +172,9 @@ export function accountController(app, pool, accounts, config) {
           "DELETE FROM pgboss.job WHERE (name=$1 AND data->>'id' IN (SELECT id::text FROM mail_outbox WHERE user_id=$2)) OR (name=$3 AND data->>'id' IN (SELECT id::text FROM generation_tasks WHERE user_id=$2))",
           [QUEUES.mail, req.user.id, QUEUES.generate],
         );
+        await c.query("DELETE FROM admin_audit WHERE action='user-name' AND target_id=$1", [
+          req.user.id,
+        ]);
         await c.query("DELETE FROM users WHERE id=$1", [req.user.id]);
       });
       return { message: "Conta excluída" };

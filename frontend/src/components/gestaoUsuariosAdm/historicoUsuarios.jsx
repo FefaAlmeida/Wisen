@@ -26,7 +26,7 @@ export default function HistoricoUsuarios({
           <p className="mt-1 text-xs leading-5 text-wisen-texto-suave">
             {demo
               ? "Alterações realizadas nas contas de demonstração neste navegador."
-              : "Alterações de acesso e limites registradas pelos administradores."}
+              : "Alterações de nome, perfil, acesso e limite diário das contas."}
           </p>
         </div>
         {user && (

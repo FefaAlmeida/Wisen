@@ -9,6 +9,13 @@ const baseUrl = `http://127.0.0.1:${frontendPort}`;
 const token = "test-operations-token-with-at-least-32-characters";
 const nextBin = resolve(root, "node_modules/next/dist/bin/next");
 const playwrightCli = resolve(root, "node_modules/@playwright/test/cli.js");
+const [command, ...commandArgs] = process.argv.slice(2);
+const captureTour = command === "--capture-tour";
+const playwrightConfig = captureTour
+  ? "test/playwright.tour-capture.config.js"
+  : "test/playwright.config.js";
+const playwrightArgs =
+  captureTour || command === undefined ? commandArgs : [command, ...commandArgs];
 
 function launch(file, args, env, cwd = root) {
   const child = spawn(process.execPath, [file, ...args], {
@@ -117,7 +124,7 @@ await withTestDatabase(async (databaseUrl) => {
     const result = await new Promise((resolveRun, rejectRun) => {
       const runner = spawn(
         process.execPath,
-        [playwrightCli, "test", "--config=test/playwright.config.js", ...process.argv.slice(2)],
+        [playwrightCli, "test", `--config=${playwrightConfig}`, ...playwrightArgs],
         { cwd: root, env, stdio: "inherit" },
       );
       runner.once("error", rejectRun);

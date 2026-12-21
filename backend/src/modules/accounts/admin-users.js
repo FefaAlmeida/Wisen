@@ -29,13 +29,15 @@ export function adminUsersController(app, admin, pool, config) {
     items: (
       await pool.query(
         `SELECT a.id,a.target_id,a.created_at,
-                jsonb_build_object('role',a.before_data->'role','active',a.before_data->'active',
-                                   'generation_limit',a.before_data->'generation_limit') AS before_data,
-                jsonb_build_object('role',a.after_data->'role','active',a.after_data->'active',
-                                   'generationLimit',a.after_data->'generationLimit') AS after_data
+                CASE WHEN a.action='user-name' THEN jsonb_build_object('name',a.before_data->'name')
+                     ELSE jsonb_build_object('role',a.before_data->'role','active',a.before_data->'active',
+                                             'generation_limit',a.before_data->'generation_limit') END AS before_data,
+                CASE WHEN a.action='user-name' THEN jsonb_build_object('name',a.after_data->'name')
+                     ELSE jsonb_build_object('role',a.after_data->'role','active',a.after_data->'active',
+                                             'generationLimit',a.after_data->'generationLimit') END AS after_data
          FROM admin_audit a
          LEFT JOIN users u ON u.id=a.target_id
-         WHERE a.action='user' AND (u.id IS NULL OR (${managedAccountFilter}))
+         WHERE a.action IN ('user','user-name') AND (u.id IS NULL OR (${managedAccountFilter}))
          ORDER BY a.created_at DESC,a.id DESC`,
       )
     ).rows,

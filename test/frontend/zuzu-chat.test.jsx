@@ -27,6 +27,17 @@ it("responde à saudação e entende uma pergunta na mesma mensagem", async () =
   expect(requisitar).not.toHaveBeenCalled();
 });
 
+it.each(["qual seu nome", "Oi, Zuzu! Qual é o seu nome?", "Como você se chama?"])(
+  "se apresenta sem consultar o catálogo ao receber %s",
+  async (question) => {
+    const user = userEvent.setup();
+    render(<ZuzuChat open />);
+    await send(user, question);
+    expect(screen.getByText(/^Sou a Zuzu\./)).toBeVisible();
+    expect(requisitar).not.toHaveBeenCalled();
+  },
+);
+
 it("entende uma pergunta curta sobre a fila no contexto de revisões", async () => {
   requisitar.mockResolvedValueOnce({ total: 0, items: [] });
   const user = userEvent.setup();
@@ -140,6 +151,40 @@ it("pede mais contexto quando a busca por significado retorna só aproximações
   await send(user, "Qual a capital de Marte?");
   expect(await screen.findByText(/Não encontrei conteúdo próximo o suficiente/)).toBeVisible();
   expect(requisitar).toHaveBeenCalledTimes(2);
+});
+
+it("pede mais contexto quando um artigo fora do assunto tem uma pontuação alta", async () => {
+  requisitar.mockResolvedValueOnce({ id: "search1" }).mockResolvedValueOnce({
+    status: "completed",
+    results: [
+      {
+        id: "a1",
+        kind: "article",
+        title: "Compras de Natal de última hora exigem atenção contra golpes online",
+        excerpt: "Confira a reputação do site ou loja.",
+        score: 0.95,
+      },
+    ],
+  });
+  const user = userEvent.setup();
+  render(<ZuzuChat open />);
+  await send(user, "Qual a capital de Marte?");
+  expect(await screen.findByText(/Não encontrei conteúdo próximo o suficiente/)).toBeVisible();
+  expect(screen.queryByRole("link", { name: /Compras de Natal/ })).not.toBeInTheDocument();
+});
+
+it("oferece a matéria relacionada como link sem colar o trecho da busca", async () => {
+  const title = "Compras de Natal de última hora exigem atenção contra golpes online";
+  const excerpt = "Confira a reputação do site ou loja.";
+  requisitar.mockResolvedValueOnce({ id: "search1" }).mockResolvedValueOnce({
+    status: "completed",
+    results: [{ id: "a1", kind: "article", title, excerpt, score: 0.91 }],
+  });
+  const user = userEvent.setup();
+  render(<ZuzuChat open />);
+  await send(user, "Como posso me proteger de golpes online?");
+  expect(await screen.findByRole("link", { name: title })).toHaveAttribute("href", "/artigo?id=a1");
+  expect(screen.queryByText(excerpt)).not.toBeInTheDocument();
 });
 
 it("responde a uma pergunta digitada e direciona para o progresso", async () => {

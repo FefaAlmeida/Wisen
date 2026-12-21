@@ -290,10 +290,10 @@
   html {
     font-family: var(--wisen-font-family);
   }
-  :root:has([data-wisen-area="cliente"]) {
+  :root:has([data-wisen-area="cliente"], [data-wisen-area="admin"]) {
     font-family: var(--font-geist-sans);
   }
-  :root:has([data-wisen-area="cliente"])
+  :root:has([data-wisen-area="cliente"], [data-wisen-area="admin"])
     :where(h1, h2, h3, h4, h5, h6, [data-slot="dialog-title"]) {
     font-family: var(--font-instrument-serif);
   }

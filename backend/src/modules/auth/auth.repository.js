@@ -144,14 +144,15 @@ export function authRepository(pool) {
           }
         }
 
-        if (onboardingCompleted) {
+        let previousName;
+        if (onboardingCompleted || name !== undefined) {
           const {
             rows: [current],
-          } = await client.query(
-            "SELECT country_code, state_id FROM users WHERE id = $1 FOR UPDATE",
-            [userId],
-          );
-          if (!location && !current?.country_code) {
+          } = await client.query("SELECT name, country_code FROM users WHERE id = $1 FOR UPDATE", [
+            userId,
+          ]);
+          previousName = current?.name;
+          if (onboardingCompleted && !location && !current?.country_code) {
             throw Object.assign(new Error("Informe seu país e estado antes de concluir"), {
               statusCode: 400,
             });
@@ -180,6 +181,14 @@ export function authRepository(pool) {
         RETURNING ${userColumns}`,
           [name, email, userId, location !== undefined, location?.countryCode, location?.stateId],
         );
+
+        if (name !== undefined && previousName !== user.name) {
+          await client.query(
+            `INSERT INTO admin_audit(actor_id,action,target_id,before_data,after_data)
+             VALUES($1,'user-name',$1,jsonb_build_object('name',$2::text),jsonb_build_object('name',$3::text))`,
+            [userId, previousName, user.name],
+          );
+        }
 
         await client.query(
           `INSERT INTO user_preferences (

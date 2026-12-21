@@ -65,10 +65,12 @@ export default function GestaoUsuarios({ demo = false }) {
     setHistoryUser(user);
     setPanelOpen(false);
     setTab("historico");
+    if (!demo) reload();
   }
   function selectTab(value) {
     setHistoryUser(null);
     setTab(value);
+    if (value === "historico" && !demo) reload();
   }
   function returnToAccount() {
     selectTab("contas");

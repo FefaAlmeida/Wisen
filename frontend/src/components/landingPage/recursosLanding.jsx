@@ -1,9 +1,9 @@
 "use client";
 
+import { ArrowDown } from "lucide-react";
 import Image from "next/image";
 import { useLayoutEffect, useRef } from "react";
 import anotacoes from "./apresentacaoLanding.module.css";
-import { BannerImpacto } from "./bannerImpacto";
 import styles from "./recursosLanding.module.css";
 
 const paineis = [
@@ -16,12 +16,12 @@ const paineis = [
     ),
     descricao: (
       <>
-        Uma manchete sobre <span className={anotacoes.underline}>ajuste fiscal</span> fica mais
-        fácil de ler quando você entende o que está em discussão e por que a decisão importa.
+        Numa notícia sobre o <span className={anotacoes.underline}>orçamento das famílias</span>,
+        leia o contexto e abra os conceitos que ajudam a entender por que os preços pesam mais.
       </>
     ),
     tela: "noticia",
-    alt: "Tela de Notícias do Wisen com a matéria sobre a alta do dólar e os conceitos relacionados.",
+    alt: "Notícia no Wisen sobre como a inflação muda o orçamento das famílias.",
   },
   {
     area: "Na próxima notícia",
@@ -32,13 +32,12 @@ const paineis = [
     ),
     descricao: (
       <>
-        Entender <span className={anotacoes.underline}>inflação de alimentos</span> ajuda a ler uma
-        notícia sobre a alta do tomate e a interpretar o que outra matéria diz sobre o preço da
-        cesta básica.
+        A explicação de <span className={anotacoes.underline}>inflação</span> ajuda a entender por
+        que o mesmo salário compra menos quando os preços sobem.
       </>
     ),
     tela: "conceito",
-    alt: "Tela de Conceitos do Wisen com a definição de inflação de alimentos e uma notícia relacionada.",
+    alt: "Tela de Conceitos do Wisen com a definição de inflação.",
   },
   {
     area: "Na hora de revisar",
@@ -49,12 +48,12 @@ const paineis = [
     ),
     descricao: (
       <>
-        Nos planos Pro e Max, você vê o que já consolidou. Se tiver poucos minutos, pode dedicar a
-        revisão ao que <span className={anotacoes.underline}>ainda gera dúvida</span>.
+        Nos planos Pro e Max, acompanhe o que já consolidou e escolha um tema para reforçar com{" "}
+        <span className={anotacoes.underline}>quizzes ou flashcards</span>.
       </>
     ),
     tela: "aprendizado",
-    alt: "Tela de Aprendizado do Wisen com progresso de exemplo e o total de conceitos consolidados e a reforçar.",
+    alt: "Tela de Aprendizado do Wisen com o nível estimado e os totais de conceitos consolidados e a reforçar.",
   },
 ];
 
@@ -167,12 +166,20 @@ export function RecursosLanding() {
   }, []);
 
   return (
-    <section id="sobre" aria-labelledby="impacto-titulo" className={styles.secao}>
+    <section aria-labelledby="funcionalidades-titulo" className={styles.secao}>
       <div ref={percursoRef} className={styles.percurso} style={{ "--cenas": totalCenas }}>
         <div id="funcionalidades" className={styles.ancora} />
         <div ref={palcoRef} className={styles.palco}>
           <div className={styles.capa}>
-            <BannerImpacto />
+            <div className={styles.abertura}>
+              <h2 id="funcionalidades-titulo" className={styles.titulo}>
+                <span>Como funciona</span>
+                <em>o Wisen.</em>
+              </h2>
+              <a href="#funcionalidades" className={styles.link}>
+                Ver como funciona <ArrowDown size={18} aria-hidden="true" />
+              </a>
+            </div>
           </div>
           {paineis.map((painel) => (
             <article key={painel.area} className={styles.cena}>

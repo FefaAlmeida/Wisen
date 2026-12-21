@@ -26,6 +26,7 @@
     "test:integration": "node test/scripts/run-integration.js",
     "test:frontend": "vitest run --config test/vitest.config.js",
     "test:e2e": "node test/scripts/run-e2e.js",
+    "capture:landing-tour": "node test/scripts/run-e2e.js --capture-tour",
     "test": "npm run test:unit && npm run test:integration && npm run test:frontend && npm run test:e2e",
     "collect": "docker compose exec -T backend node backend/src/cli.js collect",
     "search": "docker compose exec -T backend node backend/src/cli.js search",

@@ -33,8 +33,14 @@ export function useAdminUsers(demo) {
   const [error, setError] = useState("");
   const [historyError, setHistoryError] = useState("");
   const lock = useRef(false);
+  const activeLoad = useRef(null);
   const reload = useCallback(
-    async (signal) => {
+    // Only the latest request can update the accounts and their audit entries.
+    async () => {
+      activeLoad.current?.abort();
+      const controller = new AbortController();
+      activeLoad.current = controller;
+      const { signal } = controller;
       setLoading(true);
       setHistoryLoading(true);
       setError("");
@@ -98,18 +104,20 @@ export function useAdminUsers(demo) {
                 usuario: names.get(entry.target_id) || "Conta indisponível",
                 data: formatDate(entry.created_at, true),
                 descricao:
-                  describe(
-                    {
-                      permissao: before.role === "admin" ? "Admin" : "Usuário",
-                      status: before.active ? "Ativo" : "Bloqueado",
-                      limite: before.generation_limit,
-                    },
-                    {
-                      permissao: (after.role ?? before.role) === "admin" ? "Admin" : "Usuário",
-                      status: (after.active ?? before.active) ? "Ativo" : "Bloqueado",
-                      limite: after.generationLimit,
-                    },
-                  ) || "Configurações da conta salvas.",
+                  typeof after.name === "string"
+                    ? `Nome: ${before.name || "Não informado"} → ${after.name}`
+                    : describe(
+                        {
+                          permissao: before.role === "admin" ? "Admin" : "Usuário",
+                          status: before.active ? "Ativo" : "Bloqueado",
+                          limite: before.generation_limit,
+                        },
+                        {
+                          permissao: (after.role ?? before.role) === "admin" ? "Admin" : "Usuário",
+                          status: (after.active ?? before.active) ? "Ativo" : "Bloqueado",
+                          limite: after.generationLimit,
+                        },
+                      ) || "Configurações da conta salvas.",
               };
             }),
           );
@@ -129,9 +137,8 @@ export function useAdminUsers(demo) {
     [demo],
   );
   useEffect(() => {
-    const controller = new AbortController();
-    reload(controller.signal);
-    return () => controller.abort();
+    reload();
+    return () => activeLoad.current?.abort();
   }, [reload]);
   async function save(id, values) {
     if (lock.current) return false;

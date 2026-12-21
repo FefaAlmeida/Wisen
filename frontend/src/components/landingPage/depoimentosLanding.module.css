@@ -1,6 +1,7 @@
 .secao {
   position: relative;
-  padding-block: clamp(3.5rem, 8vw, 8rem);
+  padding-block-start: clamp(1rem, 2vw, 2rem);
+  padding-block-end: clamp(3.5rem, 8vw, 8rem);
 }
 
 .fundo {

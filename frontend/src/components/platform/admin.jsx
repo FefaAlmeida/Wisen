@@ -1,11 +1,20 @@
 "use client";
 import { Search } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { AdminSummary } from "@/components/admin/adminSummary";
+import {
+  AdminTable,
+  AdminTableCell,
+  AdminTablePanel,
+  AdminTableRow,
+  adminTableAction,
+} from "@/components/admin/adminTable";
+import { adminFilterControl } from "@/components/admin/adminTableFilter";
 import { BannerInicioAdm } from "@/components/inicioAdm/bannerInicioAdm";
 import { CartoesMetricasAdm } from "@/components/inicioAdm/cartoesMetricasAdm";
 import { GraficosAtividadeAdm } from "@/components/inicioAdm/graficosAtividadeAdm";
 import { TabelasDesempenhoAdm } from "@/components/inicioAdm/tabelasDesempenhoAdm";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -91,8 +100,9 @@ export default function AdminMonitor() {
       </div>
       <State resource={overview}>
         {integrations && budget && (
-          <div className="grid gap-x-6 lg:grid-cols-2">
-            <Panel title="Validação da geração">
+          <div className="mb-6 grid gap-4 lg:grid-cols-2">
+            <section className="wisen-panel space-y-2 p-4 text-sm text-wisen-texto-suave sm:p-5">
+              <h2 className="text-sm font-semibold text-wisen-titulo">Validação da geração</h2>
               <p>
                 {integrations.aiLastSuccess
                   ? `Última geração confirmada: ${new Date(integrations.aiLastSuccess).toLocaleString("pt-BR")}`
@@ -103,9 +113,10 @@ export default function AdminMonitor() {
                   ? `Última falha: ${integrations.aiLastFailure.error}`
                   : "Nenhuma falha registrada."}
               </p>
-            </Panel>
-            <Panel title="Orçamento mensal">
-              <p className="text-lg">
+            </section>
+            <section className="wisen-panel space-y-2 p-4 text-sm text-wisen-texto-suave sm:p-5">
+              <h2 className="text-sm font-semibold text-wisen-titulo">Orçamento mensal</h2>
+              <p className="text-lg font-semibold tabular-nums text-wisen-titulo">
                 {reais.format(budget.committed)} comprometidos de {reais.format(budget.limit)}
               </p>
               <p className="mt-2 text-sm">
@@ -117,7 +128,7 @@ export default function AdminMonitor() {
                   Atenção: consumo atingiu {Math.max(...budget.alerts)}% do teto.
                 </p>
               )}
-            </Panel>
+            </section>
           </div>
         )}
       </State>
@@ -128,7 +139,15 @@ export default function AdminMonitor() {
 
 export function AdminCatalog() {
   return (
-    <Frame admin active="Catálogo e histórico" title="Catálogo e histórico">
+    <Frame
+      admin
+      active="Catálogo e histórico"
+      title={
+        <>
+          Catálogo e <span className="text-wisen-destaque">histórico</span>
+        </>
+      }
+    >
       <AdminSections sections={catalogSections} initial="articles" />
     </Frame>
   );
@@ -171,6 +190,52 @@ function ArticlePreview({ article }) {
   );
 }
 
+const recordColumns = {
+  articles: ["Artigo", "Status", "Ações"],
+  events: ["Evento", "Status", "Ações"],
+  concepts: ["Conceito", "Ações"],
+  entities: ["Entidade", "Tipo"],
+  audit: ["Ação registrada", "Data e hora"],
+  charges: ["Modelo", "Status", "Valor reservado", "Custo estimado", "Ações"],
+  tasks: ["Operação", "Status", "Data e hora", "Ações"],
+};
+
+const recordStatuses = {
+  active: "Ativo",
+  archived: "Arquivado",
+  merged: "Unificado",
+  pending: "Pendente",
+  processing: "Em processamento",
+  processed: "Processado",
+  pending_enrichment: "Aguardando enriquecimento",
+  completed: "Concluído",
+  failed: "Falhou",
+  paused: "Pausado",
+  reserved: "Reservado",
+  unknown: "Consumo desconhecido",
+  released: "Liberado",
+};
+
+const chargeAmount = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+  minimumFractionDigits: 4,
+  maximumFractionDigits: 4,
+});
+
+function RecordStatus({ status }) {
+  if (!status) return <span className="text-wisen-texto-suave">—</span>;
+  return (
+    <Badge variant={status === "failed" ? "destructive" : "outline"} className="text-xs">
+      {recordStatuses[status] ?? status}
+    </Badge>
+  );
+}
+
+function recordName(item) {
+  return item.title ?? item.name ?? item.operation ?? item.action ?? item.model ?? item.id;
+}
+
 function AdminRecords({ section, title, onChange }) {
   const resource = useResource(`/admin/${section}`);
   const [editing, setEditing] = useState(null);
@@ -207,149 +272,222 @@ function AdminRecords({ section, title, onChange }) {
       setBusy(false);
     }
   }
+  const columns = recordColumns[section];
+  const hasActions = columns.at(-1) === "Ações";
+  const showStatus = columns[1] === "Status";
+  const showDate = section === "tasks" || section === "audit";
+  const panelTitle = isCuration ? "Eventos recentes" : title;
+
   return (
     <>
-      <p role="status" className="mb-4">
+      <p role="status" className="text-sm text-wisen-texto-suave not-empty:mb-4">
         {message}
       </p>
-      <Panel title={isCuration ? "Eventos recentes" : title}>
-        <State resource={resource}>
-          {isCuration && (
-            <div className="relative mb-4 block w-full sm:max-w-[360px]">
+      <AdminTablePanel
+        title={panelTitle}
+        toolbar={
+          isCuration && (
+            <div className="relative w-full min-w-0 sm:max-w-[360px]">
               <Search
                 aria-hidden="true"
-                className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-wisen-texto-suave"
+                className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-wisen-texto-suave"
               />
               <Input
                 aria-label="Buscar eventos"
                 value={eventSearch}
                 onChange={(event) => setEventSearch(event.target.value)}
                 placeholder="Buscar eventos..."
-                className="h-10 rounded-[10px] border-wisen-borda bg-card/85 pl-9 text-sm"
+                className={`${adminFilterControl} pl-9`}
               />
             </div>
-          )}
-          <ul className="divide-y">
-            {visibleItems.map((item) => (
-              <li key={item.id} className="py-4">
-                <p className="font-medium">
-                  {item.title ??
-                    item.name ??
-                    item.operation ??
-                    item.action ??
-                    item.model ??
-                    item.id}
-                </p>
-                <p className="mt-1 break-words text-sm text-wisen-texto-suave">
-                  {item.status ?? item.processing_status ?? item.type}
-                </p>
-                {item.error && <p className="mt-2 text-sm">{item.error}</p>}
-                {section === "charges" && (
-                  <p className="mt-2 text-sm">
-                    Reservado: R$ {Number(item.reserved_brl).toFixed(4)} · Real estimado:{" "}
-                    {item.actual_brl === null
-                      ? "A reconciliar"
-                      : `R$ ${Number(item.actual_brl).toFixed(4)}`}
-                  </p>
-                )}
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {section === "articles" && (
-                    <>
-                      <Dialog>
-                        <DialogTrigger render={<Button variant="outline">Abrir artigo</Button>} />
-                        <DialogContent size="lg">
-                          <DialogHeader>
-                            <DialogTitle>{item.title}</DialogTitle>
-                          </DialogHeader>
-                          <ArticlePreview article={item} />
-                        </DialogContent>
-                      </Dialog>
-                      <Button
-                        disabled={busy}
-                        variant="outline"
-                        onClick={() =>
-                          act({ action: "article", id: item.id, visible: !item.visible })
-                        }
+          )
+        }
+      >
+        <State resource={resource}>
+          {visibleItems.length ? (
+            <AdminTable title={panelTitle} columns={columns}>
+              {visibleItems.map((item) => (
+                <Fragment key={item.id}>
+                  <AdminTableRow>
+                    <AdminTableCell className="font-medium text-wisen-titulo">
+                      {recordName(item)}
+                      {item.error && (
+                        <p className="mt-1 text-xs font-normal text-wisen-texto-suave">
+                          {item.error}
+                        </p>
+                      )}
+                    </AdminTableCell>
+                    {showStatus && (
+                      <AdminTableCell label="Status">
+                        <RecordStatus
+                          status={item.status ?? item.processing_status ?? item.lifecycle_status}
+                        />
+                      </AdminTableCell>
+                    )}
+                    {section === "entities" && (
+                      <AdminTableCell label="Tipo" className="text-xs text-wisen-texto-suave">
+                        {item.type ?? "—"}
+                      </AdminTableCell>
+                    )}
+                    {showDate && (
+                      <AdminTableCell
+                        label="Data e hora"
+                        className="text-xs tabular-nums text-wisen-texto-suave"
                       >
-                        {item.visible ? "Retirar do feed" : "Republicar"}
-                      </Button>
-                      <Button
-                        disabled={busy}
-                        variant="outline"
-                        onClick={() => act({ action: "reprocess", id: item.id })}
-                      >
-                        Reprocessar
-                      </Button>
-                      <Button
-                        variant="outline"
-                        onClick={() => setEditing({ ...item, mode: "move" })}
-                      >
-                        Mover ou separar
-                      </Button>
-                    </>
+                        {item.created_at ? new Date(item.created_at).toLocaleString("pt-BR") : "—"}
+                      </AdminTableCell>
+                    )}
+                    {section === "charges" && (
+                      <>
+                        <AdminTableCell label="Valor reservado" className="text-xs tabular-nums">
+                          {chargeAmount.format(Number(item.reserved_brl))}
+                        </AdminTableCell>
+                        <AdminTableCell label="Custo estimado" className="text-xs tabular-nums">
+                          {item.actual_brl == null
+                            ? "A reconciliar"
+                            : chargeAmount.format(Number(item.actual_brl))}
+                        </AdminTableCell>
+                      </>
+                    )}
+                    {hasActions && (
+                      <AdminTableCell>
+                        <div className="flex flex-wrap gap-2">
+                          {section === "articles" && (
+                            <>
+                              <Dialog>
+                                <DialogTrigger
+                                  render={
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className={adminTableAction}
+                                    >
+                                      Abrir artigo
+                                    </Button>
+                                  }
+                                />
+                                <DialogContent size="lg" data-wisen-area="admin">
+                                  <DialogHeader>
+                                    <DialogTitle>{item.title}</DialogTitle>
+                                  </DialogHeader>
+                                  <ArticlePreview article={item} />
+                                </DialogContent>
+                              </Dialog>
+                              <Button
+                                disabled={busy}
+                                variant="outline"
+                                size="sm"
+                                className={adminTableAction}
+                                onClick={() =>
+                                  act({ action: "article", id: item.id, visible: !item.visible })
+                                }
+                              >
+                                {item.visible ? "Retirar do feed" : "Republicar"}
+                              </Button>
+                              <Button
+                                disabled={busy}
+                                variant="outline"
+                                size="sm"
+                                className={adminTableAction}
+                                onClick={() => act({ action: "reprocess", id: item.id })}
+                              >
+                                Reprocessar
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className={adminTableAction}
+                                onClick={() => setEditing({ ...item, mode: "move" })}
+                              >
+                                Mover ou separar
+                              </Button>
+                            </>
+                          )}
+                          {(section === "concepts" || section === "events") && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className={adminTableAction}
+                              onClick={() => setEditing(item)}
+                            >
+                              Editar
+                            </Button>
+                          )}
+                          {section === "events" && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className={adminTableAction}
+                              onClick={() => setEditing({ ...item, mode: "merge" })}
+                            >
+                              Unir a outro evento
+                            </Button>
+                          )}
+                          {section === "concepts" && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className={adminTableAction}
+                              onClick={() => setEditing({ ...item, mode: "relation" })}
+                            >
+                              Editar relação
+                            </Button>
+                          )}
+                          {section === "charges" &&
+                            ["reserved", "unknown"].includes(item.status) && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className={adminTableAction}
+                                onClick={() => setEditing({ ...item, mode: "reconcile" })}
+                              >
+                                Reconciliar consumo
+                              </Button>
+                            )}
+                          {section === "tasks" && ["failed", "paused"].includes(item.status) && (
+                            <Button
+                              disabled={busy}
+                              variant="outline"
+                              size="sm"
+                              className={adminTableAction}
+                              onClick={() => act({ action: "retry", id: item.id })}
+                            >
+                              Tentar novamente
+                            </Button>
+                          )}
+                        </div>
+                      </AdminTableCell>
+                    )}
+                  </AdminTableRow>
+                  {editing?.id === item.id && (
+                    <AdminTableRow>
+                      <AdminTableCell colSpan={columns.length}>
+                        <Editor
+                          key={`${editing.id}-${editing.mode ?? ""}`}
+                          item={editing}
+                          section={section}
+                          onSave={act}
+                          busy={busy}
+                        />
+                      </AdminTableCell>
+                    </AdminTableRow>
                   )}
-                  {(section === "concepts" || section === "events") && (
-                    <Button variant="outline" onClick={() => setEditing(item)}>
-                      Editar
-                    </Button>
-                  )}
-                  {section === "events" && (
-                    <Button
-                      variant="outline"
-                      onClick={() => setEditing({ ...item, mode: "merge" })}
-                    >
-                      Unir a outro evento
-                    </Button>
-                  )}
-                  {section === "concepts" && (
-                    <Button
-                      variant="outline"
-                      onClick={() => setEditing({ ...item, mode: "relation" })}
-                    >
-                      Editar relação
-                    </Button>
-                  )}
-                  {section === "charges" && ["reserved", "unknown"].includes(item.status) && (
-                    <Button
-                      variant="outline"
-                      onClick={() => setEditing({ ...item, mode: "reconcile" })}
-                    >
-                      Reconciliar consumo
-                    </Button>
-                  )}
-                  {section === "tasks" && ["failed", "paused"].includes(item.status) && (
-                    <Button
-                      disabled={busy}
-                      variant="outline"
-                      onClick={() => act({ action: "retry", id: item.id })}
-                    >
-                      Tentar novamente
-                    </Button>
-                  )}
-                </div>
-                {editing?.id === item.id && (
-                  <Editor
-                    key={`${editing.id}-${editing.mode ?? ""}`}
-                    item={editing}
-                    section={section}
-                    onSave={act}
-                    busy={busy}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-          {visibleItems.length === 0 && (
-            <p className="py-2 text-sm text-wisen-texto-suave">
-              {isCuration && items.length > 0
-                ? "Nenhum evento corresponde à busca."
-                : isCuration
-                  ? "Ainda não há eventos para revisar."
-                  : "Nenhum registro nesta área."}
-            </p>
+                </Fragment>
+              ))}
+            </AdminTable>
+          ) : (
+            <div className="border-t border-wisen-borda px-5 py-14 text-center">
+              <p className="text-sm font-medium text-wisen-titulo">
+                {isCuration && items.length > 0
+                  ? "Nenhum evento corresponde à busca."
+                  : isCuration
+                    ? "Ainda não há eventos para revisar."
+                    : "Nenhum registro nesta área."}
+              </p>
+            </div>
           )}
         </State>
-      </Panel>
+      </AdminTablePanel>
     </>
   );
 }
@@ -394,7 +532,10 @@ function Editor({ item, section, onSave, busy }) {
     onSave(body);
   }
   return (
-    <form className="mt-4 space-y-4 rounded-xl border bg-wisen-superficie p-4" onSubmit={submit}>
+    <form
+      className="space-y-4 rounded-xl border border-wisen-borda bg-wisen-superficie p-4"
+      onSubmit={submit}
+    >
       {item.mode === "reconcile" ? (
         <>
           <p className="text-sm">
@@ -409,7 +550,7 @@ function Editor({ item, section, onSave, busy }) {
               required
               value={inputTokens}
               onChange={(e) => setInputTokens(e.target.value)}
-              className="ml-3 rounded border bg-card p-2"
+              className="wisen-control mt-2 block w-full max-w-xs px-3"
             />
           </label>
           <label className="block">
@@ -420,7 +561,7 @@ function Editor({ item, section, onSave, busy }) {
               required
               value={outputTokens}
               onChange={(e) => setOutputTokens(e.target.value)}
-              className="ml-3 rounded border bg-card p-2"
+              className="wisen-control mt-2 block w-full max-w-xs px-3"
             />
           </label>
           <label className="flex gap-2">
@@ -441,7 +582,7 @@ function Editor({ item, section, onSave, busy }) {
               value={target}
               required={item.mode !== "move"}
               onChange={(e) => setTarget(e.target.value)}
-              className="mt-2 w-full rounded border bg-card p-3"
+              className="mt-2 w-full rounded-xl border border-wisen-borda bg-card p-3"
             >
               <option value="">{item.mode === "move" ? "Criar novo evento" : "Selecione"}</option>
               {targets.data?.items
@@ -462,7 +603,7 @@ function Editor({ item, section, onSave, busy }) {
                 aria-label="Tipo de relação"
                 value={relation}
                 onChange={(e) => setRelation(e.target.value)}
-                className="rounded border bg-card p-3"
+                className="rounded-xl border border-wisen-borda bg-card p-3"
               >
                 <option value="RELATED_TO">Relacionado</option>
                 <option value="REQUIRES">Pré-requisito</option>
@@ -488,7 +629,7 @@ function Editor({ item, section, onSave, busy }) {
               value={name}
               maxLength={section === "concepts" ? 150 : 300}
               onChange={(e) => setName(e.target.value)}
-              className="mt-2 w-full rounded border bg-card p-3"
+              className="mt-2 w-full rounded-xl border border-wisen-borda bg-card p-3"
             />
           </label>
           <label className="block">
@@ -498,7 +639,7 @@ function Editor({ item, section, onSave, busy }) {
               maxLength={section === "concepts" ? 5000 : 10000}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="mt-2 min-h-28 w-full rounded border bg-card p-3"
+              className="mt-2 min-h-28 w-full rounded-xl border border-wisen-borda bg-card p-3"
             />
           </label>
           {section === "concepts" && (
@@ -507,7 +648,7 @@ function Editor({ item, section, onSave, busy }) {
               <input
                 value={aliases}
                 onChange={(e) => setAliases(e.target.value)}
-                className="mt-2 w-full rounded border bg-card p-3"
+                className="mt-2 w-full rounded-xl border border-wisen-borda bg-card p-3"
               />
             </label>
           )}

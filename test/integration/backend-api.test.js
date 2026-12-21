@@ -86,6 +86,52 @@ test("gestão lista todos os cadastros, incluindo contas antigas e bloqueadas", 
   assert.equal(listed.email_verified_at, null);
 });
 
+test("histórico administrativo registra mudanças de nome feitas no perfil", async () => {
+  const admin = await register();
+  const account = await register({ name: "Nome anterior" });
+  const id = account.body.user.id;
+  await pool.query("UPDATE users SET role='admin' WHERE id=$1", [admin.body.user.id]);
+
+  for (const name of ["Nome anterior", "Nome atualizado", "Nome atualizado"]) {
+    const response = await app.inject({
+      method: "PUT",
+      url: "/api/auth/profile",
+      headers: { cookie: account.cookie },
+      payload: { name },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    assert.equal(response.json().user.name, name);
+  }
+
+  const response = await app.inject({
+    url: "/api/admin/users/audit",
+    headers: { cookie: admin.cookie },
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  const entries = response.json().items.filter((entry) => entry.target_id === id);
+  assert.deepEqual(
+    entries.map(({ before_data, after_data }) => [before_data, after_data]),
+    [[{ name: "Nome anterior" }, { name: "Nome atualizado" }]],
+  );
+
+  const deletion = await app.inject({
+    method: "DELETE",
+    url: "/api/account",
+    headers: { cookie: account.cookie },
+    payload: { confirmation: "EXCLUIR" },
+  });
+  assert.equal(deletion.statusCode, 200, deletion.body);
+  const afterDeletion = await app.inject({
+    url: "/api/admin/users/audit",
+    headers: { cookie: admin.cookie },
+  });
+  assert.equal(afterDeletion.statusCode, 200, afterDeletion.body);
+  assert.equal(
+    afterDeletion.json().items.some((entry) => entry.target_id === id),
+    false,
+  );
+});
+
 test("gestão revoga sessões, restaura acesso e registra apenas mudanças reais", async () => {
   const admin = await register();
   const account = await register();

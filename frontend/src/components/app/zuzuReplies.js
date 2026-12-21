@@ -135,18 +135,32 @@ function linkedNews(concept, items) {
   };
 }
 
+const genericWords = new Set(
+  `ainda algo aqui assim busca com como consigo das dos ela ele essa esse esta este isso mais meu
+   minha muito nao noticia noticias onde para pelas pelos pode podem por porque posso quando quanto
+   qual quais que quero sem seu sua sobre tem uma voce zuzu`.split(/\s+/),
+);
+
+function topicWords(text) {
+  return (fold(text).match(/[a-z0-9]{3,}/g) ?? []).filter((word) => !genericWords.has(word));
+}
+
 async function semanticReply(query, kind) {
   try {
     const results = await buscarPorSignificado(query, { limit: 20, timeout: 16000 });
-    // O E5 ainda pode dar pontuações altas a resultados fora do tema.
-    const bestScore = Math.max(...results.map(({ score }) => score).filter(Number.isFinite));
-    const relevant = results.filter(
-      ({ kind, score }) =>
-        Object.hasOwn(resultPages, kind) &&
-        Number.isFinite(score) &&
-        score >= Math.max(0.85, bestScore - 0.035),
-    );
-    const concept = relevant.find(({ kind, excerpt }) => kind === "concept" && excerpt?.trim());
+    const words = new Set(topicWords(query));
+    const candidates = results.filter(({ kind, score, title, excerpt }) => {
+      if (!Number.isFinite(score)) return false;
+      if (kind === "concept") return Boolean(excerpt?.trim());
+      // A similaridade do trecho pode ser alta mesmo quando a notícia trata de outro assunto.
+      return (
+        (kind === "article" || kind === "event") &&
+        topicWords(title).some((word) => words.has(word))
+      );
+    });
+    const bestScore = Math.max(...candidates.map(({ score }) => score));
+    const relevant = candidates.filter(({ score }) => score >= Math.max(0.85, bestScore - 0.035));
+    const concept = relevant.find(({ kind }) => kind === "concept");
     const sources = relevant.filter(({ kind }) => kind === "article" || kind === "event");
     if (concept) {
       const graph = await conceptConnections(concept.id);
@@ -171,11 +185,8 @@ async function semanticReply(query, kind) {
         };
     }
     if (sources.length) {
-      const [first] = sources;
       return {
-        text: first.excerpt?.trim()
-          ? `Encontrei este trecho no Wisen. “${preview(first.excerpt)}”`
-          : "Encontrei estes conteúdos relacionados à sua pergunta no Wisen.",
+        text: "Encontrei estes conteúdos relacionados à sua pergunta no Wisen.",
         items: sources.slice(0, 3).map(({ kind, id, title }) => resultLink(kind, id, title)),
       };
     }
@@ -251,6 +262,8 @@ const separators = /^[\s,!.?…:;—–-]+/u;
 const newsSearch = /^(?:(?:tem|busque|procure|quero\s+ver)\s+)?not[íi]cias?\s+(?:sobre|de)\s+/iu;
 const conceptSearch =
   /^(?:(?:o\s+que|o?q)\s+(?:[ée]|significa)|qual\s+[ée]\s+o\s+significado\s+de|(?:me\s+)?expli(?:ca|que)|(?:busque|procure)(?:\s+por)?|conceitos?\s+sobre)\s+/iu;
+const identityQuestion =
+  /^(?:qual (?:que )?(?:e )?(?:o )?(?:seu|teu) nome|como (?:voce )?se chama|como (?:eu )?(?:(?:posso|devo) te chamar|te chamo)|voce tem (?:um )?nome|quem (?:e voce|voce e))(?:[ ,]+zuzu)?$/;
 
 export function planZuzuReply(question, { activity, demo, context }) {
   const message = question
@@ -284,9 +297,8 @@ export function planZuzuReply(question, { activity, demo, context }) {
   if (activity && /^(?:me ajuda|estou travad[oa]|nao sei|como resolvo)(?:\b|$)/.test(normalized))
     return respond(activityReply(activity), null);
   if (
-    /^(?:ajuda|me ajuda|quem (?:e voce|voce e)|o que (?:voce (?:faz|pode fazer)|da para fazer aqui))$/.test(
-      normalized,
-    )
+    identityQuestion.test(normalized) ||
+    /^(?:ajuda|me ajuda|o que (?:voce (?:faz|pode fazer)|da para fazer aqui))$/.test(normalized)
   )
     return respond({
       text: "Sou a Zuzu. Posso consultar suas revisões, levar você às áreas do Wisen ou buscar uma explicação. Experimente perguntar “O que é inflação?”.",

@@ -10,11 +10,9 @@ O environment `production` contém as variables operacionais e o secret `OPENAI_
 
 O usuário `deploy-wisen` só aceita deploy, configuração, rollback e validação de argumentos. A chave administrativa do VPS permanece fora do GitHub. Helpers e configuração são controlados por root em `/opt/wisen` e `/usr/local/lib/wisen`.
 
-Cada release é identificada pelo SHA completo e registrada em `/opt/wisen/releases`. Para consultar o estado:
+Cada release é identificada pelo SHA completo e registrada em `/opt/wisen/releases`. Consulte o estado em uma sessão administrativa autorizada no VPS.
 
 ```sh
-ssh -i ~/.ssh/vm62-security-admin security-admin@62.72.9.20
-# No VPS:
 doas cat /opt/wisen/.release
 doas docker compose --project-directory /opt/wisen --env-file /opt/wisen/.env.production --env-file /opt/wisen/.images.env -f /opt/wisen/compose.production.yml ps
 ```

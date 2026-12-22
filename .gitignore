@@ -26,3 +26,6 @@ yarn-error.log*
 
 __pycache__/
 *.pyc
+
+# PDFs de apresentação
+/work/apresentacao-wisen/*.pdf
